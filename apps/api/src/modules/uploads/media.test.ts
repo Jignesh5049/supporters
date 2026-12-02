@@ -20,7 +20,6 @@ import {
   valkey,
 } from '../../test/helpers';
 import {
-  MP4,
   PDF,
   SECRET,
   animatedPng,
@@ -42,6 +41,7 @@ import {
 } from '../../test/media';
 import { FakeEmail, FakeExpo } from '../../test/notifications';
 import { MediaJobs, MEDIA_PROCESS_EVENT } from './media-jobs';
+import { FfmpegVideoProcessor } from './video-processor';
 import {
   type MediaProcessor,
   PassthroughMediaProcessor,
@@ -487,16 +487,6 @@ describe('private and non-image uploads', () => {
       expect(await objectBytes(key)).toEqual(PDF);
     }
   });
-
-  it('marks a post video ready without transcoding it', async () => {
-    const session = await registerMobile(ctx);
-    const upload = await processedUpload(ctx, session, 'post', 'video/mp4', MP4);
-    expect(upload).toMatchObject({ status: 'ready', contentType: 'video/mp4', variants: null });
-    expect(upload.url).toMatch(/\/public\/post\/.+\/video\.mp4$/);
-    expect(
-      await objectBytes((await prisma.upload.findUniqueOrThrow({ where: { id: upload.id } })).key),
-    ).toEqual(MP4);
-  });
 });
 
 describe('retries and cleanup', () => {
@@ -578,7 +568,13 @@ describe('the media queue', () => {
       expo: new FakeExpo(),
       webPush: null,
       email: new FakeEmail(),
-      mediaJobs: new MediaJobs(prisma, testStorage(ctx), mediaProcessor, ctx.app.log),
+      mediaJobs: new MediaJobs(
+        prisma,
+        testStorage(ctx),
+        mediaProcessor,
+        new FfmpegVideoProcessor(),
+        ctx.app.log,
+      ),
       log: ctx.app.log,
       backoffMs: 5,
       relayIntervalMs: 20,
