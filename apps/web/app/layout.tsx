@@ -6,7 +6,7 @@ import { ChatRealtimeWithSession } from '@/components/layout/chat-realtime-with-
 import { QueryProvider } from '@/components/providers/query-provider';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 import { MobileCreateModal } from '@/components/layout/MobileCreateModal';
-import { ToastContainer } from '@/components/common/Toast';
+import { Toaster } from '@supporters/ui-web/components/sonner';
 import { ConfirmationDialog } from '@/components/common/ConfirmationDialog';
 import { EnquiryModal } from '@/components/common/EnquiryModal';
 
@@ -76,7 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <MobileNavigation />
             </Suspense>
             <MobileCreateModal />
-            <ToastContainer />
+            <Toaster position="bottom-right" richColors closeButton />
             <ConfirmationDialog />
             <EnquiryModal />
           </AppProvider>

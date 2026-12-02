@@ -82,7 +82,7 @@ Needs the **accountant**:
 Needs the **client**:
 
 8. **Refund policy** (decision 11 is "needs client input"): built as a full refund within 7 days of the first purchase, admin-initiated, renewals not refunded.
-9. **Perks** (decision 6 is proposed): badge, featured placement, search boost, unlimited listings and posts, analytics history, matching priority. Analytics history length is not built (`PLAN_LIMITS.premium.analyticsDays` exists).
+9. **Perks** (decision 6 is proposed): badge, featured placement, search boost, unlimited listings and posts, analytics history, matching priority. Analytics history is built: free owners see 7 days, Premium up to 90 (`PLAN_LIMITS.*.analyticsDays`).
 10. **Grace** is counted from the first failed renewal payment, not from the period end. A cancelled subscription gets no grace. A business that fixes its payment method inside the grace is charged by Razorpay's own retry; there is no in-app "update payment method" yet.
 11. **Renewal lag.** An auto-renewing subscription whose period ended is given 3 days for the charge webhook before it is ended (UPI AutoPay debits can lag), but `premium_until` is the period end, so perks are off meanwhile. Say if you want a buffer on `premium_until` instead.
 

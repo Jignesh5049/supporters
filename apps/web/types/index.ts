@@ -126,21 +126,6 @@ export interface FeedPost {
   postStatus?: 'Published' | 'Draft' | 'Archived';
 }
 
-export type NotificationCategory =
-  'All' | 'Business' | 'Messages' | 'Enquiries' | 'Referrals' | 'Subscription';
-
-export interface NotificationItem {
-  id: string;
-  category: NotificationCategory;
-  title: string;
-  description: string;
-  time: string;
-  read: boolean;
-  actionUrl?: string;
-  avatar?: string;
-  timeGroup: 'Today' | 'Yesterday' | 'Earlier';
-}
-
 export interface UserProfile {
   name: string;
   username: string;
