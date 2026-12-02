@@ -281,7 +281,7 @@ A pull request merges only when lint, type-check, tests and security scans pass.
 - Integration tests hit the API through `fastify.inject()` against real PostgreSQL 18 and Valkey in Testcontainers. Each test is isolated by a transaction.
 - An authorization test matrix: every protected route is called as a guest, another user, the owner and an admin.
 - Contract check: CI regenerates the OpenAPI document from the route schemas and fails when it differs from the committed `docs/api/openapi.json`, so every change to `/v1` shows up in review (`pnpm --filter @supporters/api openapi:update`).
-- Before each release: a k6 load test (feed, search, chat) and an OWASP ZAP baseline scan against staging.
+- Before each release: a k6 load test (feed, search, chat) and an OWASP ZAP baseline scan against staging. The k6 scripts are in `load/` (manual workflow `Load test (k6, staging)`; thresholds from the product spec's capacity and speed targets, see `load/README.md`).
 
 **Observability**
 
