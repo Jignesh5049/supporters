@@ -8,7 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { ACCOUNT_LIMITS } from '@supporters/shared';
 import { Button } from '@supporters/ui-web/components/button';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { useApp } from '@/context/AppContext';
+import { toast } from '@supporters/ui-web/components/sonner';
 import { useResetPassword } from '@/features/auth/auth-api';
 import { resetPasswordFormSchema } from '@/features/auth/auth-forms';
 import { FormError, FormField } from '@/features/auth/form-field';
@@ -17,7 +17,6 @@ import { errorMessage } from '@/lib/api/errors';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
-  const { showToast } = useApp();
   const [phone] = useState(pendingFlow.getResetPhone);
   const resetPassword = useResetPassword();
   const form = useForm({ resolver: zodResolver(resetPasswordFormSchema) });
@@ -31,7 +30,7 @@ export default function ResetPasswordPage() {
     );
     if (!isReset) return;
     pendingFlow.setResetPhone(null);
-    showToast('Your password has been updated. Sign in with it now.', 'success');
+    toast.success('Your password has been updated. Sign in with it now.');
     router.push('/login');
   });
 
