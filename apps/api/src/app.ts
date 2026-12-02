@@ -39,7 +39,7 @@ import {
   HibpPasswordChecker,
 } from './modules/auth/passwords';
 import { SessionService } from './modules/auth/session.service';
-import { ConsoleSmsSender, type SmsSender } from './modules/auth/sms';
+import { ConsoleSmsSender, Msg91SmsSender, type SmsSender } from './modules/auth/sms';
 import { discoverRoutes } from './modules/discover/discover.routes';
 import { DiscoverService } from './modules/discover/discover.service';
 import { analyticsRoutes } from './modules/analytics/analytics.routes';
@@ -182,6 +182,10 @@ const SENSITIVE_FIELDS = [
   'fundAccountId',
   'referralCode',
   'payoutDetails',
+  // SMS: MSG91 request fields and credentials.
+  'authkey',
+  'mobile',
+  'MSG91_AUTH_KEY',
 ];
 
 /** Backend spec, Data protection: logs never carry credentials, tokens, OTPs, contact or payout details. */
@@ -193,6 +197,13 @@ export const REDACT_PATHS = [
   'res.headers["set-cookie"]',
   ...SENSITIVE_FIELDS.flatMap((field) => [field, `*.${field}`, `*.*.${field}`]),
 ];
+
+function smsFromEnv(env: Env): SmsSender {
+  if (env.SMS_PROVIDER === 'msg91' && env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID) {
+    return new Msg91SmsSender({ authKey: env.MSG91_AUTH_KEY, templateId: env.MSG91_TEMPLATE_ID });
+  }
+  return new ConsoleSmsSender();
+}
 
 export async function buildApp(options: BuildAppOptions) {
   const { env } = options;
@@ -249,7 +260,7 @@ export async function buildApp(options: BuildAppOptions) {
     app.prisma,
     app.valkey,
     app.limiter,
-    options.sms ?? new ConsoleSmsSender(),
+    options.sms ?? smsFromEnv(env),
     env.OTP_HMAC_KEY,
     app.log,
   );

@@ -88,7 +88,14 @@ const envSchema = z
       .optional(),
     /** Check new passwords against Have I Been Pwned's k-anonymity range API. */
     BREACHED_PASSWORD_CHECK: booleanString.default(true),
-    SMS_PROVIDER: z.enum(['console']).default('console'),
+    SMS_PROVIDER: z.enum(['console', 'msg91']).default('console'),
+    /** MSG91 (India, DLT). All three are required when SMS_PROVIDER is msg91. */
+    MSG91_AUTH_KEY: z.string().min(8).optional(),
+    MSG91_TEMPLATE_ID: z.string().min(1).max(64).optional(),
+    MSG91_SENDER_ID: z
+      .string()
+      .regex(/^[A-Za-z0-9]{6}$/, 'must be the 6-character DLT header')
+      .optional(),
     /** The one private media bucket (backend spec, Security: Uploads). */
     S3_BUCKET: z.string().min(3).max(63),
     S3_REGION: z.string().min(1).default('ap-south-1'),
@@ -253,6 +260,13 @@ const envSchema = z
     }
     if (isDeployed && DEV_ONLY_SMS_PROVIDERS.has(env.SMS_PROVIDER)) {
       ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'console is dev-only' });
+    }
+    if (env.SMS_PROVIDER === 'msg91') {
+      for (const name of ['MSG91_AUTH_KEY', 'MSG91_TEMPLATE_ID', 'MSG91_SENDER_ID'] as const) {
+        if (!env[name]) {
+          ctx.addIssue({ code: 'custom', path: [name], message: 'is required for msg91' });
+        }
+      }
     }
     if (isDeployed && env.PAYMENTS_PROVIDER === 'fake') {
       ctx.addIssue({ code: 'custom', path: ['PAYMENTS_PROVIDER'], message: 'fake is dev-only' });
