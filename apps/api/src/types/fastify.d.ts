@@ -17,6 +17,7 @@ import type { BusinessesService } from '../modules/businesses/businesses.service
 import type { CategoriesService } from '../modules/categories/categories.service';
 import type { CommentsService } from '../modules/comments/comments.service';
 import type { FeedService } from '../modules/feed/feed.service';
+import type { AnalyticsService } from '../modules/analytics/analytics.service';
 import type { FollowsService } from '../modules/follows/follows.service';
 import type { NotificationsService } from '../modules/notifications/notifications.service';
 import type { PushDevicesService } from '../modules/notifications/push-devices.service';
@@ -73,6 +74,7 @@ declare module 'fastify' {
       saves: SavesService;
       follows: FollowsService;
       feed: FeedService;
+      analytics: AnalyticsService;
       blocks: BlocksService;
       chat: ChatService;
       enquiries: EnquiriesService;
