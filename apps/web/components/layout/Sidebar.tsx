@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useApp } from '@/context/AppContext';
+import { useUnreadNotifications } from '@/features/notifications/use-notifications';
 import { CURRENT_USER } from '@/lib/mock-data';
 import { Avatar } from '@/components/common/Avatar';
 import {
@@ -30,7 +30,7 @@ import { useUnreadCount } from '@/features/messaging/use-chat';
 
 function SidebarInner() {
   const pathname = usePathname();
-  const { unreadNotificationsCount } = useApp();
+  const unreadNotificationsCount = useUnreadNotifications();
   const unreadMessagesCount = useUnreadCount();
 
   const mainLinks = [

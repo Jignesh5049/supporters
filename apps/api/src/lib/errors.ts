@@ -47,6 +47,7 @@ export const ErrorCode = {
   PremiumWebOnly: 'PREMIUM_WEB_ONLY',
   PremiumExists: 'PREMIUM_EXISTS',
   ServiceUnavailable: 'SERVICE_UNAVAILABLE',
+  PremiumRequired: 'PREMIUM_REQUIRED',
   PayoutsNotConfigured: 'PAYOUTS_NOT_CONFIGURED',
   PayoutAccountRequired: 'PAYOUT_ACCOUNT_REQUIRED',
   PayoutAccountNotValidated: 'PAYOUT_ACCOUNT_NOT_VALIDATED',

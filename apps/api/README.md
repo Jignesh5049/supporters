@@ -2,6 +2,12 @@
 
 The Fastify 5 backend for web and mobile. Spec: [`docs/specs/backend-spec.md`](../../docs/specs/backend-spec.md).
 
+## API docs and contract
+
+The OpenAPI 3.1 document is generated from the Zod route schemas. Swagger UI is served at `/v1/docs` (JSON at `/v1/docs/json`) in development and staging only, never in production or tests.
+
+`docs/api/openapi.json` is the reviewed snapshot. CI runs `pnpm --filter @supporters/api openapi:check` and fails when a route change is not reflected in it; after an intended change run `pnpm --filter @supporters/api openapi:update` and commit the diff.
+
 ## Local setup
 
 Needs Node 24 and Docker.
@@ -118,6 +124,14 @@ OTPs print to the terminal (`[dev sms] ...`); MSG91 replaces this on staging and
 - `PATCH/DELETE /v1/reviews/:id` (author), `PUT/DELETE /v1/reviews/:id/reply` (business owner, one editable reply). `GET /v1/businesses/:id/reviews` is public, newest first, with `rating`.
 - Every change recomputes `businesses.rating_avg` (one decimal) and `rating_count` from visible reviews in the same transaction, under the business row lock. The API shows `rating.average` as null below 3 reviews ("New"). Moderation that sets `hidden_at` must call `recomputeRating(tx, businessId)` from `modules/reviews/reviews.service.ts`.
 - `review.created` notifies the owner, batched per business for 10 minutes.
+
+## Analytics in short
+
+- `POST /v1/events` is public (guests and signed-in users). A batch is `{ sessionId?, events }` with 1 to 50 events, at most 16 KB, strict Zod (`packages/shared/src/schemas/analytics.ts`). Events carry ids only: `profile_view {businessId}`, `listing_click {listingId}`, `post_impression {postId}`. Guests must send a random `sessionId`; signed-in users are keyed by user id. Limits: 120 batches per minute per IP and per user. Answers 204.
+- The server resolves the business, silently drops unknown, hidden or non-public targets and the owner's own views, and counts a viewer once per target per India-time day (unique index `uq_analytics_events_dedup`, which also makes a retried batch harmless). No IP, user agent or other PII is stored; `viewer_key` is `u:<user id>` or `g:<session id>`.
+- Enquiries and follows are counted from their own tables, never reported by clients, so they cannot be inflated.
+- The `cron` queue runs `analytics-rollup` at 00:15 IST (writes `analytics_daily` for yesterday and the day before, upserting) and `analytics-cleanup` at 03:30 IST (deletes raw events older than 90 days; the daily totals stay).
+- `GET /v1/me/business/analytics?days=7|30|90` returns the owner's own business only (no id parameter). Free: 7 days. Premium (`businesses.premium_until` in the future): up to 90. A longer window on the free plan is 403 `PREMIUM_REQUIRED`. Days before yesterday come from `analytics_daily`; yesterday and today are counted live. `platformConversion` uses rolled-up days only. Engagement by region is not built yet.
 
 ## Premium and payments in short
 

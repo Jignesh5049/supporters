@@ -363,6 +363,8 @@ model Business {
   services           Service[]
   conversations      Conversation[]
   enquiries          Enquiry[]
+  analyticsEvents    AnalyticsEvent[]
+  analyticsDaily     AnalyticsDaily[]
   requirementMatches RequirementMatch[]
   requirementQuotes  RequirementQuote[]
   verifications      BusinessVerification[]
@@ -1811,4 +1813,53 @@ model DataExport {
   @@index([userId, id], map: "idx_data_exports_user_id_id")
   @@index([expiresAt], map: "idx_data_exports_expires_at", where: raw("object_key IS NOT NULL"))
   @@map("data_exports")
+}
+
+enum AnalyticsEventType {
+  profile_view
+  listing_click
+  post_impression
+
+  @@map("analytics_event_type")
+}
+
+/// One client-reported view, click or impression (backend spec, Data model: Analytics). Ids only:
+/// `viewer_key` is `u:<user id>` or `g:<guest session id>`. The unique index makes a repeat from the
+/// same viewer on the same day a no-op, which is both the product rule and the idempotency for
+/// retried batches. Deleted after 90 days; `analytics_daily` keeps the totals.
+model AnalyticsEvent {
+  id         String             @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  type       AnalyticsEventType
+  businessId String             @map("business_id") @db.Uuid
+  /// The business for a profile view, else the product, service or post.
+  targetId   String             @map("target_id") @db.Uuid
+  viewerKey  String             @map("viewer_key")
+  /// The day in India time.
+  day        DateTime           @db.Date
+  occurredAt DateTime           @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([type, targetId, viewerKey, day], map: "uq_analytics_events_dedup")
+  @@index([businessId, day], map: "idx_analytics_events_business_id_day")
+  @@index([occurredAt], map: "idx_analytics_events_occurred_at")
+  @@map("analytics_events")
+}
+
+/// Per-business per-day totals, written by the nightly rollup; the Hub charts read them.
+model AnalyticsDaily {
+  businessId      String   @map("business_id") @db.Uuid
+  day             DateTime @db.Date
+  profileViews    Int      @default(0) @map("profile_views")
+  listingClicks   Int      @default(0) @map("listing_clicks")
+  postImpressions Int      @default(0) @map("post_impressions")
+  enquiries       Int      @default(0)
+  follows         Int      @default(0)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([businessId, day])
+  @@index([day], map: "idx_analytics_daily_day")
+  @@map("analytics_daily")
 }

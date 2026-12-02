@@ -3,6 +3,8 @@ import {
   CHAT_LIMITS,
   type Message,
   type MessageReadPayload,
+  type NotificationNewEvent,
+  NotificationSocketEvent,
   type PresencePayload,
   type SendMessageInput,
   SocketAuthError,
@@ -11,6 +13,7 @@ import {
   authExpiredPayloadSchema,
   messageNewPayloadSchema,
   messageReadPayloadSchema,
+  notificationNewEventSchema,
   presencePayloadSchema,
   sendAckSchema,
   socketErrorAckSchema,
@@ -75,6 +78,8 @@ export interface ChatSocketEvents {
   read: (payload: MessageReadPayload) => void;
   typing: (payload: TypingPayload) => void;
   presence: (payload: PresencePayload) => void;
+  /** An item was added to, or grew in, the signed-in user's notifications. */
+  notification: (event: NotificationNewEvent) => void;
   /** Connected again after a drop: caches should catch up. */
   reconnected: () => void;
   status: (status: ConnectionStatus) => void;
@@ -126,6 +131,7 @@ export function createChatSocket(deps: ChatSocketDeps) {
     read: new Set(),
     typing: new Set(),
     presence: new Set(),
+    notification: new Set(),
     reconnected: new Set(),
     status: new Set(),
     outbox: new Set(),
@@ -242,6 +248,10 @@ export function createChatSocket(deps: ChatSocketDeps) {
     next.on(
       SocketEvent.Presence,
       forward(presencePayloadSchema, (payload) => emitLocal('presence', payload)),
+    );
+    next.on(
+      NotificationSocketEvent.New,
+      forward(notificationNewEventSchema, (payload) => emitLocal('notification', payload)),
     );
   }
 

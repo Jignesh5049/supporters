@@ -28,6 +28,7 @@ import { expireRequirements } from '../modules/requirements/requirements.expiry'
 import type { AccountErasure } from '../modules/account/account.erasure';
 import type { AccountExportJob, AccountExporter } from '../modules/account/account.export';
 import { MediaJobs, type MediaJob } from '../modules/uploads/media-jobs';
+import { cleanUpAnalytics, rollUpAnalytics } from '../modules/analytics/analytics.rollup';
 import { cleanupNotifications } from './cleanup';
 import {
   type FanoutJob,
@@ -202,6 +203,10 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
       switch (job.name) {
         case 'cleanup':
           return cleanupNotifications(prisma, options.now?.());
+        case 'analytics-rollup':
+          return rollUpAnalytics(prisma, options.now?.());
+        case 'analytics-cleanup':
+          return cleanUpAnalytics(prisma, options.now?.());
         case 'expire-requirements':
           return expireRequirements(prisma, options.now?.());
         case 'search-premium-expiry':
@@ -301,6 +306,18 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
       'requirements-expiry',
       { pattern: '5 * * * *', tz: 'Asia/Kolkata' },
       { name: 'expire-requirements' },
+    );
+    // Analytics (backend spec, Queues: cron): totals for the day that just ended, shortly after
+    // midnight IST, and the 90-day raw-event cleanup in the quiet hours.
+    await queues.cron.upsertJobScheduler(
+      'analytics-rollup',
+      { pattern: '15 0 * * *', tz: 'Asia/Kolkata' },
+      { name: 'analytics-rollup' },
+    );
+    await queues.cron.upsertJobScheduler(
+      'analytics-cleanup',
+      { pattern: '30 3 * * *', tz: 'Asia/Kolkata' },
+      { name: 'analytics-cleanup' },
     );
     if (payments) {
       // Premium ends by time: close out finished periods and graces hourly, and remind owners
