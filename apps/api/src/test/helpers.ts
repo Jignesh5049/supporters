@@ -220,6 +220,9 @@ export interface MobileSession {
   expiresIn: number;
 }
 
+/** The app's user agent: a different device from the browser that registered. */
+export const MOBILE_UA = 'SupportersApp/1.0 (Android)';
+
 /** Registers, then signs in as the mobile app. */
 export async function registerMobile(
   ctx: TestContext,
@@ -229,7 +232,7 @@ export async function registerMobile(
   const response = await ctx.app.inject({
     method: 'POST',
     url: '/v1/auth/login',
-    headers: { 'x-client': 'mobile' },
+    headers: { 'x-client': 'mobile', 'user-agent': MOBILE_UA },
     payload: { identifier: phone, password: PASSWORD },
     remoteAddress: nextIp(),
   });

@@ -288,3 +288,85 @@ resource "aws_cloudwatch_metric_alarm" "edge_5xx" {
   alarm_actions       = [aws_sns_topic.alerts_us_east_1.arn]
   ok_actions          = [aws_sns_topic.alerts_us_east_1.arn]
 }
+
+# ---------------------------------------------------------------------------
+# Application alarms. The API publishes these metrics itself (apps/api/src/lib/metrics.ts) to the
+# Supporters/App namespace once a minute. No traffic means no data, which is not a breach: the
+# server is stopped at night on staging and quiet before launch.
+# ---------------------------------------------------------------------------
+resource "aws_cloudwatch_metric_alarm" "api_latency_p95" {
+  alarm_name          = "${var.name}-api-latency-p95-high"
+  alarm_description   = "The API's p95 request latency was above ${var.api_p95_latency_ms_threshold} ms for 15 minutes (health checks excluded)."
+  namespace           = var.app_metrics_namespace
+  metric_name         = "RequestLatency"
+  dimensions          = { Environment = var.app_environment }
+  extended_statistic  = "p95"
+  period              = 300
+  evaluation_periods  = 3
+  threshold           = var.api_p95_latency_ms_threshold
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "queue_backlog" {
+  alarm_name          = "${var.name}-queue-backlog-high"
+  alarm_description   = "More than ${var.queue_backlog_threshold} jobs are waiting in the BullMQ queues. The worker is stopped, stuck or too slow. /ready starts failing at 5000."
+  namespace           = var.app_metrics_namespace
+  metric_name         = "QueueBacklog"
+  dimensions          = { Environment = var.app_environment }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 3
+  threshold           = var.queue_backlog_threshold
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# The share of API responses that were 5xx, measured at the API (the edge alarm above measures the
+# whole path, including Caddy and the web app). Fewer than 20 requests in the window is too little
+# data to judge, so it counts as zero.
+resource "aws_cloudwatch_metric_alarm" "api_5xx_rate" {
+  alarm_name          = "${var.name}-api-5xx-rate-high"
+  alarm_description   = "More than ${var.api_5xx_threshold_percent}% of API responses were 5xx for 10 minutes."
+  evaluation_periods  = 2
+  threshold           = var.api_5xx_threshold_percent
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+
+  metric_query {
+    id          = "rate"
+    expression  = "IF(requests < 20, 0, 100 * errors / requests)"
+    label       = "API 5xx rate (%)"
+    return_data = true
+  }
+
+  metric_query {
+    id = "requests"
+
+    metric {
+      namespace   = var.app_metrics_namespace
+      metric_name = "Requests"
+      dimensions  = { Environment = var.app_environment }
+      period      = 300
+      stat        = "Sum"
+    }
+  }
+
+  metric_query {
+    id = "errors"
+
+    metric {
+      namespace   = var.app_metrics_namespace
+      metric_name = "Http5xx"
+      dimensions  = { Environment = var.app_environment }
+      period      = 300
+      stat        = "Sum"
+    }
+  }
+}
