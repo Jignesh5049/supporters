@@ -152,10 +152,14 @@ export class AuthService {
       throw new AppError(403, ErrorCode.MfaRequired, 'Use the admin sign-in');
     }
 
-    // The new-login security alert commits with the session (product spec, Notifications).
+    // The new-device security alert commits with the session (product spec,
+    // Notifications): only a device the account has not used before alerts.
     const session = await this.prisma.$transaction(async (tx) => {
+      const isNewDevice = await this.sessions.isNewDevice(user.id, meta, tx);
       const issued = await this.sessions.create(user, meta, tx);
-      await recordEvent(tx, 'security.login', { userId: user.id, sessionId: issued.sessionId });
+      if (isNewDevice) {
+        await recordEvent(tx, 'security.login', { userId: user.id, sessionId: issued.sessionId });
+      }
       return issued;
     });
     return { user: toMe(user), session };
