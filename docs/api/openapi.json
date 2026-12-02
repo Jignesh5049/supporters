@@ -8576,6 +8576,17 @@
                         }
                       ]
                     },
+                    "posterUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "failureReason": {
                       "anyOf": [
                         {
@@ -8588,6 +8599,9 @@
                             "too_large_dimensions",
                             "corrupt",
                             "timeout",
+                            "video_too_long",
+                            "video_unsupported",
+                            "video_too_large_dimensions",
                             "processing_error"
                           ]
                         },
@@ -8717,6 +8731,17 @@
                         }
                       ]
                     },
+                    "posterUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "failureReason": {
                       "anyOf": [
                         {
@@ -8729,6 +8754,9 @@
                             "too_large_dimensions",
                             "corrupt",
                             "timeout",
+                            "video_too_long",
+                            "video_unsupported",
+                            "video_too_large_dimensions",
                             "processing_error"
                           ]
                         },
@@ -9006,6 +9034,17 @@
                             "enum": [
                               "image",
                               "video"
+                            ]
+                          },
+                          "posterUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -9368,6 +9407,17 @@
                                   "enum": [
                                     "image",
                                     "video"
+                                  ]
+                                },
+                                "posterUrl": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
                                   ]
                                 }
                               },
@@ -9832,6 +9882,17 @@
                                     "image",
                                     "video"
                                   ]
+                                },
+                                "posterUrl": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -10237,6 +10298,17 @@
                             "enum": [
                               "image",
                               "video"
+                            ]
+                          },
+                          "posterUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -10655,6 +10727,17 @@
                             "enum": [
                               "image",
                               "video"
+                            ]
+                          },
+                          "posterUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -11450,6 +11533,17 @@
                                           "enum": [
                                             "image",
                                             "video"
+                                          ]
+                                        },
+                                        "posterUrl": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "format": "uri"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
                                           ]
                                         }
                                       },
@@ -13064,6 +13158,17 @@
                                   "enum": [
                                     "image",
                                     "video"
+                                  ]
+                                },
+                                "posterUrl": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uri"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
                                   ]
                                 }
                               },

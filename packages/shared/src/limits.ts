@@ -42,6 +42,21 @@ export const MEDIA_LIMITS = {
   videoMaxBytes: 100 * MB,
   videoMaxSeconds: 60,
   videoTypes: ['video/mp4'],
+  /** Slack for container rounding: a "60 s" clip often probes at 60.02 s. */
+  videoDurationToleranceSec: 0.5,
+  /** The media job refuses a video with a longer side than this... */
+  videoMaxSidePx: 4096,
+  /** ... or more pixels than this (4096 x 2176). */
+  videoMaxPixels: 8_912_896,
+  /** The stored web copy fits inside this many pixels on its longer side (never enlarged). */
+  videoOutputMaxSidePx: 1280,
+  /** Web copy: constant-quality H.264 (CRF) capped at this video bitrate, plus AAC audio. */
+  videoOutputMaxKbps: 2_500,
+  videoAudioKbps: 128,
+  /** ffprobe, the poster frame and the transcode each get their own wall-clock limit. */
+  videoProbeTimeoutSec: 20,
+  videoPosterTimeoutSec: 30,
+  videoTranscodeTimeoutSec: 300,
   documentMaxBytes: 10 * MB,
   documentTypes: ['application/pdf'],
   /** KYC also takes photos of certificates and IDs. */
