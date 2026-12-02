@@ -4,23 +4,17 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ListingRef } from '@supporters/shared';
 import { z } from 'zod';
+import { toast } from '@supporters/ui-web/components/sonner';
 import { chatApi } from '@/features/messaging/chat-api';
 import { errorMessage } from '@/lib/api/errors';
-import { FeedPost, Product, Service, Business, NotificationItem, PostType } from '@/types';
+import { FeedPost, Product, Service, Business, PostType } from '@/types';
 import {
   MOCK_POSTS,
   MOCK_PRODUCTS,
   MOCK_SERVICES,
   MOCK_BUSINESSES,
-  MOCK_NOTIFICATIONS,
   CURRENT_USER,
 } from '@/lib/mock-data';
-
-export interface ToastMessage {
-  id: string;
-  message: string;
-  type: 'success' | 'info' | 'error';
-}
 
 export interface DraftListing {
   id: string;
@@ -100,16 +94,8 @@ interface AppContextType {
   // Messaging: opens (or finds) the real thread with a business, then shows it.
   openConversationWithBusiness: (businessId: string) => void;
 
-  // Notifications
-  notifications: NotificationItem[];
-  markNotificationAsRead: (id: string) => void;
-  markAllNotificationsAsRead: () => void;
-  unreadNotificationsCount: number;
-
-  // Toast
-  toasts: ToastMessage[];
+  // Toast (Sonner)
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void;
-  removeToast: (id: string) => void;
 
   // Enquiry Modal
   enquiryState: EnquiryTarget;
@@ -163,10 +149,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [savedBusinessIds, setSavedBusinessIds] = useState<string[]>(['b-1', 'b-2']);
   const [followedBusinessIds, setFollowedBusinessIds] = useState<string[]>(['b-2']);
 
-  const [notifications, setNotifications] = useState<NotificationItem[]>(MOCK_NOTIFICATIONS);
-
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-
   const [enquiryState, setEnquiryState] = useState<EnquiryTarget>({
     isOpen: false,
   });
@@ -216,15 +198,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
-    const id = Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
-  };
-
-  const removeToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+    toast[type](message);
   };
 
   const toggleLikePost = (postId: string) => {
@@ -392,17 +366,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
-  const markNotificationAsRead = (id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-  };
-
-  const markAllNotificationsAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    showToast('All notifications marked as read', 'info');
-  };
-
-  const unreadNotificationsCount = notifications.filter((n) => !n.read).length;
-
   const openEnquiryModal = (info: EnquiryInfo) => {
     setEnquiryState({
       isOpen: true,
@@ -460,14 +423,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         openConversationWithBusiness,
 
-        notifications,
-        markNotificationAsRead,
-        markAllNotificationsAsRead,
-        unreadNotificationsCount,
-
-        toasts,
         showToast,
-        removeToast,
 
         enquiryState,
         openEnquiryModal,
