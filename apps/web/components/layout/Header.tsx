@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { useApp } from '@/context/AppContext';
 import { useUnreadNotifications } from '@/features/notifications/use-notifications';
 import { Button } from '@supporters/ui-web/components/button';
 import { useLogout } from '@/features/auth/auth-api';
@@ -37,7 +36,6 @@ export interface HeaderViewer {
 export function Header({ viewer }: { viewer: HeaderViewer | null }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { openMobileCreateModal } = useApp();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const unreadNotificationsCount = useUnreadNotifications();
 
@@ -376,17 +374,14 @@ export function Header({ viewer }: { viewer: HeaderViewer | null }) {
             </div>
 
             <div className="p-4 border-t border-[#E5E7EB]">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  openMobileCreateModal();
-                }}
+              <Link
+                href="/create"
+                onClick={() => setMobileMenuOpen(false)}
                 className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#2E3192] text-white font-semibold rounded-xl text-sm active:scale-95 transition-transform shadow-xs"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create New Listing</span>
-              </button>
+              </Link>
             </div>
           </div>
           <div className="flex-1" onClick={() => setMobileMenuOpen(false)} />

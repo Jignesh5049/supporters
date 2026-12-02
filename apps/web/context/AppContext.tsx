@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ListingRef } from '@supporters/shared';
 import { z } from 'zod';
@@ -15,22 +15,6 @@ import {
   MOCK_BUSINESSES,
   CURRENT_USER,
 } from '@/lib/mock-data';
-
-export interface DraftListing {
-  id: string;
-  type: 'product' | 'service' | 'post' | 'offer';
-  title: string;
-  category?: string;
-  price?: string;
-  moq?: string;
-  unit?: string;
-  location?: string;
-  description?: string;
-  imageUrl?: string;
-  offerTag?: string;
-  resumeUrl: string;
-  updatedAt?: string;
-}
 
 interface EnquiryInfo {
   title: string;
@@ -121,16 +105,6 @@ interface AppContextType {
     onConfirm: () => void;
   }) => void;
   closeConfirmationModal: () => void;
-
-  // Mobile Create Modal
-  mobileCreateModalOpen: boolean;
-  openMobileCreateModal: () => void;
-  closeMobileCreateModal: () => void;
-
-  // Draft Listing state
-  draftListing: DraftListing | null;
-  saveDraftListing: (draft: DraftListing) => void;
-  clearDraftListing: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -159,43 +133,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     message: '',
     onConfirm: () => {},
   });
-
-  const [mobileCreateModalOpen, setMobileCreateModalOpen] = useState(false);
-  const openMobileCreateModal = () => setMobileCreateModalOpen(true);
-  const closeMobileCreateModal = () => setMobileCreateModalOpen(false);
-
-  // Unsaved Draft Listing state (persists across sessions)
-  const [draftListing, setDraftListing] = useState<DraftListing | null>(null);
-
-  useEffect(() => {
-    try {
-      const savedDraft = localStorage.getItem('supporters_active_draft');
-      if (savedDraft) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- read localStorage after mount to avoid an SSR hydration mismatch; replaced by API-backed drafts in Phase 1
-        setDraftListing(JSON.parse(savedDraft));
-      }
-    } catch {
-      // Ignore localStorage errors
-    }
-  }, []);
-
-  const saveDraftListing = (draft: DraftListing) => {
-    setDraftListing(draft);
-    try {
-      localStorage.setItem('supporters_active_draft', JSON.stringify(draft));
-    } catch {
-      // Ignore
-    }
-  };
-
-  const clearDraftListing = () => {
-    setDraftListing(null);
-    try {
-      localStorage.removeItem('supporters_active_draft');
-    } catch {
-      // Ignore
-    }
-  };
 
   const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
     toast[type](message);
@@ -432,14 +369,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         confirmationState,
         openConfirmationModal,
         closeConfirmationModal,
-
-        mobileCreateModalOpen,
-        openMobileCreateModal,
-        closeMobileCreateModal,
-
-        draftListing,
-        saveDraftListing,
-        clearDraftListing,
 
         userBusiness,
         updateBusinessProfile,

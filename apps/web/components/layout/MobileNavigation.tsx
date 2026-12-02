@@ -3,14 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useApp } from '@/context/AppContext';
 import { Home, Compass, Plus, MessageSquare, User } from 'lucide-react';
 import { Suspense } from 'react';
 import { useUnreadCount } from '@/features/messaging/use-chat';
 
 function MobileNavigationInner() {
   const pathname = usePathname();
-  const { openMobileCreateModal } = useApp();
   const unreadMessagesCount = useUnreadCount();
 
   const navItems = [
@@ -35,12 +33,11 @@ function MobileNavigationInner() {
 
           if (item.isAction) {
             return (
-              <button
+              <Link
                 key={item.label}
-                type="button"
-                onClick={openMobileCreateModal}
+                href={item.href}
                 className="flex flex-col items-center justify-center -mt-5 group focus:outline-none"
-                aria-label="Create Post, Product or Service"
+                aria-label="Create a post, product or service"
               >
                 <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-[#2E3192] to-[#4338CA] text-white flex items-center justify-center shadow-lg shadow-[#2E3192]/25 group-hover:scale-105 active:scale-90 transition-all ring-4 ring-white">
                   <Plus className="w-6 h-6 stroke-[2.5]" />
@@ -48,7 +45,7 @@ function MobileNavigationInner() {
                 <span className="text-[10px] font-bold text-[#2E3192] mt-0.5 tracking-tight">
                   Create
                 </span>
-              </button>
+              </Link>
             );
           }
 
