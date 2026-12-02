@@ -14,7 +14,11 @@ import { ShareModal } from '../src/components/ShareModal';
 import { ReportSheet } from '../src/features/moderation/ReportSheet';
 import { handleNotificationResponse } from '../src/lib/push/notifications';
 import { usePushRegistration } from '../src/lib/push/use-push-registration';
+import { initSentry } from '../src/lib/monitoring/sentry';
 import { RealtimeBridge } from '../src/features/messages/components/RealtimeBridge';
+
+// Crash reporting starts before the first render so launch crashes are caught too.
+initSentry();
 
 export default function RootLayout() {
   usePushRegistration();

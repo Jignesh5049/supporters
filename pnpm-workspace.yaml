@@ -25,6 +25,10 @@ allowBuilds:
   # apps/api (bullmq): msgpackr-extract is an optional native speed-up; msgpackr falls back to
   # its pure-JS codec, so the build script is not needed.
   msgpackr-extract: false
+  # apps/mobile (@sentry/react-native): the postinstall downloads the sentry-cli binary, which only
+  # uploads source maps from a build machine. The runtime SDK does not need it, and no auth token
+  # is configured, so the download is denied on purpose.
+  '@sentry/cli': false
 
 auditConfig:
   ignoreGhsas:

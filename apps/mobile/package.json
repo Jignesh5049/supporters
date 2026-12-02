@@ -5,6 +5,7 @@
   "dependencies": {
     "@hookform/resolvers": "6.0.2",
     "@rn-primitives/portal": "1.5.3",
+    "@sentry/react-native": "8.37.0",
     "@shopify/flash-list": "2.3.2",
     "@supporters/design-tokens": "workspace:*",
     "@supporters/shared": "workspace:*",
@@ -46,6 +47,7 @@
     "@testing-library/react-native": "14.1.0",
     "@types/jest": "30.0.0",
     "@types/react": "19.3.0",
+    "babel-plugin-transform-remove-console": "6.9.4",
     "babel-preset-expo": "~58.0.22",
     "jest": "30.5.2",
     "jest-expo": "58.0.13",
