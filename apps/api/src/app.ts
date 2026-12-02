@@ -100,6 +100,8 @@ import { walletRoutes } from './modules/wallet/wallet.routes';
 import { usersRoutes } from './modules/users/users.routes';
 import { verificationRoutes } from './modules/verification/verification.routes';
 import { VerificationService } from './modules/verification/verification.service';
+import { AccountService } from './modules/account/account.service';
+import { accountRoutes } from './modules/account/account.routes';
 import { UsersService } from './modules/users/users.service';
 import { authPlugin } from './plugins/auth';
 import { csrfPlugin } from './plugins/csrf';
@@ -286,6 +288,7 @@ export async function buildApp(options: BuildAppOptions) {
   const payoutsRuntime = createPayoutsRuntime(env, options.payouts);
   const referrals = new ReferralsService(app.prisma, env.OTP_HMAC_KEY);
   const chat = new ChatService(app.prisma, businesses, blocks, uploads, storage, app.limiter);
+  const account = new AccountService(app.prisma, otp, sessions, app.limiter, storage);
   app.decorate('services', {
     sessions,
     auth: new AuthService(
@@ -297,8 +300,10 @@ export async function buildApp(options: BuildAppOptions) {
       breachChecker,
       env.TOTP_ENCRYPTION_KEY,
       referrals,
+      account,
     ),
     users: new UsersService(app.prisma),
+    account,
     categories,
     places,
     uploads,
@@ -369,6 +374,7 @@ export async function buildApp(options: BuildAppOptions) {
     async (v1) => {
       await v1.register(authRoutes);
       await v1.register(usersRoutes);
+      await v1.register(accountRoutes);
       await v1.register(categoriesRoutes);
       await v1.register(placesRoutes);
       await v1.register(businessesRoutes);

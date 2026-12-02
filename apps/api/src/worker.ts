@@ -25,6 +25,8 @@ import {
   assertDeployableMediaProcessor,
 } from './modules/uploads/media-processor';
 import { S3Storage, createS3Client } from './modules/uploads/storage';
+import { AccountErasure } from './modules/account/account.erasure';
+import { AccountExporter } from './modules/account/account.export';
 
 // The BullMQ worker: same image as the API, started with `node dist/worker.js` (backend spec,
 // Architecture). Scale it separately from the API.
@@ -70,6 +72,7 @@ const mediaJobs = new MediaJobs(
   log,
 );
 
+const accountStorage = new S3Storage(createS3Client(env), env.S3_BUCKET);
 const worker = await startNotificationWorker({
   env,
   prisma,
@@ -81,6 +84,10 @@ const worker = await startNotificationWorker({
   payments: { provider: createPaymentsProvider(env), invoices },
   referrals: new ReferralsService(prisma, env.OTP_HMAC_KEY),
   mediaJobs,
+  account: {
+    exporter: new AccountExporter(prisma, accountStorage, log),
+    erasure: new AccountErasure(prisma, accountStorage, log),
+  },
   ...(payoutsRuntime ? { payoutProcessor: new PayoutProcessor(prisma, payoutsRuntime) } : {}),
   log,
 });
