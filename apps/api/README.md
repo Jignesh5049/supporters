@@ -57,6 +57,15 @@ OTPs print to the terminal (`[dev sms] ...`); MSG91 replaces this on staging and
 - Mobile: send `X-Client: mobile`. Login, register and refresh return `{ accessToken, refreshToken, expiresIn }`; send `Authorization: Bearer`.
 - Reusing a refresh token more than 10 s after it was rotated revokes the whole session family.
 
+## SMS (MSG91)
+
+`SMS_PROVIDER=msg91` sends OTPs through MSG91's OTP API (`Msg91SmsSender` in `src/modules/auth/sms.ts`); `console` prints them and is refused on staging and production. It is unverified against the real service until the client supplies an account.
+
+- Needs `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` and `MSG91_SENDER_ID` (all required for `msg91`). Set them as SecureString parameters under `/supporters/<env>/` together with `SMS_PROVIDER=msg91`; `deploy/compose.prod.yml` already passes them to the API.
+- One HTTPS attempt, 5 s timeout, **no retries**: a retry after a lost response could text the user twice, so the user requests a new code instead. Any failure becomes a 503 `SERVICE_UNAVAILABLE` carrying only a coarse reason and a local request id; provider messages, phone numbers and codes are never logged. (`/v1/auth/otp/send` answers before the SMS goes out, so the client never sees this error; it is logged as `otp sms failed`.)
+- **The client must provide**: a MSG91 account with an auth key, and a TRAI DLT registration: principal entity, a 6-character sender/header, and an approved OTP content template (the OTP is the `##OTP##` variable) whose template id goes in `MSG91_TEMPLATE_ID`. DLT approval takes days, so start early. Message text must match the approved template exactly or carriers drop it.
+- On first use, send to a real number on staging and confirm the response is `{"type":"success"}` and the template renders; the response shape was written from MSG91's public docs, not tested live.
+
 ## Notifications in short
 
 - Domain events (`enquiry.created`, `enquiry.replied`, `message.created`, `follow.created`, `post.liked`, `comment.created`, `security.login`, `security.password_changed`) are written to `outbox_events` in the same transaction as the change (`recordEvent` in `src/modules/notifications/outbox.ts`). Payloads hold ids only.
