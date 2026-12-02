@@ -99,7 +99,7 @@ The core is about 35 PostgreSQL tables. Every table has `id` (UUIDv7), `created_
 
 ## API design
 
-The API is REST over JSON at `https://<domain>/v1`, documented with OpenAPI 3.1 at `/v1/docs` (enabled on staging only). CloudFront routes /v1/\* to the API and everything else to Next.js, so web and API share one origin (first-party cookies, no CORS for the web app). Mobile calls the same endpoints.
+The API is REST over JSON at `https://<domain>/v1`, documented with OpenAPI 3.1 at `/v1/docs` (served on development and staging, never in production; the generated document is committed as `docs/api/openapi.json`). CloudFront routes /v1/\* to the API and everything else to Next.js, so web and API share one origin (first-party cookies, no CORS for the web app). Mobile calls the same endpoints.
 
 **Conventions**
 
@@ -280,7 +280,7 @@ A pull request merges only when lint, type-check, tests and security scans pass.
 - Unit tests with Vitest for services and pure logic (referral rules, ledger, pagination), with 80% line coverage on `modules/*/service`.
 - Integration tests hit the API through `fastify.inject()` against real PostgreSQL 18 and Valkey in Testcontainers. Each test is isolated by a transaction.
 - An authorization test matrix: every protected route is called as a guest, another user, the owner and an admin.
-- Contract tests check the OpenAPI spec diff, and fail on breaking changes to `/v1`.
+- Contract check: CI regenerates the OpenAPI document from the route schemas and fails when it differs from the committed `docs/api/openapi.json`, so every change to `/v1` shows up in review (`pnpm --filter @supporters/api openapi:update`).
 - Before each release: a k6 load test (feed, search, chat) and an OWASP ZAP baseline scan against staging.
 
 **Observability**

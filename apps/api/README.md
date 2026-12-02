@@ -2,6 +2,12 @@
 
 The Fastify 5 backend for web and mobile. Spec: [`docs/specs/backend-spec.md`](../../docs/specs/backend-spec.md).
 
+## API docs and contract
+
+The OpenAPI 3.1 document is generated from the Zod route schemas. Swagger UI is served at `/v1/docs` (JSON at `/v1/docs/json`) in development and staging only, never in production or tests.
+
+`docs/api/openapi.json` is the reviewed snapshot. CI runs `pnpm --filter @supporters/api openapi:check` and fails when a route change is not reflected in it; after an intended change run `pnpm --filter @supporters/api openapi:update` and commit the diff.
+
 ## Local setup
 
 Needs Node 24 and Docker.
