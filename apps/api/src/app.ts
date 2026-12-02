@@ -9,6 +9,7 @@ import {
 } from 'fastify-type-provider-zod';
 import type { Redis } from 'ioredis';
 import type { Env } from './config/env';
+import type { MetricsSink } from './lib/metrics';
 import type { PrismaClient } from './generated/prisma/client';
 import { AdminCategoriesService } from './modules/admin/admin-categories.service';
 import { AdminReportsService } from './modules/admin/admin-reports.service';
@@ -38,7 +39,7 @@ import {
   HibpPasswordChecker,
 } from './modules/auth/passwords';
 import { SessionService } from './modules/auth/session.service';
-import { ConsoleSmsSender, type SmsSender } from './modules/auth/sms';
+import { ConsoleSmsSender, Msg91SmsSender, type SmsSender } from './modules/auth/sms';
 import { discoverRoutes } from './modules/discover/discover.routes';
 import { DiscoverService } from './modules/discover/discover.service';
 import { analyticsRoutes } from './modules/analytics/analytics.routes';
@@ -99,11 +100,14 @@ import { walletRoutes } from './modules/wallet/wallet.routes';
 import { usersRoutes } from './modules/users/users.routes';
 import { verificationRoutes } from './modules/verification/verification.routes';
 import { VerificationService } from './modules/verification/verification.service';
+import { AccountService } from './modules/account/account.service';
+import { accountRoutes } from './modules/account/account.routes';
 import { UsersService } from './modules/users/users.service';
 import { authPlugin } from './plugins/auth';
 import { csrfPlugin } from './plugins/csrf';
 import { prismaPlugin, valkeyPlugin } from './plugins/data';
 import { errorHandlerPlugin } from './plugins/error-handler';
+import { metricsPlugin } from './plugins/metrics';
 import { realtimePlugin } from './plugins/realtime';
 import { rateLimitPlugin } from './plugins/rate-limit';
 import { docsEnabled, openapiPlugin } from './plugins/openapi';
@@ -122,6 +126,8 @@ export interface BuildAppOptions {
   /** Tests: stands in for the provider the env selects (FakePayouts). */
   payouts?: PayoutsProvider;
   logger?: FastifyServerOptions['logger'];
+  /** Tests: receives the metrics instead of CloudWatch. Giving one turns metrics on. */
+  metricsSink?: MetricsSink;
   /** Contract generation (scripts/openapi.ts): records the OpenAPI document and skips the Socket.IO server, so nothing connects. */
   openapi?: boolean;
   /** Tests only: sees every route as it is registered (the route-matrix test). */
@@ -176,6 +182,10 @@ const SENSITIVE_FIELDS = [
   'fundAccountId',
   'referralCode',
   'payoutDetails',
+  // SMS: MSG91 request fields and credentials.
+  'authkey',
+  'mobile',
+  'MSG91_AUTH_KEY',
 ];
 
 /** Backend spec, Data protection: logs never carry credentials, tokens, OTPs, contact or payout details. */
@@ -187,6 +197,13 @@ export const REDACT_PATHS = [
   'res.headers["set-cookie"]',
   ...SENSITIVE_FIELDS.flatMap((field) => [field, `*.${field}`, `*.*.${field}`]),
 ];
+
+function smsFromEnv(env: Env): SmsSender {
+  if (env.SMS_PROVIDER === 'msg91' && env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID) {
+    return new Msg91SmsSender({ authKey: env.MSG91_AUTH_KEY, templateId: env.MSG91_TEMPLATE_ID });
+  }
+  return new ConsoleSmsSender();
+}
 
 export async function buildApp(options: BuildAppOptions) {
   const { env } = options;
@@ -225,6 +242,10 @@ export async function buildApp(options: BuildAppOptions) {
   await app.register(prismaPlugin, options.prisma ? { prisma: options.prisma } : {});
   await app.register(valkeyPlugin, options.valkey ? { valkey: options.valkey } : {});
   await app.register(cookie);
+  const isDeployed = env.NODE_ENV === 'staging' || env.NODE_ENV === 'production';
+  if (options.metricsSink || (env.METRICS_ENABLED ?? isDeployed)) {
+    await app.register(metricsPlugin, options.metricsSink ? { sink: options.metricsSink } : {});
+  }
 
   // Request pipeline, in the backend spec's order: helmet and under-pressure
   // (onRequest), rate limit (route onRequest), auth then CSRF (preParsing),
@@ -239,7 +260,7 @@ export async function buildApp(options: BuildAppOptions) {
     app.prisma,
     app.valkey,
     app.limiter,
-    options.sms ?? new ConsoleSmsSender(),
+    options.sms ?? smsFromEnv(env),
     env.OTP_HMAC_KEY,
     app.log,
   );
@@ -278,6 +299,7 @@ export async function buildApp(options: BuildAppOptions) {
   const payoutsRuntime = createPayoutsRuntime(env, options.payouts);
   const referrals = new ReferralsService(app.prisma, env.OTP_HMAC_KEY);
   const chat = new ChatService(app.prisma, businesses, blocks, uploads, storage, app.limiter);
+  const account = new AccountService(app.prisma, otp, sessions, app.limiter, storage);
   app.decorate('services', {
     sessions,
     auth: new AuthService(
@@ -289,8 +311,10 @@ export async function buildApp(options: BuildAppOptions) {
       breachChecker,
       env.TOTP_ENCRYPTION_KEY,
       referrals,
+      account,
     ),
     users: new UsersService(app.prisma),
+    account,
     categories,
     places,
     uploads,
@@ -361,6 +385,7 @@ export async function buildApp(options: BuildAppOptions) {
     async (v1) => {
       await v1.register(authRoutes);
       await v1.register(usersRoutes);
+      await v1.register(accountRoutes);
       await v1.register(categoriesRoutes);
       await v1.register(placesRoutes);
       await v1.register(businessesRoutes);

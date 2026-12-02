@@ -109,14 +109,14 @@ data "aws_iam_policy_document" "app" {
   }
 
   statement {
-    sid       = "AgentMetrics"
+    sid       = "PublishMetrics"
     actions   = ["cloudwatch:PutMetricData"]
     resources = ["*"]
 
     condition {
       test     = "StringEquals"
       variable = "cloudwatch:namespace"
-      values   = ["CWAgent"]
+      values   = ["CWAgent", "Supporters/App"]
     }
   }
 

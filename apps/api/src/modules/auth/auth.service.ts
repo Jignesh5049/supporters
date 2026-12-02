@@ -28,6 +28,7 @@ import { toMe } from '../users/users.service';
 import { recordEvent } from '../notifications/outbox';
 import type { ReferralsService } from '../referrals/referrals.service';
 import { NO_SIGNALS, type SignupSignals } from '../referrals/referrals.signals';
+import type { AccountService } from '../account/account.service';
 import type { OtpService } from './otp.service';
 import {
   type BreachedPasswordChecker,
@@ -60,6 +61,8 @@ export class AuthService {
     private readonly totpKey?: Buffer,
     /** Records the referral at signup; without it a referral code is ignored. */
     private readonly referrals?: ReferralsService,
+    /** Cancels a deletion that is waiting out its cooling-off period when the user signs in. */
+    private readonly account?: AccountService,
   ) {}
 
   /**
@@ -151,6 +154,8 @@ export class AuthService {
       // Admins sign in only at /v1/admin/auth/login, with TOTP (backend spec, Security: Admin).
       throw new AppError(403, ErrorCode.MfaRequired, 'Use the admin sign-in');
     }
+    // The worker is erasing the account: it is gone as far as sign-in is concerned.
+    if (await this.account?.isBeingErased(user.id)) throw invalidCredentials();
 
     // The new-device security alert commits with the session (product spec,
     // Notifications): only a device the account has not used before alerts.
@@ -160,6 +165,7 @@ export class AuthService {
       if (isNewDevice) {
         await recordEvent(tx, 'security.login', { userId: user.id, sessionId: issued.sessionId });
       }
+      await this.account?.cancelOnSignIn(tx, user.id, meta);
       return issued;
     });
     return { user: toMe(user), session };

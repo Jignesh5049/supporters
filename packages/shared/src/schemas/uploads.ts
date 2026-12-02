@@ -95,8 +95,11 @@ export const UPLOAD_FAILURE_MESSAGES = {
   heic_unsupported: 'HEIC photos are not supported. Export the photo as JPEG or PNG and try again.',
   animated: 'Animated images are not supported. Use a still image.',
   too_large_dimensions: 'The image is too large (at most 40 megapixels and 12,000 px on a side).',
-  corrupt: 'The file could not be read as an image.',
-  timeout: 'The image took too long to process.',
+  corrupt: 'The file could not be read as an image or video.',
+  timeout: 'The file took too long to process.',
+  video_too_long: `Videos can be at most ${MEDIA_LIMITS.videoMaxSeconds} seconds long.`,
+  video_unsupported: 'This video format is not supported. Use an MP4 with H.264 or HEVC video.',
+  video_too_large_dimensions: `The video resolution is too high (at most ${MEDIA_LIMITS.videoMaxSidePx} px on a side).`,
   processing_error: 'The file could not be processed. Try uploading it again.',
 } as const;
 export type UploadFailureReason = keyof typeof UPLOAD_FAILURE_MESSAGES;
@@ -120,6 +123,8 @@ export const uploadSchema = z.object({
   url: z.url().nullable(),
   /** Public images once `ready`: the three sizes (`url` is `variants.full`). */
   variants: z.object({ thumb: z.url(), card: z.url(), full: z.url() }).nullable().optional(),
+  /** A ready, processed post video: a JPEG still to show before it plays. */
+  posterUrl: z.url().nullable().optional(),
   /** Set when `status` is `failed`. */
   failureReason: uploadFailureReasonSchema.nullable().optional(),
   /** A sentence for the user, set together with `failureReason`. */
@@ -138,6 +143,14 @@ export const isUploadSettled = (status: UploadStatus) =>
  */
 export function imageVariantUrl(url: string, variant: ImageVariantName): string {
   return url.replace(/\/(?:thumb|card|full)\.webp$/, `/${variant}.webp`);
+}
+
+/**
+ * The poster of a processed video, given its URL (`<folder>/web.mp4`); null for anything else,
+ * such as a video stored before processing existed.
+ */
+export function videoPosterUrl(url: string): string | null {
+  return url.endsWith('/web.mp4') ? `${url.slice(0, -'web.mp4'.length)}poster.jpg` : null;
 }
 
 /** An image attached to a listing or business. */
