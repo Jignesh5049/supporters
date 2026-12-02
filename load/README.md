@@ -25,7 +25,7 @@ A run exits non-zero when a threshold is crossed, which fails the workflow.
 ## What you need
 
 - The staging origin, for example `https://staging.example.com`.
-- **Test accounts**: ordinary buyer accounts that already exist on staging, as a JSON array `[{"identifier": "+919999900001", "password": "..."}]`. Nothing here creates accounts or sends OTPs. Never use real people's accounts.
+- **Test accounts**: ordinary buyer accounts that already exist on staging, as a JSON array `[{"identifier": "+919999900001", "password": "..."}]`. Nothing here creates accounts or sends OTPs. The staging seed (`apps/api/prisma/seed.ts`) creates two demo users, which is enough for about 16 feed requests a second (set `FEED_RPS` to match) and 20 chat VUs; for the full targets create more demo accounts. Never use real people's accounts.
   - Feed: at least `ceil(FEED_RPS / 8)` accounts (a signed-in user may make 600 requests a minute).
   - Chat: at least `CHAT_VUS / 10` accounts (an account may hold 10 sockets).
   - Sign-in is limited to 5 a minute per IP and 10 an hour per account, so `setup()` signs in one account every 13 seconds and a re-run within the hour can lock an account out. Access tokens last 15 minutes, so each script has to finish inside that: keep `DURATION` at 5m or less when there are many accounts, or run the scripts one at a time.
