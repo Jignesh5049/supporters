@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { getChatSocket } from '@/lib/socket/browser-chat-socket';
+import { bindNotificationsToCache } from '@/features/notifications/notification-cache';
 import { bindChatToCache } from './chat-queries';
 
 /** A stop waits one tick, so an immediate remount (Strict Mode, a layout swap) keeps the socket. */
@@ -19,10 +20,12 @@ export function ChatRealtime({ isSignedIn }: { isSignedIn: boolean }) {
     if (!isSignedIn) return;
     clearTimeout(pendingStop);
     const chat = getChatSocket();
-    const unbind = bindChatToCache(chat, client);
+    const unbindChat = bindChatToCache(chat, client);
+    const unbindNotifications = bindNotificationsToCache(chat, client);
     chat.start();
     return () => {
-      unbind();
+      unbindChat();
+      unbindNotifications();
       pendingStop = setTimeout(() => chat.stop(), 0);
     };
   }, [client, isSignedIn]);
