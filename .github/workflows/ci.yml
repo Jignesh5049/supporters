@@ -63,7 +63,7 @@ jobs:
           # Tests start PostgreSQL 18 and Valkey 9 with Testcontainers (Docker is on ubuntu-latest).
           - name: API (lint, types, tests)
             package: '@supporters/api'
-            scripts: lint typecheck test
+            scripts: lint typecheck test openapi:check
           - name: Web (lint, types, tests, build)
             package: '@supporters/web'
             scripts: lint typecheck test build
@@ -91,6 +91,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The video tests encode a tiny clip; without ffmpeg they skip (the Docker image ships its own).
+      - name: Install ffmpeg (API tests)
+        if: matrix.package == '@supporters/api'
+        run: sudo apt-get install --yes --no-install-recommends ffmpeg
       - name: Run ${{ matrix.scripts }}
         env:
           PACKAGE: ${{ matrix.package }}
