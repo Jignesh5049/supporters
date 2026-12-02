@@ -42,3 +42,12 @@ overrides:
   # the migrate image, never on user input. No Prisma 7.x release has bumped it yet.
   # Remove when a Prisma release depends on effect >= 3.22.1.
   effect: 3.22.4
+  # Advisories reached only through transitive dependencies (Expo, Prisma CLI, socket.io); the
+  # direct parents have not released patched ranges yet. Remove each when its parent bumps it.
+  # cross-spawn 7.0.x: command injection on Windows (GHSA-ghv9-86vm-4v8m).
+  cross-spawn: 7.1.2
+  # engine.io <6.6.12 (GHSA-v775-f652-7rv6).
+  engine.io: 6.6.13
+  # ws 7.x and 8.x before the fixes (GHSA-37g9-w4hg-h9qr).
+  'ws@>=7.0.0 <7.5.14': 7.5.14
+  'ws@>=8.0.0 <8.23.0': 8.23.1
