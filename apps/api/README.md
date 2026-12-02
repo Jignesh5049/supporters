@@ -75,6 +75,7 @@ OTPs print to the terminal (`[dev sms] ...`); MSG91 replaces this on staging and
 ## Notifications in short
 
 - Domain events (`enquiry.created`, `enquiry.replied`, `message.created`, `follow.created`, `post.liked`, `comment.created`, `security.login`, `security.password_changed`) are written to `outbox_events` in the same transaction as the change (`recordEvent` in `src/modules/notifications/outbox.ts`). Payloads hold ids only.
+- A `security.login` alert is recorded only for a sign-in from a new device (`SessionService.isNewDevice`: the user agent has no earlier session for the account, revoked ones included; the account's first session never alerts; admin sign-in always does). It fans out as an urgent push plus email that ignores preferences and quiet hours, with generic copy and an id-only payload: no IP, place or device name.
 - `NotificationFanout` turns an event into in-app rows and a delivery plan, in one transaction that marks the event processed, so a retried job never doubles a notification. Likes, comments, replies and follows grow one unread row per post or business for 10 minutes; messages grow one row per thread.
 - `GET /v1/notifications` (cursor, optional `category`, plus `unreadCount`), `POST /v1/notifications/read` (`{ ids }` or `{ all: true }`), `GET/PUT /v1/me/notification-prefs` (push and email per category; `account` is locked on).
 
