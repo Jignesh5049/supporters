@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useApp } from '@/context/AppContext';
+import { useUnreadNotifications } from '@/features/notifications/use-notifications';
 import { Button } from '@supporters/ui-web/components/button';
 import { useLogout } from '@/features/auth/auth-api';
 import { searchHref } from '@/features/search/search-params';
@@ -35,7 +36,8 @@ export interface HeaderViewer {
 export function Header({ viewer }: { viewer: HeaderViewer | null }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { unreadNotificationsCount, openConfirmationModal, openMobileCreateModal } = useApp();
+  const { openConfirmationModal, openMobileCreateModal } = useApp();
+  const unreadNotificationsCount = useUnreadNotifications();
 
   const logout = useLogout();
   const viewerName = viewer?.name ?? 'Guest';
@@ -125,7 +127,7 @@ export function Header({ viewer }: { viewer: HeaderViewer | null }) {
               <Bell className="w-5 h-5" />
               {unreadNotificationsCount > 0 && (
                 <span className="absolute top-1 right-1 w-4 h-4 bg-[#A3238E] text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
-                  {unreadNotificationsCount}
+                  {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
                 </span>
               )}
             </Link>

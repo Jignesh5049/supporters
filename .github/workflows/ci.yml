@@ -63,7 +63,7 @@ jobs:
           # Tests start PostgreSQL 18 and Valkey 9 with Testcontainers (Docker is on ubuntu-latest).
           - name: API (lint, types, tests)
             package: '@supporters/api'
-            scripts: lint typecheck test
+            scripts: lint typecheck test openapi:check
           - name: Web (lint, types, tests, build)
             package: '@supporters/web'
             scripts: lint typecheck test build

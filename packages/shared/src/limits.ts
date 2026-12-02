@@ -165,6 +165,17 @@ export const RATE_LIMITS = {
   /** `GET /search/suggest`, per IP: its own budget, so autocomplete never uses up searches. */
   suggest: { max: 60, windowSec: 60 },
   eventBatches: { max: 120, windowSec: 60 },
+  /** `POST /events`, per signed-in user, on top of the per-IP budget (several users can share an IP). */
+  eventBatchesPerUser: { max: 120, windowSec: 60 },
+} as const;
+
+export const ANALYTICS = {
+  /** `POST /events` takes up to this many events (backend spec, API surface). */
+  maxEventsPerBatch: 50,
+  /** Raw events are deleted after this many days; the daily rollup stays (backend spec, Security). */
+  rawRetentionDays: 90,
+  /** The windows the Hub can show (product spec, Business Hub); a longer one needs Premium. */
+  windowDays: [7, 30, 90],
 } as const;
 
 export const OTP = {
