@@ -1,0 +1,116 @@
+name: Load test (k6, staging)
+
+# Manual only. Runs the k6 scripts in load/ against the staging URL stored in the repository
+# variable STAGING_URL. The URL is deliberately not an input: a dispatch cannot aim the test at
+# production or at somebody else's server. Pull requests that touch load/ only check that the
+# scripts parse (k6 inspect); nothing is sent anywhere.
+# What to configure is in load/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: What to run
+        type: choice
+        options: [all, feed, search, chat]
+        default: all
+        required: true
+      duration:
+        description: Time at full load for each script (k6 duration, for example 5m)
+        type: string
+        default: 5m
+        required: true
+  pull_request:
+    paths:
+      - 'load/**'
+      - '.github/workflows/load.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-${{ github.event_name == 'pull_request' && github.ref || 'staging' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  K6_VERSION: '2.4.0'
+
+jobs:
+  inspect:
+    name: Scripts parse (k6 inspect)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: ${{ env.K6_VERSION }}
+      - name: Inspect every script
+        env:
+          # Placeholders: inspect loads each script but sends nothing.
+          BASE_URL: https://staging.invalid
+          USERS: '[{"identifier":"inspect","password":"inspect"}]'
+          BUSINESS_ID: 00000000-0000-4000-8000-000000000000
+        run: |
+          for script in load/feed.js load/search.js load/chat.js; do
+            echo "::group::$script"
+            k6 inspect "$script"
+            echo "::endgroup::"
+          done
+
+  run:
+    name: k6 against staging
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # Sign-in is paced at 5 per minute per IP, then up to 3 scripts of ramp, hold and ramp down.
+    timeout-minutes: 90
+    steps:
+      - name: Check configuration
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          USERS: ${{ secrets.LOAD_TEST_USERS }}
+          BUSINESS_ID: ${{ vars.LOAD_TEST_BUSINESS_ID }}
+          SCRIPT: ${{ inputs.script }}
+          DURATION: ${{ inputs.duration }}
+        run: |
+          set -euo pipefail
+          [[ "$DURATION" =~ ^[0-9]+[smh]$ ]] || { echo "::error::duration must look like 90s, 5m or 1h"; exit 1; }
+          [[ "$STAGING_URL" =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::Set the repository variable STAGING_URL to the staging origin, for example https://staging.example.com"; exit 1; }
+          if [ "$SCRIPT" != search ] && [ -z "$USERS" ]; then
+            echo "::error::Set the secret LOAD_TEST_USERS (JSON array of {identifier, password}); see load/README.md"; exit 1
+          fi
+          if { [ "$SCRIPT" = chat ] || [ "$SCRIPT" = all ]; } && [ -z "$BUSINESS_ID" ]; then
+            echo "::error::Set the repository variable LOAD_TEST_BUSINESS_ID; see load/README.md"; exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+        with:
+          k6-version: ${{ env.K6_VERSION }}
+
+      - name: Run
+        env:
+          BASE_URL: ${{ vars.STAGING_URL }}
+          USERS: ${{ secrets.LOAD_TEST_USERS }}
+          BUSINESS_ID: ${{ vars.LOAD_TEST_BUSINESS_ID }}
+          DURATION: ${{ inputs.duration }}
+          SCRIPT: ${{ inputs.script }}
+        run: |
+          set -uo pipefail
+          mkdir -p load-results
+          if [ "$SCRIPT" = all ]; then scripts="feed search chat"; else scripts="$SCRIPT"; fi
+          failed=0
+          for script in $scripts; do
+            echo "::group::k6 $script"
+            k6 run --summary-export "load-results/$script.json" "load/$script.js" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: k6-summaries
+          path: load-results/
+          if-no-files-found: ignore
+          retention-days: 30
