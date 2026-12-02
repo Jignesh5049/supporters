@@ -42,6 +42,7 @@ import {
   toEnquiryBody,
 } from '@/features/messaging/enquiry-form-values';
 import { api } from '@/lib/api/client';
+import { notify } from '@/lib/notify';
 import { unitLabel } from '@/lib/catalog/format';
 
 /** Contact Supplier: product spec, "Messaging: DMs and enquiries". Mounted once in the root layout. */
@@ -109,7 +110,6 @@ function EnquiryForm({
   onClose: () => void;
 }) {
   const client = useQueryClient();
-  const { showToast } = useApp();
   const [values, setValues] = useState<EnquiryFormValues>(() => emptyEnquiry(listing));
   const [stateCode, setStateCode] = useState('');
   const [errors, setErrors] = useState<EnquiryErrors>({});
@@ -141,7 +141,7 @@ function EnquiryForm({
       setSent(enquiry);
       void client.invalidateQueries({ queryKey: chatKeys.inboxes });
       void client.invalidateQueries({ queryKey: chatKeys.myEnquiries });
-      showToast(`Enquiry sent to ${businessName}.`, 'success');
+      notify(`Enquiry sent to ${businessName}.`, 'success');
     },
     onError: (error) => {
       const { message, fields } = enquiryError(error);

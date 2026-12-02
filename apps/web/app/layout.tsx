@@ -6,7 +6,6 @@ import { ChatRealtimeWithSession } from '@/components/layout/chat-realtime-with-
 import { QueryProvider } from '@/components/providers/query-provider';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 import { Toaster } from '@supporters/ui-web/components/sonner';
-import { ConfirmationDialog } from '@/components/common/ConfirmationDialog';
 import { EnquiryModal } from '@/components/common/EnquiryModal';
 
 export const metadata: Metadata = {
@@ -75,7 +74,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <MobileNavigation />
             </Suspense>
             <Toaster position="bottom-right" richColors closeButton />
-            <ConfirmationDialog />
             <EnquiryModal />
           </AppProvider>
         </QueryProvider>

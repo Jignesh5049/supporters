@@ -20,7 +20,7 @@ import { Archive, ArchiveRestore, Pencil, Send, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/errors';
 import { deletePost, updatePost } from './hub-posts-api';
 import { POST_TYPE_LABELS, formatPostTime, postPath } from './post-mappers';
@@ -88,19 +88,18 @@ export function HubPostList({ posts, hasMore }: { posts: Post[]; hasMore: boolea
 
 function HubPostRow({ post }: { post: Post }) {
   const router = useRouter();
-  const { showToast } = useApp();
   const change = useMutation({
     mutationFn: (status: PostStatus) => updatePost(post.id, { status }),
     onSuccess: () => router.refresh(),
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   const remove = useMutation({
     mutationFn: () => deletePost(post.id),
     onSuccess: () => {
-      showToast('Post deleted.', 'success');
+      notify('Post deleted.', 'success');
       router.refresh();
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   const cover = post.media[0];
   const title = post.body.split('\n')[0]?.trim() || `${POST_TYPE_LABELS[post.type]} post`;

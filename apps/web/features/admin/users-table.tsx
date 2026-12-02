@@ -7,7 +7,7 @@ import { Input } from '@supporters/ui-web/components/input';
 import { Label } from '@supporters/ui-web/components/label';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { toE164 } from '@/features/auth/pending-flow';
 import { flattenPages } from '@/features/social/use-feed';
 import { errorMessage } from '@/lib/api/errors';
@@ -60,7 +60,6 @@ export function UsersTable() {
 }
 
 function UserRow({ user }: { user: AdminUser }) {
-  const { showToast } = useApp();
   const queryClient = useQueryClient();
   const [isSuspending, setSuspending] = useState(false);
   const [reason, setReason] = useState('');
@@ -71,13 +70,13 @@ function UserRow({ user }: { user: AdminUser }) {
         ? adminApi.restore(user.id)
         : adminApi.suspend(user.id, reason.trim()),
     onSuccess: (result) => {
-      showToast(
+      notify(
         result.status === 'suspended' ? 'Account suspended and signed out' : 'Account restored',
       );
       setSuspending(false);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
 
   return (

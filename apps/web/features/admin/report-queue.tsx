@@ -13,7 +13,7 @@ import { Label } from '@supporters/ui-web/components/label';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useId, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { flattenPages } from '@/features/social/use-feed';
 import { errorMessage } from '@/lib/api/errors';
 import { adminApi, adminKeys } from './admin-api';
@@ -62,7 +62,6 @@ export function ReportQueue() {
 }
 
 function ReportCard({ report }: { report: AdminReport }) {
-  const { showToast } = useApp();
   const queryClient = useQueryClient();
   const [note, setNote] = useState('');
   const noteId = useId();
@@ -70,10 +69,10 @@ function ReportCard({ report }: { report: AdminReport }) {
     mutationFn: (action: ReportAction) =>
       adminApi.actOnReport(report.id, { action, ...(note.trim() ? { note: note.trim() } : {}) }),
     onSuccess: (result, action) => {
-      showToast(`${ACTION_LABELS[action]}: ${result.resolvedCount} report(s) closed`);
+      notify(`${ACTION_LABELS[action]}: ${result.resolvedCount} report(s) closed`);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] });
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   const href = targetHref(report);
   const isSuspendable = report.subject.status === 'active';

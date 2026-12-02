@@ -8,29 +8,29 @@ import { toast } from '@supporters/ui-web/components/sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, LogOut } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { type ReactNode, useId, useState } from 'react';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { useLogout } from '@/features/auth/auth-api';
-import { updateBusiness } from '@/features/business/business-api';
 import {
   notificationKeys,
   notificationPrefsQueryOptions,
   notificationsApi,
 } from '@/features/notifications/notifications-api';
 import { errorMessage } from '@/lib/api/errors';
+import { ContactVisibility, type ContactVisibilityBusiness } from './contact-visibility';
 import { PREF_CATEGORIES, PREF_CHANNELS, prefCell, prefChange } from './prefs-view';
-
-export interface SettingsBusiness {
-  name: string;
-  isContactPublic: boolean;
-}
 
 const memberSince = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
 /** `/settings`: the real account, notification preferences, privacy, and links to everything else. */
-export function SettingsScreen({ me, business }: { me: Me; business: SettingsBusiness | null }) {
+export function SettingsScreen({
+  me,
+  business,
+}: {
+  me: Me;
+  business: ContactVisibilityBusiness | null;
+}) {
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const logout = useLogout();
 
@@ -234,45 +234,5 @@ function NotificationPrefsTable() {
         ))}
       </tbody>
     </table>
-  );
-}
-
-function ContactVisibility({ business }: { business: SettingsBusiness }) {
-  const router = useRouter();
-  const [isPublic, setIsPublic] = useState(business.isContactPublic);
-  const save = useMutation({
-    mutationFn: (next: boolean) => updateBusiness({ isContactPublic: next }),
-    onSuccess: (updated) => {
-      setIsPublic(updated.isContactPublic);
-      toast.success(
-        updated.isContactPublic
-          ? 'Phone and email are now shown on your business page'
-          : 'Phone and email are now hidden on your business page',
-      );
-      router.refresh();
-    },
-    onError: (error) => toast.error(errorMessage(error)),
-  });
-  const id = useId();
-
-  return (
-    <div className="flex items-start gap-3">
-      <Checkbox
-        id={id}
-        checked={isPublic}
-        disabled={save.isPending}
-        onCheckedChange={(checked) => save.mutate(checked === true)}
-        className="mt-1"
-      />
-      <label htmlFor={id} className="space-y-0.5">
-        <span className="block text-body-sm font-semibold text-foreground">
-          Show contact details on {business.name}
-        </span>
-        <span className="block text-caption text-muted-foreground">
-          Buyers can see the business phone and email on its public page. Turn this off to be
-          reached only through enquiries and chat.
-        </span>
-      </label>
-    </div>
   );
 }

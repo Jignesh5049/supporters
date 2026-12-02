@@ -18,7 +18,7 @@ import { Loader2, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { Field } from '@/features/business/field';
 import { ImageUploader } from '@/features/business/image-uploader';
 import { api } from '@/lib/api/client';
@@ -41,7 +41,6 @@ interface RequirementFormProps {
 export function RequirementForm({ categories, states }: RequirementFormProps) {
   const router = useRouter();
   const client = useQueryClient();
-  const { showToast } = useApp();
   const [values, setValues] = useState<RequirementFormValues>(emptyRequirement);
   const [images, setImages] = useState<Media[]>([]);
   const [stateCode, setStateCode] = useState('');
@@ -62,7 +61,7 @@ export function RequirementForm({ categories, states }: RequirementFormProps) {
     mutationFn: requirementsApi.create,
     onSuccess: (requirement) => {
       void client.invalidateQueries({ queryKey: requirementKeys.all });
-      showToast('Requirement posted. Matching suppliers will be told.', 'success');
+      notify('Requirement posted. Matching suppliers will be told.', 'success');
       router.push(`/requirements/${requirement.id}`);
     },
     onError: (error) => {

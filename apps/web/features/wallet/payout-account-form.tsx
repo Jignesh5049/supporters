@@ -7,7 +7,7 @@ import { Button } from '@supporters/ui-web/components/button';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
 import { type SyntheticEvent, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { FormError, FormField } from '@/features/auth/form-field';
 import { errorMessage } from '@/lib/api/errors';
 import {
@@ -85,14 +85,13 @@ function PayoutAccountForm({
   onDone: () => void;
   onCancel: (() => void) | undefined;
 }) {
-  const { showToast } = useApp();
   const queryClient = useQueryClient();
   const [values, setValues] = useState<PayoutFormValues>(EMPTY_PAYOUT_FORM);
   const [errors, setErrors] = useState<PayoutFormErrors>({});
   const save = useMutation({
     mutationFn: walletApi.savePayoutAccount,
     onSuccess: () => {
-      showToast('Payout details saved', 'success');
+      notify('Payout details saved', 'success');
       void queryClient.invalidateQueries({ queryKey: walletKeys.payoutAccount });
       onDone();
     },

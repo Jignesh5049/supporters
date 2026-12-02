@@ -28,7 +28,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
 import { EmptyPanel } from '@/components/catalog/empty-panel';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { flattenPages } from '@/features/social/use-feed';
 import { errorMessage } from '@/lib/api/errors';
 import { QuoteDialog } from './quote-dialog';
@@ -174,19 +174,18 @@ export function MyActions({
   showView?: boolean;
 }) {
   const client = useQueryClient();
-  const { showToast } = useApp();
   const change = useMutation({
     mutationFn: (status: 'closed' | 'fulfilled') =>
       requirementsApi.setStatus(requirement.id, status),
     onSuccess: (updated) => {
       client.setQueryData(requirementKeys.one(updated.id), updated);
       void client.invalidateQueries({ queryKey: requirementKeys.all });
-      showToast(
+      notify(
         updated.status === 'fulfilled' ? 'Marked as fulfilled.' : 'Requirement closed.',
         'success',
       );
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   return (
     <>

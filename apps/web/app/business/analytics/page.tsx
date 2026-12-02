@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { BusinessNavHeader } from '@/app/business/manage/page';
+import { BusinessNavHeader } from '@/features/business/hub-nav';
 import {
   BarChart3,
   TrendingUp,

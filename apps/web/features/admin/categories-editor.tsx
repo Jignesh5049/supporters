@@ -9,7 +9,7 @@ import { NativeSelect, NativeSelectOption } from '@supporters/ui-web/components/
 import { Skeleton } from '@supporters/ui-web/components/skeleton';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/errors';
 import { adminApi, adminKeys } from './admin-api';
 
@@ -52,7 +52,6 @@ function useInvalidate() {
 }
 
 function NewCategory({ parents }: { parents: AdminCategory[] }) {
-  const { showToast } = useApp();
   const invalidate = useInvalidate();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
@@ -68,12 +67,12 @@ function NewCategory({ parents }: { parents: AdminCategory[] }) {
         isActive: true,
       }),
     onSuccess: () => {
-      showToast('Category added');
+      notify('Category added');
       setName('');
       setSlug('');
       void invalidate();
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   return (
     <form
@@ -127,17 +126,16 @@ function NewCategory({ parents }: { parents: AdminCategory[] }) {
 }
 
 function CategoryRow({ category }: { category: AdminCategory }) {
-  const { showToast } = useApp();
   const invalidate = useInvalidate();
   const [name, setName] = useState(category.name);
   const [position, setPosition] = useState(String(category.position));
   const ids = { name: useId(), position: useId() };
-  const onError = (error: unknown) => showToast(errorMessage(error), 'error');
+  const onError = (error: unknown) => notify(errorMessage(error), 'error');
   const update = useMutation({
     mutationFn: (body: Parameters<typeof adminApi.updateCategory>[1]) =>
       adminApi.updateCategory(category.id, body),
     onSuccess: () => {
-      showToast('Category saved');
+      notify('Category saved');
       void invalidate();
     },
     onError,
@@ -145,7 +143,7 @@ function CategoryRow({ category }: { category: AdminCategory }) {
   const remove = useMutation({
     mutationFn: () => adminApi.deleteCategory(category.id),
     onSuccess: () => {
-      showToast('Category deleted');
+      notify('Category deleted');
       void invalidate();
     },
     onError,

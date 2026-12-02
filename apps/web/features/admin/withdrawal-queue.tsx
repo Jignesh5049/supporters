@@ -8,7 +8,7 @@ import { Textarea } from '@supporters/ui-web/components/textarea';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { flattenPages } from '@/features/social/use-feed';
 import { formatRupees } from '@/features/wallet/wallet-format';
 import { errorMessage } from '@/lib/api/errors';
@@ -51,7 +51,6 @@ export function WithdrawalQueue() {
 }
 
 function WithdrawalCard({ item }: { item: AdminWithdrawal }) {
-  const { showToast } = useApp();
   const queryClient = useQueryClient();
   const [isRejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
@@ -63,12 +62,12 @@ function WithdrawalCard({ item }: { item: AdminWithdrawal }) {
       return adminApi.rejectWithdrawal(item.id, reason.trim());
     },
     onSuccess: (result) => {
-      showToast(
+      notify(
         result.status === 'rejected' ? 'Withdrawal rejected, funds returned' : 'Withdrawal updated',
       );
       void queryClient.invalidateQueries({ queryKey: ['admin', 'withdrawals'] });
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   const isReasonValid = reason.trim().length >= 5;
 
