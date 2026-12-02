@@ -105,6 +105,11 @@ const envSchema = z
     /** Local MinIO only; AWS uses the instance role. */
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    /** ffmpeg and ffprobe for post videos (the worker image ships both on PATH). */
+    FFMPEG_PATH: z.string().min(1).default('ffmpeg'),
+    FFPROBE_PATH: z.string().min(1).default('ffprobe'),
+    /** Where the worker downloads and encodes a video: needs room for the source plus the output. */
+    MEDIA_SCRATCH_DIR: z.string().min(1).optional(),
     /** Base URL that serves the public/ prefix, e.g. https://media.<domain>. */
     MEDIA_PUBLIC_URL: z.url().transform((value) => value.replace(/\/+$/, '')),
     /** Web Push (VAPID). Unset: web push is off and subscribing is refused. */
@@ -181,6 +186,12 @@ const envSchema = z
     RAZORPAYX_ACCOUNT_NUMBER: z.string().min(1).optional(),
     /** Signs RazorpayX webhooks. */
     RAZORPAYX_WEBHOOK_SECRET: z.string().min(16).optional(),
+    /**
+     * Publish request latency, 5xx and queue backlog metrics to CloudWatch (namespace
+     * Supporters/App). Unset: on in staging and production, off elsewhere.
+     */
+    METRICS_ENABLED: booleanString.optional(),
+    METRICS_REGION: z.string().min(1).default('ap-south-1'),
     /** Sentry (errors and 10% of traces). Unset: Sentry is off. src/instrument.ts reads it too. */
     SENTRY_DSN: z.url().optional(),
     SENTRY_RELEASE: z.string().min(1).max(200).optional(),

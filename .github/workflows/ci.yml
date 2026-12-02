@@ -91,6 +91,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The video tests encode a tiny clip; without ffmpeg they skip (the Docker image ships its own).
+      - name: Install ffmpeg (API tests)
+        if: matrix.package == '@supporters/api'
+        run: sudo apt-get install --yes --no-install-recommends ffmpeg
       - name: Run ${{ matrix.scripts }}
         env:
           PACKAGE: ${{ matrix.package }}

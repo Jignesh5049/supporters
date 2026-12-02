@@ -131,7 +131,8 @@ services:
       resources:
         limits: { cpus: '1.00', memory: 1536M }
 
-  # The same image as the API with a different command (backend spec, Architecture).
+  # The same image as the API with a different command (backend spec, Architecture). It also runs
+  # ffmpeg (video posts): one encode at a time (the media queue has concurrency 1), 2 threads.
   worker:
     <<: *node
     image: ${API_IMAGE:?API_IMAGE is required}
@@ -139,6 +140,10 @@ services:
     environment: *api-env
     volumes:
       - ${RDS_CA_BUNDLE:-/etc/supporters/rds-global-bundle.pem}:/certs/rds-global-bundle.pem:ro
+      # Videos are downloaded and encoded here (MEDIA_SCRATCH_DIR, set in the image): up to 100 MB
+      # in, a smaller file out. A disk volume, not tmpfs, which would count against the memory
+      # limit. The job removes what it writes.
+      - media-scratch:/scratch
     networks: [data, egress]
     depends_on:
       valkey: { condition: service_healthy }
@@ -148,7 +153,7 @@ services:
       disable: true
     deploy:
       resources:
-        limits: { cpus: '0.50', memory: 768M }
+        limits: { cpus: '1.00', memory: 1280M }
 
   # Cache, rate limits and BullMQ queues. BullMQ needs noeviction; the data is small.
   valkey:
@@ -233,4 +238,5 @@ volumes:
   caddy-data:
   caddy-config:
   valkey-data:
+  media-scratch:
   meili-data:

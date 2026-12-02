@@ -33,6 +33,7 @@ enum OtpPurpose {
   login_reset
   email_verify
   phone_change
+  account_delete
 
   @@map("otp_purpose")
 }
@@ -100,6 +101,8 @@ model User {
   payoutAccounts       PayoutAccount[]
   withdrawals          Withdrawal[]           @relation("WithdrawalOwner")
   withdrawalsReviewed  Withdrawal[]           @relation("WithdrawalReviewer")
+  accountDeletions     AccountDeletion[]
+  dataExports          DataExport[]
 
   @@map("users")
 }
@@ -1527,6 +1530,8 @@ enum LedgerEntryType {
   bonus
   reversal
   withdrawal
+  /// The balance under the minimum withdrawal, written off when the account is deleted.
+  forfeiture
 
   @@map("ledger_entry_type")
 }
@@ -1737,6 +1742,77 @@ model RazorpayxWebhookEvent {
 
   @@index([createdAt], map: "idx_razorpayx_webhook_events_created_at")
   @@map("razorpayx_webhook_events")
+}
+
+// Account deletion and data export (backend spec, Security: Data protection).
+
+enum AccountDeletionStatus {
+  /// In the cooling-off period; signing in cancels it.
+  pending
+  /// The worker has claimed it and is erasing the account.
+  processing
+  completed
+  cancelled
+
+  @@map("account_deletion_status")
+}
+
+/// One request to delete an account. The `users` row is never removed (the ledger, payments and
+/// audit log point at it): it is anonymised when the request completes.
+model AccountDeletion {
+  id           String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId       String                @map("user_id") @db.Uuid
+  status       AccountDeletionStatus @default(pending)
+  /// When the cooling-off period ends and the worker may start.
+  scheduledFor DateTime              @map("scheduled_for") @db.Timestamptz(6)
+  /// Balance under the minimum withdrawal that the user agreed to give up.
+  forfeitPaise BigInt                @default(0) @map("forfeit_paise")
+  claimedAt    DateTime?             @map("claimed_at") @db.Timestamptz(6)
+  cancelledAt  DateTime?             @map("cancelled_at") @db.Timestamptz(6)
+  completedAt  DateTime?             @map("completed_at") @db.Timestamptz(6)
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  /// At most one open request per user.
+  @@unique([userId], map: "uq_account_deletions_one_open_per_user", where: raw("status IN ('pending', 'processing')"))
+  /// The worker's scan.
+  @@index([status, scheduledFor], map: "idx_account_deletions_status_scheduled_for")
+  @@map("account_deletions")
+}
+
+enum DataExportStatus {
+  queued
+  processing
+  ready
+  failed
+
+  @@map("data_export_status")
+}
+
+/// A JSON copy of one user's data, built by the worker into a private S3 object. The download link
+/// is signed on request and short-lived; the object itself is deleted at `expires_at`.
+model DataExport {
+  id            String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId        String           @map("user_id") @db.Uuid
+  status        DataExportStatus @default(queued)
+  /// Private key: exports/<user id>/<random>.json
+  objectKey     String?          @map("object_key")
+  sizeBytes     Int?             @map("size_bytes")
+  failureReason String?          @map("failure_reason")
+  /// Set when ready: the object is deleted after this.
+  expiresAt     DateTime?        @map("expires_at") @db.Timestamptz(6)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// One export in flight per user.
+  @@unique([userId], map: "uq_data_exports_one_open_per_user", where: raw("status IN ('queued', 'processing')"))
+  @@index([userId, id], map: "idx_data_exports_user_id_id")
+  @@index([expiresAt], map: "idx_data_exports_expires_at", where: raw("object_key IS NOT NULL"))
+  @@map("data_exports")
 }
 
 enum AnalyticsEventType {
