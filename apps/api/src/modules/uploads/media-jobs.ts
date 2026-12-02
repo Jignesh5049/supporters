@@ -46,7 +46,7 @@ export function stagingKey(folder: string, contentType: string): string {
 }
 
 /** Keys under an upload's folder that a failed or repeated job may have written. */
-const possibleKeys = (folder: string) => [
+export const possibleKeys = (folder: string) => [
   `${folder}/source`,
   ...IMAGE_VARIANT_NAMES.flatMap((name) =>
     ['webp', 'jpg', 'png'].map((ext) => `${folder}/${name}.${ext}`),

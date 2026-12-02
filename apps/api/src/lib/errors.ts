@@ -56,6 +56,7 @@ export const ErrorCode = {
   WithdrawalBelowMinimum: 'WITHDRAWAL_BELOW_MINIMUM',
   InsufficientBalance: 'INSUFFICIENT_BALANCE',
   InvalidState: 'INVALID_STATE',
+  AccountDeletionBlocked: 'ACCOUNT_DELETION_BLOCKED',
   WebhookSignatureInvalid: 'WEBHOOK_SIGNATURE_INVALID',
   InternalError: 'INTERNAL_ERROR',
 } as const;

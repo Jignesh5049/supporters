@@ -41,6 +41,7 @@ import type { UploadsService } from '../modules/uploads/uploads.service';
 import type { SessionService } from '../modules/auth/session.service';
 import type { DiscoverService } from '../modules/discover/discover.service';
 import type { SearchService } from '../modules/search/search.service';
+import type { AccountService } from '../modules/account/account.service';
 import type { UsersService } from '../modules/users/users.service';
 import type { VerificationService } from '../modules/verification/verification.service';
 import type { AccessClaims, AuthContext } from '../plugins/auth';
@@ -62,6 +63,7 @@ declare module 'fastify' {
       auth: AuthService;
       sessions: SessionService;
       users: UsersService;
+      account: AccountService;
       categories: CategoriesService;
       places: PlacesService;
       businesses: BusinessesService;

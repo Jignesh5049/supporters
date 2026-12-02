@@ -49,7 +49,7 @@ Status: **Done** (enforced and tested), **Partial** (enforced, test or scope inc
 | CODE       | Release minify and resource shrinking; Hermes bytecode; EAS secrets stay out of the repo                                         | `app.json` (`expo-build-properties`)                  | `config.test.js`                                      | Done                                                     |
 | CODE       | Dependencies audited and pinned                                                                                                  | `security.yml`                                        | CI                                                    | Done                                                     |
 | RESILIENCE | Root/jailbreak detection, anti-tamper, obfuscation beyond minify                                                                 | none                                                  | none                                                  | Gap 3 (not required at L1; revisit with payments)        |
-| PRIVACY    | Private screens excluded from screenshots; DPDP data export/delete flows                                                         | see spec                                              | n/a                                                   | Partial: DPDP flows not built yet                        |
+| PRIVACY    | Private screens excluded from screenshots; DPDP data export/delete flows | `modules/account/` (re-auth, 7-day cooling-off, erasure job, export without secrets) | `account.test.ts`, `route-matrix.test.ts` | API done; screenshots exclusion and the app screens are client work |
 
 ## Gaps and accepted risks
 

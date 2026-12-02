@@ -131,6 +131,8 @@ describe('mass assignment', () => {
       'POST /v1/admin/withdrawals/:id/retry',
       // Cancels the caller's own subscription; the webhook body is raw bytes, verified by signature.
       'POST /v1/me/business/premium/cancel',
+      // Texts a code to the caller's own number.
+      'POST /v1/me/delete/otp',
       'POST /v1/uploads/:id/complete',
       'POST /v1/webhooks/razorpay',
       'PUT /v1/blocks/:userId',
