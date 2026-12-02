@@ -41,6 +41,8 @@ import { SessionService } from './modules/auth/session.service';
 import { ConsoleSmsSender, type SmsSender } from './modules/auth/sms';
 import { discoverRoutes } from './modules/discover/discover.routes';
 import { DiscoverService } from './modules/discover/discover.service';
+import { analyticsRoutes } from './modules/analytics/analytics.routes';
+import { AnalyticsService } from './modules/analytics/analytics.service';
 import { feedRoutes } from './modules/feed/feed.routes';
 import { FeedService } from './modules/feed/feed.service';
 import { followsRoutes } from './modules/follows/follows.routes';
@@ -297,6 +299,7 @@ export async function buildApp(options: BuildAppOptions) {
     saves: new SavesService(app.prisma, posts, products, services, businesses),
     follows: new FollowsService(app.prisma, businesses),
     feed: new FeedService(app.prisma, posts, places),
+    analytics: new AnalyticsService(app.prisma, businesses),
     blocks,
     chat,
     enquiries: new EnquiriesService(app.prisma, businesses, chat, blocks, app.limiter, app.valkey),
@@ -364,6 +367,7 @@ export async function buildApp(options: BuildAppOptions) {
       await v1.register(savesRoutes);
       await v1.register(followsRoutes);
       await v1.register(feedRoutes);
+      await v1.register(analyticsRoutes);
       await v1.register(chatRoutes);
       await v1.register(enquiriesRoutes);
       await v1.register(blocksRoutes);
