@@ -86,3 +86,37 @@ variable "server_may_be_stopped" {
   type        = bool
   default     = false
 }
+
+variable "app_metrics_namespace" {
+  description = "CloudWatch namespace the API publishes its own metrics to (apps/api/src/lib/metrics.ts)."
+  type        = string
+  default     = "Supporters/App"
+}
+
+variable "app_environment" {
+  description = "The API's Environment metric dimension: its NODE_ENV (staging or production)."
+  type        = string
+
+  validation {
+    condition     = contains(["staging", "production"], var.app_environment)
+    error_message = "app_environment must be staging or production."
+  }
+}
+
+variable "api_p95_latency_ms_threshold" {
+  description = "Alarm when the API's p95 latency stays above this many milliseconds."
+  type        = number
+  default     = 1000
+}
+
+variable "queue_backlog_threshold" {
+  description = "Alarm when more than this many jobs wait in the queues."
+  type        = number
+  default     = 1000
+}
+
+variable "api_5xx_threshold_percent" {
+  description = "Alarm when this percentage of API responses are 5xx."
+  type        = number
+  default     = 5
+}

@@ -174,6 +174,12 @@ const envSchema = z
     RAZORPAYX_ACCOUNT_NUMBER: z.string().min(1).optional(),
     /** Signs RazorpayX webhooks. */
     RAZORPAYX_WEBHOOK_SECRET: z.string().min(16).optional(),
+    /**
+     * Publish request latency, 5xx and queue backlog metrics to CloudWatch (namespace
+     * Supporters/App). Unset: on in staging and production, off elsewhere.
+     */
+    METRICS_ENABLED: booleanString.optional(),
+    METRICS_REGION: z.string().min(1).default('ap-south-1'),
     /** Sentry (errors and 10% of traces). Unset: Sentry is off. src/instrument.ts reads it too. */
     SENTRY_DSN: z.url().optional(),
     SENTRY_RELEASE: z.string().min(1).max(200).optional(),

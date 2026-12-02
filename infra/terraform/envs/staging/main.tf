@@ -151,6 +151,7 @@ module "monitoring" {
   log_group_prefix = local.ssm_path
   kms_key_arn      = module.secrets.kms_key_arn
   alert_emails     = var.alert_emails
+  app_environment  = local.environment
 
   instance_id                = module.compute.instance_id
   db_identifier              = module.database.identifier
