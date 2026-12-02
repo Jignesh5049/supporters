@@ -13,3 +13,14 @@ jest.mock('expo-secure-store', () => {
     }),
   };
 });
+
+// expo-notifications registers native listeners when imported: stub it for tests that only pull it
+// in through the push helpers (tests of those helpers mock it themselves).
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(async () => undefined),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'denied' })),
+  getExpoPushTokenAsync: jest.fn(async () => ({ data: 'ExponentPushToken[testtoken0]' })),
+  AndroidImportance: { DEFAULT: 3, HIGH: 4 },
+}));
