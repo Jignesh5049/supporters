@@ -34,6 +34,8 @@ export const POLICY = {
     'GET /v1/search',
     'GET /v1/search/suggest',
     'GET /v1/services/:id',
+    // Guests and signed-in users alike report views; the server checks the ids and limits per IP.
+    'POST /v1/events',
   ],
   // Server-to-server: no token; the HMAC signature over the raw body is the credential.
   webhook: ['POST /v1/webhooks/razorpayx'],
@@ -94,6 +96,7 @@ export const POLICY = {
     'GET /v1/conversations/:id/messages',
     'GET /v1/me',
     'GET /v1/me/business',
+    'GET /v1/me/business/analytics',
     'GET /v1/me/business/enquiries',
     'GET /v1/me/business/invoices',
     'GET /v1/me/business/invoices/:id',
