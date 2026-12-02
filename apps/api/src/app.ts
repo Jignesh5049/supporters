@@ -104,6 +104,7 @@ import { prismaPlugin, valkeyPlugin } from './plugins/data';
 import { errorHandlerPlugin } from './plugins/error-handler';
 import { realtimePlugin } from './plugins/realtime';
 import { rateLimitPlugin } from './plugins/rate-limit';
+import { docsEnabled, openapiPlugin } from './plugins/openapi';
 import { securityPlugin } from './plugins/security';
 
 export interface BuildAppOptions {
@@ -119,6 +120,8 @@ export interface BuildAppOptions {
   /** Tests: stands in for the provider the env selects (FakePayouts). */
   payouts?: PayoutsProvider;
   logger?: FastifyServerOptions['logger'];
+  /** Contract generation (scripts/openapi.ts): records the OpenAPI document and skips the Socket.IO server, so nothing connects. */
+  openapi?: boolean;
   /** Tests only: sees every route as it is registered (the route-matrix test). */
   onRoute?: (route: RouteOptions) => void;
 }
@@ -347,7 +350,9 @@ export async function buildApp(options: BuildAppOptions) {
     ),
   });
 
-  await app.register(realtimePlugin);
+  const serveDocs = docsEnabled(env.NODE_ENV);
+  if (serveDocs || options.openapi) await app.register(openapiPlugin, { serveDocs });
+  if (!options.openapi) await app.register(realtimePlugin);
   await app.register(healthRoutes);
   await app.register(
     async (v1) => {
