@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@hookform/resolvers": "6.0.2",
     "@rn-primitives/portal": "1.5.3",
     "@shopify/flash-list": "2.3.2",
     "@supporters/design-tokens": "workspace:*",
@@ -27,6 +28,7 @@
     "lucide-react-native": "^0.475.0",
     "nativewind": "4.2.7",
     "react": "19.3.0",
+    "react-hook-form": "7.91.0",
     "react-native": "0.88.1",
     "react-native-css-interop": "0.2.7",
     "react-native-mmkv": "4.3.2",
