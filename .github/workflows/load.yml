@@ -54,7 +54,8 @@ jobs:
         run: |
           for script in load/feed.js load/search.js load/chat.js; do
             echo "::group::$script"
-            k6 inspect "$script"
+            # inspect does not copy the process environment into __ENV, so pass it with -e.
+            k6 inspect -e BASE_URL="$BASE_URL" -e USERS="$USERS" -e BUSINESS_ID="$BUSINESS_ID" "$script"
             echo "::endgroup::"
           done
 
