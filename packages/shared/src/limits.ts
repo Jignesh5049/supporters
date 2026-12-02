@@ -190,6 +190,18 @@ export const WALLET = {
   maxBonusPaise: 10_000_00,
 } as const;
 
+/** Account deletion and data export (backend spec, Security: Data protection). */
+export const ACCOUNT_DATA = {
+  /** Cooling-off period: signing in during it cancels the deletion. */
+  deletionGraceDays: 7,
+  /** Export requests per user per day. */
+  exportsPerDay: 3,
+  /** How long a finished export stays in storage. */
+  exportRetentionHours: 24,
+  /** Each download link lasts this long; ask for a fresh one while the export exists. */
+  exportLinkTtlSec: 600,
+} as const;
+
 export const REFERRAL = {
   rewardsPaise: [300_00, 200_00],
   lifetimeCapPaise: 500_00,
