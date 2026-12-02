@@ -41,6 +41,8 @@ import { SessionService } from './modules/auth/session.service';
 import { ConsoleSmsSender, Msg91SmsSender, type SmsSender } from './modules/auth/sms';
 import { discoverRoutes } from './modules/discover/discover.routes';
 import { DiscoverService } from './modules/discover/discover.service';
+import { analyticsRoutes } from './modules/analytics/analytics.routes';
+import { AnalyticsService } from './modules/analytics/analytics.service';
 import { feedRoutes } from './modules/feed/feed.routes';
 import { FeedService } from './modules/feed/feed.service';
 import { followsRoutes } from './modules/follows/follows.routes';
@@ -104,6 +106,7 @@ import { prismaPlugin, valkeyPlugin } from './plugins/data';
 import { errorHandlerPlugin } from './plugins/error-handler';
 import { realtimePlugin } from './plugins/realtime';
 import { rateLimitPlugin } from './plugins/rate-limit';
+import { docsEnabled, openapiPlugin } from './plugins/openapi';
 import { securityPlugin } from './plugins/security';
 
 export interface BuildAppOptions {
@@ -119,6 +122,8 @@ export interface BuildAppOptions {
   /** Tests: stands in for the provider the env selects (FakePayouts). */
   payouts?: PayoutsProvider;
   logger?: FastifyServerOptions['logger'];
+  /** Contract generation (scripts/openapi.ts): records the OpenAPI document and skips the Socket.IO server, so nothing connects. */
+  openapi?: boolean;
   /** Tests only: sees every route as it is registered (the route-matrix test). */
   onRoute?: (route: RouteOptions) => void;
 }
@@ -308,6 +313,7 @@ export async function buildApp(options: BuildAppOptions) {
     saves: new SavesService(app.prisma, posts, products, services, businesses),
     follows: new FollowsService(app.prisma, businesses),
     feed: new FeedService(app.prisma, posts, places),
+    analytics: new AnalyticsService(app.prisma, businesses),
     blocks,
     chat,
     enquiries: new EnquiriesService(app.prisma, businesses, chat, blocks, app.limiter, app.valkey),
@@ -358,7 +364,9 @@ export async function buildApp(options: BuildAppOptions) {
     ),
   });
 
-  await app.register(realtimePlugin);
+  const serveDocs = docsEnabled(env.NODE_ENV);
+  if (serveDocs || options.openapi) await app.register(openapiPlugin, { serveDocs });
+  if (!options.openapi) await app.register(realtimePlugin);
   await app.register(healthRoutes);
   await app.register(
     async (v1) => {
@@ -375,6 +383,7 @@ export async function buildApp(options: BuildAppOptions) {
       await v1.register(savesRoutes);
       await v1.register(followsRoutes);
       await v1.register(feedRoutes);
+      await v1.register(analyticsRoutes);
       await v1.register(chatRoutes);
       await v1.register(enquiriesRoutes);
       await v1.register(blocksRoutes);
