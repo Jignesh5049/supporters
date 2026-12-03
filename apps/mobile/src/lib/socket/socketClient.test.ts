@@ -365,6 +365,17 @@ describe('realtime client: incoming events', () => {
     ]);
   });
 
+  it('relays notification:new with the unread count and drops malformed ones', async () => {
+    const { client, socket } = setup();
+    const counts: number[] = [];
+    client.on('notification', (payload) => counts.push(payload.unreadCount));
+    await client.start();
+    socket().open();
+    socket().fire('notification:new', { notificationId: MESSAGE_ID, unreadCount: 4 });
+    socket().fire('notification:new', { notificationId: 'nope', unreadCount: -1 });
+    expect(counts).toEqual([4]);
+  });
+
   it('unsubscribes listeners', async () => {
     const { client, socket } = setup();
     const listener = jest.fn();
