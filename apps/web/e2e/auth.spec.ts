@@ -19,6 +19,8 @@ test('register, verify the OTP, then signed in', async ({ page, context }) => {
   // Onboarding renders only after the DAL's GET /v1/me succeeds.
   await expect(page).toHaveURL('/onboarding');
   await expect(page.getByRole('button', { name: 'User profile menu' })).toContainText('PT');
+  await expect(page.getByRole('heading', { name: 'Welcome, Playwright' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Create business page' })).toBeVisible();
 
   const cookies = await context.cookies();
   const access = cookies.find((cookie) => cookie.name === '__Host-at');
@@ -28,4 +30,7 @@ test('register, verify the OTP, then signed in', async ({ page, context }) => {
   // A signed-in route stays reachable on a full page load.
   await page.goto('/settings');
   await expect(page).toHaveURL('/settings');
+  // The real account, not a mock: the name comes from GET /v1/me.
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByText('Playwright Tester').first()).toBeVisible();
 });
