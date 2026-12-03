@@ -2,6 +2,7 @@ import { useSessionStore } from '../../stores/session-store';
 import { secureTokenStore } from '../auth/token-storage';
 import { wipeEncryptedStorage } from '../storage/encrypted-storage';
 import { queryClient } from '../query-client';
+import { createAccountApi } from './account';
 import { createAuthApi } from './auth';
 import { createBusinessesApi } from './businesses';
 import { createProductsApi } from './products';
@@ -25,6 +26,7 @@ import { createApiClient } from './client';
 import { API_URL, APP_VERSION } from './config';
 
 export { ApiError, ApiErrorCode, listingLimitMessage, messageForError } from './errors';
+export type { AccountApi, DeletionOtpSent } from './account';
 export type { BusinessesApi } from './businesses';
 export type { ProductsApi, ListQuery, MyListingsInputQuery } from './products';
 export type { ServicesApi } from './services';
@@ -57,6 +59,7 @@ export const apiClient = createApiClient({
   onUpgradeRequired: () => useSessionStore.getState().setUpgradeRequired(),
 });
 
+export const accountApi = createAccountApi(apiClient);
 export const authApi = createAuthApi(apiClient);
 export const businessesApi = createBusinessesApi(apiClient);
 export const productsApi = createProductsApi(apiClient);

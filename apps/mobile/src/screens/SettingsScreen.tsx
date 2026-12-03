@@ -1,27 +1,39 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { View, Text, TouchableOpacity, Switch, ScrollView, StyleSheet, Alert } from 'react-native';
+import { router } from 'expo-router';
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  Switch,
-  ScrollView,
-  StyleSheet,
-  Alert,
-  Platform,
-} from 'react-native';
-import { ArrowLeft, ChevronRight, ExternalLink, LogOut, Trash2 } from 'lucide-react-native';
-import { useApp } from '../context/AppContext';
+  ArrowLeft,
+  Bell,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  LogOut,
+  Trash2,
+} from 'lucide-react-native';
 import { colors } from '../styles/theme';
 import { messageForError } from '../lib/api';
+import { signOut } from '../lib/auth/session';
 import { useMyBusiness, useUpdateBusinessMutation } from '../features/business/hooks';
+import { LEGAL_LINKS } from '../features/account/links';
+import { openHttpsLink } from '../features/account/open-link';
+import { useSessionStore } from '../stores/session-store';
+import { showToast } from '../stores/toast-store';
+import { RequireSession } from '../features/auth/components/RequireSession';
+import Constants from 'expo-constants';
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/profile');
+}
+
+function openLink(url: string) {
+  void openHttpsLink(url).then((opened) => {
+    if (!opened) showToast('Could not open the link.', 'error');
+  });
+}
 
 export function SettingsScreen() {
-  const { currentUser, showToast, navigate, signOut } = useApp();
-
-  const [rfqNotifications, setRfqNotifications] = useState(true);
-  const [chatNotifications, setChatNotifications] = useState(true);
-  const [marketingNotifications, setMarketingNotifications] = useState(false);
-  const [profilePublic, setProfilePublic] = useState(true);
+  const me = useSessionStore((state) => state.user);
   const { data: business } = useMyBusiness();
   const updateBusiness = useUpdateBusinessMutation();
   const showPhoneOnCatalog = business?.isContactPublic ?? false;
@@ -42,252 +54,151 @@ export function SettingsScreen() {
     );
   };
 
-  const promptConfirm = (
-    title: string,
-    message: string,
-    actionText: string,
-    onConfirm: () => void,
-  ) => {
-    if (Platform.OS === 'web') {
-      if (typeof window === 'undefined' || window.confirm(`${title}\n${message}`)) {
-        onConfirm();
-      }
-    } else {
-      Alert.alert(title, message, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: actionText, style: 'destructive', onPress: onConfirm },
-      ]);
-    }
-  };
-
   const handleLogout = () => {
-    promptConfirm(
-      'Sign Out of Supporters',
-      'Are you sure you want to log out of your session?',
-      'Sign Out',
-      () => {
-        signOut();
+    Alert.alert('Sign out of Supporters', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: () => {
+          void signOut().then(() => {
+            router.replace('/');
+            showToast('Signed out of Supporters', 'info');
+          });
+        },
       },
-    );
-  };
-
-  const handleDeleteAccount = () => {
-    promptConfirm(
-      'Delete Account Permanently',
-      'Are you sure you want to delete your account? All listings, business data, and leads will be permanently erased. This cannot be undone.',
-      'Delete Account',
-      async () => {
-        showToast('Account deletion request submitted. Your session has ended.', 'info');
-        await signOut();
-      },
-    );
+    ]);
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigate('profile')} style={styles.backBtn}>
-          <ArrowLeft size={20} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Settings & Preferences</Text>
-      </View>
-
-      <View style={styles.content}>
-        {/* Account Section */}
-        <Text style={styles.sectionHeader}>ACCOUNT & PROFILE</Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View>
-              <Text style={styles.rowTitle}>Registered Name</Text>
-              <Text style={styles.rowSub}>{currentUser.name}</Text>
-            </View>
-            <ChevronRight size={18} color="#9CA3AF" />
-          </View>
-
-          <View style={styles.rowDivider} />
-
-          <View style={styles.row}>
-            <View>
-              <Text style={styles.rowTitle}>Business Email</Text>
-              <Text style={styles.rowSub}>{currentUser.email}</Text>
-            </View>
-            <ChevronRight size={18} color="#9CA3AF" />
-          </View>
-
-          <View style={styles.rowDivider} />
-
-          <View style={styles.row}>
-            <View>
-              <Text style={styles.rowTitle}>Phone & WhatsApp</Text>
-              <Text style={styles.rowSub}>{currentUser.phone}</Text>
-            </View>
-            <ChevronRight size={18} color="#9CA3AF" />
-          </View>
+    <RequireSession title="Settings" description="Sign in to manage your account and settings.">
+      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={goBack} style={styles.backBtn} accessibilityLabel="Go back">
+            <ArrowLeft size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Settings & Preferences</Text>
         </View>
 
-        {/* Notifications */}
-        <Text style={styles.sectionHeader}>NOTIFICATIONS & ALERTS</Text>
-        <View style={styles.card}>
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextCol}>
-              <Text style={styles.rowTitle}>Quotation & RFQ Alerts</Text>
-              <Text style={styles.rowSub}>Instant notification when buyers request a quote</Text>
-            </View>
-            <Switch
-              value={rfqNotifications}
-              onValueChange={setRfqNotifications}
-              trackColor={{ false: '#D1D5DB', true: colors.primary }}
-            />
-          </View>
-
-          <View style={styles.rowDivider} />
-
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextCol}>
-              <Text style={styles.rowTitle}>Direct Message Push</Text>
-              <Text style={styles.rowSub}>Alerts for seller replies & chat inquiries</Text>
-            </View>
-            <Switch
-              value={chatNotifications}
-              onValueChange={setChatNotifications}
-              trackColor={{ false: '#D1D5DB', true: colors.primary }}
-            />
-          </View>
-
-          <View style={styles.rowDivider} />
-
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextCol}>
-              <Text style={styles.rowTitle}>Promotional & Trade Updates</Text>
-              <Text style={styles.rowSub}>Festive discount windows & category highlights</Text>
-            </View>
-            <Switch
-              value={marketingNotifications}
-              onValueChange={setMarketingNotifications}
-              trackColor={{ false: '#D1D5DB', true: colors.primary }}
-            />
-          </View>
-        </View>
-
-        {/* Privacy */}
-        <Text style={styles.sectionHeader}>PRIVACY & DIRECTORY</Text>
-        <View style={styles.card}>
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextCol}>
-              <Text style={styles.rowTitle}>Public Directory Listing</Text>
-              <Text style={styles.rowSub}>Allow buyers across India to discover your catalog</Text>
-            </View>
-            <Switch
-              value={profilePublic}
-              onValueChange={setProfilePublic}
-              trackColor={{ false: '#D1D5DB', true: colors.primary }}
-            />
-          </View>
-
-          <View style={styles.rowDivider} />
-
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextCol}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={styles.rowTitle}>Show Number on Catalog</Text>
-                <View
-                  style={{
-                    backgroundColor: showPhoneOnCatalog ? '#ECFDF5' : '#F3F4F6',
-                    paddingHorizontal: 6,
-                    paddingVertical: 2,
-                    borderRadius: 4,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 9,
-                      fontWeight: '800',
-                      color: showPhoneOnCatalog ? '#065F46' : '#6B7280',
-                    }}
-                  >
-                    {showPhoneOnCatalog ? 'VISIBLE' : 'HIDDEN'}
-                  </Text>
-                </View>
+        <View style={styles.content}>
+          <Text style={styles.sectionHeader}>ACCOUNT & PROFILE</Text>
+          <View style={styles.card}>
+            <View style={styles.row}>
+              <View>
+                <Text style={styles.rowTitle}>Registered Name</Text>
+                <Text style={styles.rowSub}>{me?.name}</Text>
               </View>
-              <Text style={styles.rowSub}>
-                Allow buyers to view your contact number (
-                {currentUser.phone || business?.contactPhone}) directly on your catalog storefront
-              </Text>
             </View>
-            <Switch
-              value={showPhoneOnCatalog}
-              disabled={!business || updateBusiness.isPending}
-              onValueChange={handleToggleShowPhone}
-              trackColor={{ false: '#D1D5DB', true: colors.primary }}
-            />
+            <View style={styles.rowDivider} />
+            <View style={styles.row}>
+              <View>
+                <Text style={styles.rowTitle}>Email</Text>
+                <Text style={styles.rowSub}>{me?.email ?? 'Not added'}</Text>
+              </View>
+            </View>
+            <View style={styles.rowDivider} />
+            <View style={styles.row}>
+              <View>
+                <Text style={styles.rowTitle}>Mobile number</Text>
+                <Text style={styles.rowSub}>{me?.phone}</Text>
+              </View>
+            </View>
           </View>
-        </View>
 
-        {/* App Info & Sign Out */}
-        <Text style={styles.sectionHeader}>SUPPORT & ABOUT</Text>
-        <View style={styles.card}>
-          <TouchableOpacity
-            style={styles.row}
-            onPress={() => showToast('Help & documentation opened', 'info')}
-          >
-            <Text style={styles.rowTitle}>Help & Support Desk</Text>
-            <ExternalLink size={16} color="#667085" />
-          </TouchableOpacity>
-
-          <View style={styles.rowDivider} />
-
-          <TouchableOpacity
-            style={styles.row}
-            onPress={() => showToast('Terms of Service v2.4', 'info')}
-          >
-            <Text style={styles.rowTitle}>Terms of Service & Privacy Policy</Text>
-            <ExternalLink size={16} color="#667085" />
-          </TouchableOpacity>
-
-          <View style={styles.rowDivider} />
-
-          <View style={styles.row}>
-            <Text style={styles.rowTitle}>App Version</Text>
-            <Text style={styles.rowSub}>v1.0.0 (Supporters Mobile)</Text>
+          <Text style={styles.sectionHeader}>NOTIFICATIONS & ALERTS</Text>
+          <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => router.push('/account/notifications')}
+              accessibilityRole="button"
+            >
+              <View style={styles.toggleTextCol}>
+                <Text style={styles.rowTitle}>Notification settings</Text>
+                <Text style={styles.rowSub}>Choose what is sent by push and email</Text>
+              </View>
+              <Bell size={16} color="#667085" />
+            </TouchableOpacity>
           </View>
-        </View>
 
-        {/* Danger Zone - App Store 5.1.1(v) & Google Play Compliant */}
-        <Text style={styles.sectionHeader}>DANGER ZONE</Text>
-        <View style={styles.card}>
-          <TouchableOpacity style={styles.deleteRow} onPress={handleDeleteAccount}>
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={styles.deleteTitle}>Delete Account</Text>
-              <Text style={styles.rowSub}>
-                Permanently delete account, business profile, and catalog data
-              </Text>
+          <Text style={styles.sectionHeader}>PRIVACY</Text>
+          <View style={styles.card}>
+            <View style={styles.toggleRow}>
+              <View style={styles.toggleTextCol}>
+                <Text style={styles.rowTitle}>Show Number on Catalog</Text>
+                <Text style={styles.rowSub}>
+                  {showPhoneOnCatalog
+                    ? 'Buyers can see your business contact number on your storefront'
+                    : 'Your business contact number is hidden from your storefront'}
+                </Text>
+              </View>
+              <Switch
+                value={showPhoneOnCatalog}
+                disabled={!business || updateBusiness.isPending}
+                onValueChange={handleToggleShowPhone}
+                trackColor={{ false: '#D1D5DB', true: colors.primary }}
+              />
             </View>
-            <Trash2 size={16} color={colors.danger} />
+            <View style={styles.rowDivider} />
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => router.push('/account/export')}
+              accessibilityRole="button"
+            >
+              <View style={styles.toggleTextCol}>
+                <Text style={styles.rowTitle}>Download my data</Text>
+                <Text style={styles.rowSub}>Get a copy of the data we hold about you</Text>
+              </View>
+              <Download size={16} color="#667085" />
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.sectionHeader}>SUPPORT & ABOUT</Text>
+          <View style={styles.card}>
+            <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.help)}>
+              <Text style={styles.rowTitle}>Help & Support</Text>
+              <ExternalLink size={16} color="#667085" />
+            </TouchableOpacity>
+            <View style={styles.rowDivider} />
+            <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.terms)}>
+              <Text style={styles.rowTitle}>Terms of Service</Text>
+              <ExternalLink size={16} color="#667085" />
+            </TouchableOpacity>
+            <View style={styles.rowDivider} />
+            <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.privacy)}>
+              <Text style={styles.rowTitle}>Privacy Policy</Text>
+              <ExternalLink size={16} color="#667085" />
+            </TouchableOpacity>
+            <View style={styles.rowDivider} />
+            <View style={styles.row}>
+              <Text style={styles.rowTitle}>App Version</Text>
+              <Text style={styles.rowSub}>v{Constants.expoConfig?.version ?? '0.0.0'}</Text>
+            </View>
+          </View>
+
+          <Text style={styles.sectionHeader}>DANGER ZONE</Text>
+          <View style={styles.card}>
+            <TouchableOpacity
+              style={styles.deleteRow}
+              onPress={() => router.push('/account/delete')}
+              accessibilityRole="button"
+            >
+              <View style={{ flex: 1, paddingRight: 8 }}>
+                <Text style={styles.deleteTitle}>Delete Account</Text>
+                <Text style={styles.rowSub}>
+                  Erase your account, business profile and catalog after a cooling-off period
+                </Text>
+              </View>
+              <Trash2 size={16} color={colors.danger} />
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+            <LogOut size={16} color={colors.textSecondary} />
+            <Text style={styles.logoutText}>Sign Out of Supporters</Text>
           </TouchableOpacity>
         </View>
-
-        {/* Danger Zone - App Store 5.1.1(v) & Google Play Compliant */}
-        <Text style={styles.sectionHeader}>DANGER ZONE</Text>
-        <View style={styles.card}>
-          <TouchableOpacity style={styles.deleteRow} onPress={handleDeleteAccount}>
-            <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={styles.deleteTitle}>Delete Account</Text>
-              <Text style={styles.rowSub}>
-                Permanently delete account, business profile, and catalog data
-              </Text>
-            </View>
-            <Trash2 size={16} color={colors.danger} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Logout Button */}
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-          <LogOut size={16} color={colors.textSecondary} />
-          <Text style={styles.logoutText}>Sign Out of Supporters</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </RequireSession>
   );
 }
 
