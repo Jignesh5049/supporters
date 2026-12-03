@@ -8,7 +8,7 @@ import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
 import { EmptyState } from '@supporters/ui-native/patterns';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { messageForError } from '../lib/api';
 import { hasNoBusiness, useMyBusiness } from '../features/business/hooks';
 import { useMyProducts, useMyServices } from '../features/catalog/hooks';
@@ -50,7 +50,6 @@ function toListing(id: string): ListingRef | undefined {
 /** The business's enquiries (product spec, Enquiries: business side). Reply opens the thread. */
 export function HubEnquiriesScreen() {
   const router = useRouter();
-  const { showToast } = useApp();
   const business = useMyBusiness();
   const [status, setStatus] = useState<EnquiryStatus | 'all'>('all');
   const [dateFilter, setDateFilter] = useState('all');

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { z } from 'zod';
-import { useApp } from '../context/AppContext';
+import { openShareModal, openEnquiryModal } from '../stores/ui-store';
 import { ApiError, ApiErrorCode, messageForError } from '../lib/api';
 import { useProduct } from '../features/catalog/hooks';
 import {
@@ -23,7 +23,6 @@ const paramsSchema = z.object({ id: z.uuid() });
 export function ProductDetailScreen() {
   const parsed = paramsSchema.safeParse(useLocalSearchParams());
   const id = parsed.success ? parsed.data.id : '';
-  const { openShareModal, openEnquiryModal } = useApp();
   const requireAuth = useRequireAuth();
   const product = useProduct(id);
   const saved = useSavedState('product', id);

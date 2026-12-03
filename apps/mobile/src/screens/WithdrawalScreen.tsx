@@ -13,7 +13,7 @@ import {
 import { randomUUID } from 'expo-crypto';
 import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react-native';
 import { WALLET, type PayoutAccount } from '@supporters/shared';
-import { useApp } from '../context/AppContext';
+import { navigate } from '../lib/navigation/app-navigation';
 import { colors } from '../styles/theme';
 import { useScreenSecurity } from '../hooks/useScreenSecurity';
 import {
@@ -60,7 +60,6 @@ type Step = 'form' | 'review' | 'done';
 
 export function WithdrawalScreen() {
   useScreenSecurity();
-  const { navigate } = useApp();
   const wallet = useWallet();
   const account = usePayoutAccount();
   const withdraw = useWithdraw();

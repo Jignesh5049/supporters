@@ -6,11 +6,11 @@ import { PortalHost } from '@rn-primitives/portal';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient } from '../src/lib/query-client';
+import { AppBootstrap } from '../src/components/AppBootstrap';
 import { persistOptions } from '../src/lib/query-persist';
 import { setupOnlineManager } from '../src/lib/offline/online-manager';
 import { ErrorFallback } from '../src/components/ErrorFallback';
 import { OfflineBanner } from '../src/components/OfflineBanner';
-import { AppProvider } from '../src/context/AppContext';
 import { Toast } from '../src/components/Toast';
 import { DrawerMenu } from '../src/components/DrawerMenu';
 import { CreateModal } from '../src/components/CreateModal';
@@ -45,7 +45,8 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-        <AppProvider>
+        <>
+          <AppBootstrap />
           <RealtimeBridge />
           <StatusBar style="dark" />
           <OfflineBanner />
@@ -82,7 +83,7 @@ export default function RootLayout() {
           <ReportSheet />
           <Toast />
           <PortalHost />
-        </AppProvider>
+        </>
       </PersistQueryClientProvider>
     </SafeAreaProvider>
   );

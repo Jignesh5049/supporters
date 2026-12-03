@@ -21,7 +21,7 @@ import { Icon } from '@supporters/ui-native/components/icon';
 import { Input } from '@supporters/ui-native/components/input';
 import { Text } from '@supporters/ui-native/components/text';
 import { cn } from '@supporters/ui-native/lib/utils';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { useScreenSecurity } from '../hooks/useScreenSecurity';
 import { messageForError } from '../lib/api';
 import {
@@ -196,7 +196,6 @@ function FilePicker({
 }
 
 function RequestForm() {
-  const { showToast } = useApp();
   const submit = useSubmitVerification();
   const [draft, setDraft] = useState<VerificationDraft>({
     method: 'gstin',

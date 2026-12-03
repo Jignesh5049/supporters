@@ -2,13 +2,15 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Home, Compass, Plus, MessageSquare, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../context/AppContext';
+import { navigate, useCurrentRoute } from '../lib/navigation/app-navigation';
+import { useUiStore } from '../stores/ui-store';
 import { useUnreadMessagesCount } from '../features/messages/hooks/use-conversations';
 import { colors } from '../styles/theme';
 
 export function BottomTabBar() {
   const insets = useSafeAreaInsets();
-  const { currentRoute, navigate, setCreateModalOpen } = useApp();
+  const currentRoute = useCurrentRoute();
+  const setCreateModalOpen = useUiStore((state) => state.setCreateModalOpen);
   const unreadMessagesCount = useUnreadMessagesCount();
 
   const tabs = [

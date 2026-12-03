@@ -9,7 +9,7 @@ const mockSecure = jest.fn();
 jest.mock('../hooks/useScreenSecurity', () => ({
   useScreenSecurity: () => mockSecure(),
 }));
-jest.mock('../context/AppContext', () => ({ useApp: () => ({ navigate: jest.fn() }) }));
+jest.mock('../lib/navigation/app-navigation', () => ({ navigate: jest.fn() }));
 jest.mock('../lib/api', () => ({
   ApiError: class ApiError extends Error {},
   messageForError: () => 'error',

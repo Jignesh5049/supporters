@@ -30,7 +30,7 @@ import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
 import { EmptyState } from '@supporters/ui-native/patterns';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { messageForError, uploadsApi } from '../lib/api';
 import {
   CHAT_PICK_MESSAGES,
@@ -75,7 +75,6 @@ function statusLine(options: { isTyping: boolean; online: boolean | null; subtit
 
 function Thread({ conversationId }: { conversationId: string }) {
   const router = useRouter();
-  const { showToast } = useApp();
   const conversation = useConversation(conversationId);
   const data = conversation.data ?? null;
   const { messages, items, flat } = useThread(data, conversationId);

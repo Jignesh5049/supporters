@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { router } from 'expo-router';
-import { useApp } from '../../context/AppContext';
+import { showToast } from '../../stores/toast-store';
 import { SessionStatus, useSessionStore } from '../../stores/session-store';
 
 /**
@@ -9,7 +9,6 @@ import { SessionStatus, useSessionStore } from '../../stores/session-store';
  */
 export function useRequireAuth() {
   const isSignedIn = useSessionStore((state) => state.status === SessionStatus.SignedIn);
-  const { showToast } = useApp();
   return useCallback(
     (action: () => void) => {
       if (isSignedIn) {
@@ -19,6 +18,6 @@ export function useRequireAuth() {
       showToast('Sign in to continue', 'info');
       router.push('/sign-in');
     },
-    [isSignedIn, showToast],
+    [isSignedIn],
   );
 }

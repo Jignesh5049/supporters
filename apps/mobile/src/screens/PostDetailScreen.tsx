@@ -14,7 +14,7 @@ import type { Comment } from '@supporters/shared';
 import { Button } from '@supporters/ui-native/components/button';
 import { Text } from '@supporters/ui-native/components/text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { ApiError, ApiErrorCode, messageForError } from '../lib/api';
 import { useMyBusiness } from '../features/business/hooks';
 import { CommentComposer, CommentThread, PostCard } from '../features/feed/components';
@@ -44,7 +44,6 @@ function Header() {
 export function PostDetailScreen() {
   const parsed = paramsSchema.safeParse(useLocalSearchParams());
   const postId = parsed.success ? parsed.data.id : '';
-  const { showToast } = useApp();
   const viewerId = useViewerId();
   const requireAuth = useRequireAuth();
   const actions = usePostActions();

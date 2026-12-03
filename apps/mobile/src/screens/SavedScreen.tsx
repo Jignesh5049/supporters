@@ -7,7 +7,7 @@ import { Button } from '@supporters/ui-native/components/button';
 import { Tabs, TabsList, TabsTrigger } from '@supporters/ui-native/components/tabs';
 import { Text } from '@supporters/ui-native/components/text';
 import { EmptyState } from '@supporters/ui-native/patterns';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { messageForError } from '../lib/api';
 import { PostCard } from '../features/feed/components';
 import { usePostActions } from '../features/feed/use-post-actions';
@@ -27,7 +27,6 @@ const TABS: { value: SaveTargetType; label: string; empty: string }[] = [
 const seg = encodeURIComponent;
 
 export function SavedScreen() {
-  const { showToast } = useApp();
   const [tab, setTab] = useState<SaveTargetType>('post');
   const saves = useSaves(tab);
   const postActions = usePostActions();

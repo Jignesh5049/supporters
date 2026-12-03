@@ -10,7 +10,7 @@ import { Icon } from '@supporters/ui-native/components/icon';
 import { Input } from '@supporters/ui-native/components/input';
 import { Text } from '@supporters/ui-native/components/text';
 import { Textarea } from '@supporters/ui-native/components/textarea';
-import { useApp } from '../../../context/AppContext';
+import { showToast } from '../../../stores/toast-store';
 import { useMyProducts, useMyServices } from '../../catalog/hooks';
 import { FormField } from '../../hub/components/FormField';
 import { OptionPicker } from '../../hub/components/OptionPicker';
@@ -46,7 +46,6 @@ export function QuoteSheet({ requirement, onClose }: QuoteSheetProps) {
 
 function QuoteForm({ requirement, onClose }: { requirement: Requirement; onClose: () => void }) {
   const router = useRouter();
-  const { showToast } = useApp();
   const send = useSendQuote();
   // One key per open form: a retry after a timeout returns the stored quote.
   const key = useRef(randomUUID()).current;

@@ -13,7 +13,7 @@ interface RequireSessionProps {
 
 /**
  * Route guard for screens that only make sense signed in. In-app navigation already sends guests
- * to sign-in (`navigate` in AppContext); this covers the paths that skip it: a deep link or a
+ * to sign-in (`navigate` in app-navigation); this covers the paths that skip it: a deep link or a
  * notification tap that opens a protected route directly.
  */
 export function RequireSession({ title, description, children }: RequireSessionProps) {

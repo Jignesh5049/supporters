@@ -5,7 +5,9 @@ import { Label } from '@supporters/ui-native/components/label';
 import { Text } from '@supporters/ui-native/components/text';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { useApp } from '../context/AppContext';
+import { requestOtp, signUp } from '../lib/auth/app-auth';
+import { goBack, navigate, useRouteParams } from '../lib/navigation/app-navigation';
+import { showToast } from '../stores/toast-store';
 import { useScreenSecurity } from '../hooks/useScreenSecurity';
 import type { OtpPurposeValue } from '../services/authService';
 
@@ -23,8 +25,7 @@ const formatPhone = (phone: string) =>
 
 export function OtpVerifyScreen() {
   useScreenSecurity('otp-verify-screen');
-  const { routeParams, navigate, goBack, signUp, requestOtp, showToast } = useApp();
-  const params = routeParams as Partial<OtpVerifyParams>;
+  const params = useRouteParams<OtpVerifyParams>();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,7 +41,7 @@ export function OtpVerifyScreen() {
   useEffect(() => {
     // Reached without a phone number: send the user back to start the flow again.
     if (isMissingParams) goBack();
-  }, [isMissingParams, goBack]);
+  }, [isMissingParams]);
 
   if (!params.phone || !params.purpose) return null;
   const { phone, purpose } = params;

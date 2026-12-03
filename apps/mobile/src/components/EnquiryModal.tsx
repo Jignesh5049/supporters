@@ -12,7 +12,8 @@ import { Input } from '@supporters/ui-native/components/input';
 import { Text } from '@supporters/ui-native/components/text';
 import { Textarea } from '@supporters/ui-native/components/textarea';
 import { cn } from '@supporters/ui-native/lib/utils';
-import { useApp, type EnquiryTarget } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
+import { useUiStore, type EnquiryTarget } from '../stores/ui-store';
 import { unitOptionLabel } from '../features/catalog/labels';
 import { useBusinessProducts, useBusinessServices } from '../features/catalog/hooks';
 import {
@@ -87,7 +88,6 @@ function ListingChoice({
 
 function EnquiryForm({ target, onClose }: { target: EnquiryTarget; onClose: () => void }) {
   const router = useRouter();
-  const { showToast } = useApp();
   const phone = useSessionStore((state) => state.user?.phone);
   const create = useCreateEnquiry();
   const keys = useRef(createKeyRing(randomUUID)).current;
@@ -287,7 +287,8 @@ function EnquiryForm({ target, onClose }: { target: EnquiryTarget; onClose: () =
 
 /** Contact Supplier (product spec, Enquiries): POST /v1/enquiries, then opens the thread. */
 export function EnquiryModal() {
-  const { enquiryModal, closeEnquiryModal } = useApp();
+  const enquiryModal = useUiStore((state) => state.enquiryModal);
+  const closeEnquiryModal = useUiStore((state) => state.closeEnquiryModal);
   // A fresh form (and Idempotency-Key) every time the modal opens.
   const [session, setSession] = useState(0);
   useEffect(() => {

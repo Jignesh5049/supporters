@@ -9,7 +9,8 @@ import {
 import { Text } from '@supporters/ui-native/components/text';
 import { Copy, Globe, MessageCircle, Share2, type LucideIcon } from 'lucide-react-native';
 import { Pressable, Share, View } from 'react-native';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
+import { useUiStore } from '../stores/ui-store';
 
 function ShareOption({
   icon,
@@ -36,7 +37,8 @@ function ShareOption({
 }
 
 export function ShareModal() {
-  const { shareModal, closeShareModal, showToast } = useApp();
+  const shareModal = useUiStore((state) => state.shareModal);
+  const closeShareModal = useUiStore((state) => state.closeShareModal);
 
   const handleNativeShare = async () => {
     closeShareModal();

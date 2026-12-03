@@ -10,12 +10,14 @@ import {
 } from 'react-native';
 import { X, ChevronRight, FileText, Package, Wrench, Megaphone, Tag } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../context/AppContext';
+import { navigate } from '../lib/navigation/app-navigation';
+import { useUiStore } from '../stores/ui-store';
 import { colors } from '../styles/theme';
 
 export function CreateModal() {
   const insets = useSafeAreaInsets();
-  const { createModalOpen, setCreateModalOpen, navigate } = useApp();
+  const createModalOpen = useUiStore((state) => state.createModalOpen);
+  const setCreateModalOpen = useUiStore((state) => state.setCreateModalOpen);
 
   const handleSelectOption = (tab: string) => {
     setCreateModalOpen(false);

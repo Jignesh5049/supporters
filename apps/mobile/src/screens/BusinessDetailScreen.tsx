@@ -7,7 +7,8 @@ import { slugPattern, type BusinessSummary } from '@supporters/shared';
 import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
-import { useApp } from '../context/AppContext';
+import { openShareModal, openEnquiryModal } from '../stores/ui-store';
+import { showToast } from '../stores/toast-store';
 import { ApiError, ApiErrorCode, messageForError } from '../lib/api';
 import { useBusiness, useMyBusiness } from '../features/business/hooks';
 import { BusinessHero } from '../features/business/components/BusinessHero';
@@ -49,7 +50,6 @@ function TopBar({ title }: { title: string }) {
 export function BusinessDetailScreen() {
   const { slug: rawSlug } = useLocalSearchParams<{ slug: string }>();
   const slug = typeof rawSlug === 'string' && slugPattern.test(rawSlug) ? rawSlug : '';
-  const { openShareModal, openEnquiryModal, showToast } = useApp();
   const requireAuth = useRequireAuth();
   const openReport = useReportStore((state) => state.open);
   const [activeTab, setActiveTab] = useState<BusinessTabType>('products');

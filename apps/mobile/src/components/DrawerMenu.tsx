@@ -24,12 +24,21 @@ import {
   LogOut,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../context/AppContext';
+import { useMyBusiness } from '../features/business/hooks';
+import { initialsOf } from '../features/profile/profile-model';
+import { signOutOfApp } from '../lib/auth/app-auth';
+import { navigate } from '../lib/navigation/app-navigation';
+import { useSessionStore } from '../stores/session-store';
+import { useUiStore } from '../stores/ui-store';
 import { colors } from '../styles/theme';
 
 export function DrawerMenu() {
   const insets = useSafeAreaInsets();
-  const { drawerOpen, setDrawerOpen, currentUser, navigate, signOut } = useApp();
+  const drawerOpen = useUiStore((state) => state.drawerOpen);
+  const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
+  const me = useSessionStore((state) => state.user);
+  const business = useMyBusiness().data;
+  const signOut = signOutOfApp;
 
   const handleNavigate = (route: any, params?: any) => {
     setDrawerOpen(false);
@@ -92,16 +101,24 @@ export function DrawerMenu() {
             style={styles.profileCard}
             activeOpacity={0.8}
           >
-            <Image source={{ uri: currentUser.avatar }} style={styles.avatar} />
+            {business?.logo ? (
+              <Image source={{ uri: business.logo.url }} style={styles.avatar} />
+            ) : (
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <Text style={styles.avatarInitials}>{initialsOf(me?.name ?? '')}</Text>
+              </View>
+            )}
             <View style={styles.profileInfo}>
               <View style={styles.nameRow}>
-                <Text style={styles.userName}>{currentUser.name}</Text>
-                <CheckCircle2 size={15} color={colors.accentCyan} />
+                <Text style={styles.userName}>{me?.name ?? 'Guest'}</Text>
+                {business?.isVerified && <CheckCircle2 size={15} color={colors.accentCyan} />}
               </View>
-              <Text style={styles.userHandle}>@{currentUser.username}</Text>
-              <View style={styles.verifiedBadge}>
-                <Text style={styles.verifiedText}>Verified Member</Text>
-              </View>
+              {business && <Text style={styles.userHandle}>{business.name}</Text>}
+              {business?.isVerified && (
+                <View style={styles.verifiedBadge}>
+                  <Text style={styles.verifiedText}>Verified Business</Text>
+                </View>
+              )}
             </View>
           </TouchableOpacity>
 
@@ -232,6 +249,12 @@ const styles = StyleSheet.create({
     borderColor: '#EAECF0',
     gap: 12,
   },
+  avatarFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primaryLight,
+  },
+  avatarInitials: { fontSize: 16, fontWeight: '800', color: colors.primary },
   avatar: {
     width: 48,
     height: 48,
