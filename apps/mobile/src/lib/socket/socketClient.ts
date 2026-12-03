@@ -4,6 +4,8 @@ import {
   CHAT_LIMITS,
   messageNewPayloadSchema,
   messageReadPayloadSchema,
+  NotificationSocketEvent,
+  notificationNewEventSchema,
   presencePayloadSchema,
   sendAckSchema,
   SocketAuthError,
@@ -12,6 +14,7 @@ import {
   typingPayloadSchema,
   type Message,
   type MessageReadPayload,
+  type NotificationNewEvent,
   type PresencePayload,
   type TypingPayload,
 } from '@supporters/shared';
@@ -52,6 +55,8 @@ export interface RealtimeEvents {
   read: MessageReadPayload;
   typing: TypingPayload;
   presence: PresencePayload;
+  /** A notification was added or grew; carries the new unread count for the badge. */
+  notification: NotificationNewEvent;
   status: ConnectionStatus;
   /** Every successful connect. After a drop, load what was missed with `?after=<lastId>`. */
   connected: { isReconnect: boolean };
@@ -167,7 +172,7 @@ export function createRealtimeClient(deps: RealtimeDeps): RealtimeClient {
   }
 
   /** Server events are parsed with the shared schemas; anything else is dropped. */
-  function relay<E extends 'message' | 'read' | 'typing' | 'presence'>(
+  function relay<E extends 'message' | 'read' | 'typing' | 'presence' | 'notification'>(
     target: RealtimeSocket,
     name: string,
     schema: z.ZodType<RealtimeEvents[E]>,
@@ -234,6 +239,7 @@ export function createRealtimeClient(deps: RealtimeDeps): RealtimeClient {
     relay(target, SocketEvent.MessageRead, messageReadPayloadSchema, 'read');
     relay(target, SocketEvent.Typing, typingPayloadSchema, 'typing');
     relay(target, SocketEvent.Presence, presencePayloadSchema, 'presence');
+    relay(target, NotificationSocketEvent.New, notificationNewEventSchema, 'notification');
   }
 
   async function start() {

@@ -3,11 +3,11 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, Edit3, Settings, Gift, ShieldCheck, MapPin, Calendar } from 'lucide-react-native';
-import { UserProfile } from '../../../../mock';
+import { initialsOf, type ProfileView } from '../profile-model';
 import { colors, spacing, borderRadius } from '../../../styles/theme';
 
 interface ProfileHeroProps {
-  currentUser: UserProfile;
+  profile: ProfileView;
   onEditProfile: () => void;
   onOpenSettings: () => void;
   onOpenReferral: () => void;
@@ -16,7 +16,7 @@ interface ProfileHeroProps {
 }
 
 export function ProfileHero({
-  currentUser,
+  profile,
   onEditProfile,
   onOpenSettings,
   onOpenReferral,
@@ -59,12 +59,16 @@ export function ProfileHero({
     <View style={styles.container}>
       {/* Cover Image Banner */}
       <View style={styles.coverContainer}>
-        <Image
-          source={{ uri: currentUser.coverImage }}
-          style={styles.coverImage}
-          contentFit="cover"
-          cachePolicy="disk"
-        />
+        {profile.coverUrl ? (
+          <Image
+            source={{ uri: profile.coverUrl }}
+            style={styles.coverImage}
+            contentFit="cover"
+            cachePolicy="disk"
+          />
+        ) : (
+          <View style={styles.coverImage} />
+        )}
         <TouchableOpacity
           style={styles.coverEditBtn}
           onPress={handlePickCover}
@@ -80,12 +84,18 @@ export function ProfileHero({
       <View style={styles.profileHeader}>
         <View style={styles.avatarRow}>
           <View style={styles.avatarWrapper}>
-            <Image
-              source={{ uri: currentUser.avatar }}
-              style={styles.avatar}
-              contentFit="cover"
-              cachePolicy="disk"
-            />
+            {profile.avatarUrl ? (
+              <Image
+                source={{ uri: profile.avatarUrl }}
+                style={styles.avatar}
+                contentFit="cover"
+                cachePolicy="disk"
+              />
+            ) : (
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <Text style={styles.avatarInitials}>{initialsOf(profile.name)}</Text>
+              </View>
+            )}
             <TouchableOpacity
               style={styles.avatarCameraBtn}
               onPress={handlePickAvatar}
@@ -133,26 +143,28 @@ export function ProfileHero({
         {/* User Titles & Meta */}
         <View style={styles.userInfo}>
           <View style={styles.nameRow}>
-            <Text style={styles.nameText}>{currentUser.name}</Text>
-            <View style={styles.verifiedBadge}>
-              <ShieldCheck size={11} color={colors.primary} />
-              <Text style={styles.verifiedBadgeText}>Verified</Text>
-            </View>
+            <Text style={styles.nameText}>{profile.name}</Text>
+            {profile.isVerified && (
+              <View style={styles.verifiedBadge}>
+                <ShieldCheck size={11} color={colors.primary} />
+                <Text style={styles.verifiedBadgeText}>Verified</Text>
+              </View>
+            )}
           </View>
-          <Text style={styles.usernameText}>@{currentUser.username}</Text>
+          {profile.businessName && <Text style={styles.usernameText}>{profile.businessName}</Text>}
 
-          {Boolean(currentUser.bio) && <Text style={styles.bioText}>{currentUser.bio}</Text>}
+          {Boolean(profile.bio) && <Text style={styles.bioText}>{profile.bio}</Text>}
 
           <View style={styles.metaRow}>
-            <View style={styles.metaItem}>
-              <MapPin size={12} color={colors.textMuted} />
-              <Text style={styles.metaText}>
-                {currentUser.city}, {currentUser.state}
-              </Text>
-            </View>
+            {profile.location && (
+              <View style={styles.metaItem}>
+                <MapPin size={12} color={colors.textMuted} />
+                <Text style={styles.metaText}>{profile.location}</Text>
+              </View>
+            )}
             <View style={styles.metaItem}>
               <Calendar size={12} color={colors.textMuted} />
-              <Text style={styles.metaText}>Joined {currentUser.memberSince}</Text>
+              <Text style={styles.metaText}>Joined {profile.joined}</Text>
             </View>
           </View>
         </View>
@@ -162,6 +174,12 @@ export function ProfileHero({
 }
 
 const styles = StyleSheet.create({
+  avatarFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primaryLight,
+  },
+  avatarInitials: { fontSize: 28, fontWeight: '800', color: colors.primary },
   container: {
     backgroundColor: '#FFFFFF',
   },

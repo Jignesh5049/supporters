@@ -1,78 +1,111 @@
-import React, { useState } from 'react';
-import { ScrollView, StyleSheet, SafeAreaView } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, SafeAreaView, Text } from 'react-native';
 import { router } from 'expo-router';
-import { useApp } from '../context/AppContext';
 import { colors } from '../styles/theme';
 import { ProfileHero } from '../features/profile/components/ProfileHero';
 import { ProfileStatsBar } from '../features/profile/components/ProfileStatsBar';
 import { ProfileTabs } from '../features/profile/components/ProfileTabs';
 import { EditProfileModal } from '../features/profile/components/EditProfileModal';
-import { useMyBusiness } from '../features/business/hooks';
+import { buildProfile } from '../features/profile/profile-model';
+import { useProfileImageUpdate } from '../features/profile/hooks';
+import { hasNoBusiness, useMyBusiness } from '../features/business/hooks';
+import { useBusinessProducts } from '../features/catalog/hooks';
 import { useBusinessPosts } from '../features/feed/hooks';
 import { usePostActions } from '../features/feed/use-post-actions';
 import { useFollowing } from '../features/social/hooks/use-follow';
 import { FollowingModal } from '../features/profile/components/FollowingModal';
+import { messageForError } from '../lib/api';
+import { useSessionStore } from '../stores/session-store';
 
 export function ProfileScreen() {
-  const { currentUser, updateUserProfile, products, openConversationWithBusiness, navigate } =
-    useApp();
-
+  const me = useSessionStore((state) => state.user);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isFollowingModalOpen, setIsFollowingModalOpen] = useState(false);
 
   const postActions = usePostActions();
-  const myBusiness = useMyBusiness();
-  const myPosts =
-    useBusinessPosts(myBusiness.data?.id).data?.pages.flatMap((page) => page.data) ?? [];
+  const myBusinessQuery = useMyBusiness();
+  // A 404 only means "no business yet"; any other failure is an error to show.
+  const business = myBusinessQuery.data ?? null;
+  const businessId = business?.id ?? '';
+  const myPosts = useBusinessPosts(business?.id).data?.pages.flatMap((page) => page.data) ?? [];
+  const products = useBusinessProducts(businessId);
+  const myProducts = products.data?.pages.flatMap((page) => page.data) ?? [];
   const following = useFollowing();
   const followingCount = following.data?.pages.flatMap((page) => page.data).length ?? 0;
-  const myProducts = products.filter((p) => p.businessId === currentUser.businessId);
+  const images = useProfileImageUpdate();
+
+  const profile = useMemo(() => (me ? buildProfile(me, business) : null), [me, business]);
+
+  if (!profile) return null;
+  if (myBusinessQuery.isPending) {
+    return (
+      <SafeAreaView style={styles.center}>
+        <ActivityIndicator color={colors.primary} />
+      </SafeAreaView>
+    );
+  }
+  if (myBusinessQuery.isError && !hasNoBusiness(myBusinessQuery.error)) {
+    return (
+      <SafeAreaView style={styles.center}>
+        <Text style={styles.error}>{messageForError(myBusinessQuery.error)}</Text>
+        <Text style={styles.retry} onPress={() => void myBusinessQuery.refetch()}>
+          Try again
+        </Text>
+      </SafeAreaView>
+    );
+  }
+
+  const openEdit = () => {
+    if (business) setIsEditModalOpen(true);
+    else router.push('/hub');
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
         <ProfileHero
-          currentUser={currentUser}
-          onEditProfile={() => setIsEditModalOpen(true)}
-          onOpenSettings={() => navigate('settings')}
-          onOpenReferral={() => navigate('referral')}
-          onUpdateAvatar={(uri) => updateUserProfile({ avatar: uri })}
-          onUpdateCover={(uri) => updateUserProfile({ coverImage: uri })}
+          profile={profile}
+          onEditProfile={openEdit}
+          onOpenSettings={() => router.push('/settings')}
+          onOpenReferral={() => router.push('/referral')}
+          onUpdateAvatar={() => void images.pick('logo')}
+          onUpdateCover={() => void images.pick('cover')}
         />
 
         <ProfileStatsBar
           followingCount={followingCount}
-          businessesCount={currentUser.businessesCount}
-          businessId={currentUser.businessId}
+          businessesCount={business ? 1 : 0}
+          businessId={profile.businessId ?? undefined}
           onOpenFollowing={() => setIsFollowingModalOpen(true)}
-          onOpenStorefront={() =>
-            navigate('business_detail', { businessId: currentUser.businessId })
-          }
-          onOpenHub={() => navigate('business_hub')}
-          onOpenWallet={() => navigate('wallet')}
-          onOpenPro={() => navigate('subscription')}
+          onOpenStorefront={() => {
+            if (profile.businessSlug) {
+              router.push(`/business/${encodeURIComponent(profile.businessSlug)}`);
+            } else {
+              router.push('/hub');
+            }
+          }}
+          onOpenHub={() => router.push('/hub')}
+          onOpenWallet={() => router.push('/wallet')}
+          onOpenPro={() => router.push('/hub/premium')}
         />
 
         <ProfileTabs
-          currentUser={currentUser}
+          profile={profile}
           posts={myPosts}
           postActions={postActions}
           products={myProducts}
-          onOpenProduct={(productId) => navigate('product_detail', { productId })}
-          onContactProductSupplier={(p) => openConversationWithBusiness(p.businessId)}
-          onEditProfile={() => setIsEditModalOpen(true)}
+          onOpenProduct={(productId) => router.push(`/product/${encodeURIComponent(productId)}`)}
+          onEditProfile={openEdit}
         />
       </ScrollView>
 
-      {/* Edit Profile Modal */}
       <EditProfileModal
         visible={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        currentUser={currentUser}
-        onSave={(updated) => updateUserProfile(updated)}
+        profile={profile}
+        business={business}
       />
 
-      {/* Following List Modal */}
       <FollowingModal
         visible={isFollowingModalOpen}
         onClose={() => setIsFollowingModalOpen(false)}
@@ -90,4 +123,13 @@ const styles = StyleSheet.create({
   scroll: {
     flex: 1,
   },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.background,
+  },
+  error: { fontSize: 13, color: colors.textSecondary, textAlign: 'center', padding: 16 },
+  retry: { fontSize: 13, fontWeight: '700', color: colors.primary },
 });
