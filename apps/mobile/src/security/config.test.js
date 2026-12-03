@@ -75,7 +75,8 @@ describe('attack surface', () => {
     expect(Object.keys(pkg.dependencies)).not.toContain(
       '@react-native-async-storage/async-storage',
     );
-    expect(offenders(/async-storage/)).toEqual([]);
+    // The TanStack persister's package name contains "async-storage"; it is wired to encrypted MMKV.
+    expect(offenders(/@react-native-async-storage/)).toEqual([]);
     // MMKV is only opened by the encrypted wrapper (AES-256, key in SecureStore).
     expect(
       offenders(

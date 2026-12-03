@@ -1,0 +1,92 @@
+name: Mobile release
+
+# Pushing a `mobile-v*` tag runs the mobile checks, then waits for a reviewer to approve the
+# `production` environment, then builds a signed Android App Bundle on EAS and submits it to the
+# Play Store internal track. Only the `production` EAS profile is used: it is a release build
+# (minified, not debuggable, no dev client). Nothing here runs without the client's Expo token.
+# iOS: change `--platform android` to `--platform all` once the Apple account and the
+# `submit.production.ios.ascAppId` value in eas.json are in place (docs/release.md).
+on:
+  push:
+    tags: ['mobile-v*']
+
+concurrency:
+  group: mobile-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Mobile checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Tag matches the app version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./apps/mobile/app.json').expo.version")"
+          if [ "$TAG" != "mobile-v$version" ]; then
+            echo "::error::Tag $TAG does not match app.json version $version (expected mobile-v$version)."
+            exit 1
+          fi
+
+      - name: Typecheck, config check, tests and Android bundle
+        run: |
+          for script in typecheck config:check test bundle:check; do
+            pnpm --filter @supporters/mobile run "$script"
+          done
+
+  build:
+    name: EAS build and submit
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Protected environment: required reviewers gate this job, and EXPO_TOKEN lives here only.
+    environment: production
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        with:
+          eas-version: 27.11.0
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the production AAB and submit it
+        working-directory: apps/mobile
+        run: eas build --platform android --profile production --non-interactive --auto-submit

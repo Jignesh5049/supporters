@@ -1,5 +1,6 @@
 import {
   type AdminLoginInput,
+  type ChangePasswordInput,
   CURRENT_POLICY_VERSION,
   type LoginInput,
   type Me,
@@ -17,6 +18,7 @@ import {
   invalidField,
   isUniqueViolation,
   rateLimited,
+  unauthenticated,
 } from '../../lib/errors';
 import type { SlidingWindowLimiter } from '../../lib/sliding-window';
 import type { Redis } from 'ioredis';
@@ -48,6 +50,9 @@ const invalidCredentials = () =>
 /** One answer for every admin sign-in failure, so none can be told apart. */
 const invalidAdminCredentials = () =>
   new AppError(401, ErrorCode.InvalidCredentials, 'Incorrect sign-in details');
+
+/** Wrong current passwords on the change-password form, per account. */
+const PASSWORD_CHANGE_FAILURES = { max: 5, windowSec: 3_600 } as const;
 
 export class AuthService {
   constructor(
@@ -275,6 +280,36 @@ export class AuthService {
       await recordEvent(tx, 'security.password_changed', { userId: user.id });
     });
     await this.sessions.revokeAllForUser(user.id);
+  }
+
+  /**
+   * Changes the password of a signed-in user who proves the current one. Wrong guesses are
+   * rate limited per account. Every other session is signed out; the caller's stays, and the
+   * `security.password_changed` notification goes out.
+   */
+  async changePassword(userId: string, currentSessionId: string, input: ChangePasswordInput) {
+    const key = `password-change:fail:${userId}`;
+    const { max, windowSec } = PASSWORD_CHANGE_FAILURES;
+    const failures = await this.limiter.peek(key, max, windowSec);
+    if (!failures.allowed) throw rateLimited(Math.ceil(failures.resetMs / 1000));
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.status !== 'active') throw unauthenticated();
+    if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
+      await this.limiter.hit(key, max, windowSec);
+      throw invalidField('currentPassword', 'Incorrect password');
+    }
+    if (input.newPassword === input.currentPassword) {
+      throw invalidField('newPassword', 'Choose a different password');
+    }
+    await assertNotBreached(this.breachChecker, input.newPassword);
+
+    const passwordHash = await hashPassword(input.newPassword);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash } });
+      await recordEvent(tx, 'security.password_changed', { userId: user.id });
+    });
+    await this.sessions.revokeAllForUser(user.id, currentSessionId);
   }
 
   /** Phone, or a verified email. Deleted accounts are treated as unknown. */

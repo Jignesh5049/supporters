@@ -2,11 +2,9 @@ name: Build Android APK
 
 # Internal testing builds only. This produces a DEBUG APK (debuggable, not minified) and keeps it as
 # a workflow artifact for 14 days. It is never published: no GitHub Release, no public download
-# link. It runs on a manual dispatch or when a `mobile-v*` tag is pushed, not on every push.
-# Builds for customers go through EAS (see docs/specs/mobile-spec.md, Build profiles).
+# link. It runs on a manual dispatch only. Builds for testers and customers go through EAS
+# (mobile-preview.yml and mobile-release.yml; see docs/release.md).
 on:
-  push:
-    tags: ['mobile-v*']
   workflow_dispatch:
 
 concurrency:
