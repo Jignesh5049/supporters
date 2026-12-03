@@ -2,9 +2,13 @@ import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
+import { PortalHost } from '@rn-primitives/portal';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient } from '../src/lib/query-client';
+import { persistOptions } from '../src/lib/query-persist';
+import { setupOnlineManager } from '../src/lib/offline/online-manager';
+import { OfflineBanner } from '../src/components/OfflineBanner';
 import { AppProvider } from '../src/context/AppContext';
 import { Toast } from '../src/components/Toast';
 import { DrawerMenu } from '../src/components/DrawerMenu';
@@ -22,6 +26,7 @@ initSentry();
 
 export default function RootLayout() {
   usePushRegistration();
+  useEffect(() => setupOnlineManager(), []);
 
   useEffect(() => {
     const subResponse = Notifications.addNotificationResponseReceivedListener(
@@ -35,10 +40,11 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
         <AppProvider>
           <RealtimeBridge />
           <StatusBar style="dark" />
+          <OfflineBanner />
           <Stack
             screenOptions={{
               headerShown: false,
@@ -71,8 +77,9 @@ export default function RootLayout() {
           <ShareModal />
           <ReportSheet />
           <Toast />
+          <PortalHost />
         </AppProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </SafeAreaProvider>
   );
 }
