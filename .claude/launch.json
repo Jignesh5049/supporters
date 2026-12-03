@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:\\Users\\mihir\\AppData\\Local\\npm-cache\\_npx\\bcfc56e7126ead17\\node_modules\\pnpm\\bin\\pnpm.mjs",
+        "--filter",
+        "@supporters/web",
+        "dev"
+      ],
+      "port": 3000
+    }
+  ]
+}
