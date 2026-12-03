@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { ADMIN_LIMITS } from '@supporters/shared';
+import { ADMIN_LIMITS, type Session } from '@supporters/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Redis } from 'ioredis';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client';
 import { openWith, randomToken, sealWith, sha256 } from '../../lib/crypto';
 import { AppError, ErrorCode } from '../../lib/errors';
+import { describeUserAgent, platformOf } from './user-agent';
 import {
   REFRESH_GRACE_SEC,
   REVOKED_MARKER_TTL_SEC,
@@ -13,6 +14,9 @@ import {
   revokedSessionKey,
   SESSION_REVOKED_CHANNEL,
 } from './auth.constants';
+
+/** Most sessions one account can list. */
+const SESSION_LIST_MAX = 50;
 
 const graceKey = (tokenHash: string) => `rt:grace:${tokenHash}`;
 
@@ -232,6 +236,42 @@ export class SessionService {
       { event: 'auth.refresh_reuse', userId: rotated.userId, sessionIds: revoked },
       'refresh token reused after rotation; session family revoked',
     );
+  }
+
+  /** The user's live sessions, most recently used first. Tokens and IPs are never selected. */
+  async listForUser(userId: string, currentSessionId: string): Promise<Session[]> {
+    const now = new Date();
+    const rows = await this.prisma.session.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: now }, absoluteExpiresAt: { gt: now } },
+      orderBy: { lastUsedAt: 'desc' },
+      take: SESSION_LIST_MAX,
+      select: {
+        id: true,
+        userAgent: true,
+        createdAt: true,
+        lastUsedAt: true,
+        device: { select: { platform: true } },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      deviceLabel: describeUserAgent(row.userAgent),
+      platform: row.device?.platform ?? platformOf(row.userAgent),
+      createdAt: row.createdAt.toISOString(),
+      lastUsedAt: row.lastUsedAt.toISOString(),
+      current: row.id === currentSessionId,
+    }));
+  }
+
+  /** Revokes one of the user's own live sessions; false if it isn't theirs or is already over. */
+  async revokeOwned(userId: string, sessionId: string): Promise<boolean> {
+    const owned = await this.prisma.session.findFirst({
+      where: { id: sessionId, userId, revokedAt: null },
+      select: { id: true },
+    });
+    if (!owned) return false;
+    await this.revoke(owned.id);
+    return true;
   }
 
   async findActiveByRefreshToken(refreshToken: string) {

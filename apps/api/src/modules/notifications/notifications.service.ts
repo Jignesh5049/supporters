@@ -2,6 +2,7 @@ import {
   LOCKED_NOTIFICATION_CATEGORIES,
   NotificationCategory,
   NotificationChannel,
+  NotificationTargetType,
   type MarkNotificationsReadInput,
   type Notification,
   type NotificationPrefs,
@@ -17,13 +18,24 @@ const notificationInclude = {
 } satisfies Prisma.NotificationInclude;
 type NotificationRow = Prisma.NotificationGetPayload<{ include: typeof notificationInclude }>;
 
-const toNotification = (row: NotificationRow): Notification => ({
+const slugField = (slug: string | undefined) => (slug ? { slug } : {});
+
+const toNotification = (
+  row: NotificationRow,
+  slugs: ReadonlyMap<string, string> = new Map(),
+): Notification => ({
   id: row.id,
   type: row.type as Notification['type'],
   category: row.category,
   actor: row.actor,
   actorCount: row.actorCount,
-  target: { type: row.targetType as Notification['target']['type'], id: row.targetId },
+  target: {
+    type: row.targetType as Notification['target']['type'],
+    id: row.targetId,
+    ...(row.targetType === NotificationTargetType.Business && row.targetId
+      ? slugField(slugs.get(row.targetId))
+      : {}),
+  },
   readAt: row.readAt?.toISOString() ?? null,
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
@@ -45,8 +57,23 @@ export class NotificationsService {
       include: notificationInclude,
     });
     const split = splitPage(rows, query.limit);
+    const businessIds = [
+      ...new Set(
+        split.rows.flatMap((row) =>
+          row.targetType === NotificationTargetType.Business && row.targetId ? [row.targetId] : [],
+        ),
+      ),
+    ];
+    const businesses =
+      businessIds.length > 0
+        ? await this.prisma.business.findMany({
+            where: { id: { in: businessIds } },
+            select: { id: true, slug: true },
+          })
+        : [];
+    const slugs = new Map(businesses.map((business) => [business.id, business.slug]));
     return {
-      data: split.rows.map(toNotification),
+      data: split.rows.map((row) => toNotification(row, slugs)),
       nextCursor: split.nextCursor,
       unreadCount: await this.unreadCount(userId),
     };
