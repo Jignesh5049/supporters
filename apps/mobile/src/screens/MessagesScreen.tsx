@@ -8,7 +8,7 @@ import { Icon } from '@supporters/ui-native/components/icon';
 import { Input } from '@supporters/ui-native/components/input';
 import { Text } from '@supporters/ui-native/components/text';
 import { EmptyState } from '@supporters/ui-native/patterns';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { messageForError } from '../lib/api';
 import { MyEnquiriesList } from '../features/enquiries/components/MyEnquiriesList';
 import { ActionSheet, ConversationListItem } from '../features/messages/components';
@@ -37,7 +37,6 @@ function ConversationActions({
   conversation: Conversation | null;
   onClose: () => void;
 }) {
-  const { showToast } = useApp();
   const update = useUpdateConversation(conversation?.id ?? '');
   if (!conversation) return null;
   const apply = (data: { muted?: boolean; hidden?: boolean }, done: string) =>

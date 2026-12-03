@@ -1,40 +1,25 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
-import {
-  Layers,
-  Tv,
-  Tag,
-  Coffee,
-  Home,
-  Truck,
-  Sun,
-  Wrench,
-  Star,
-  Cpu,
-  type LucideIcon,
-} from 'lucide-react-native';
-import { CATEGORIES } from '../../mock';
+import { useCategoriesQuery } from '../features/categories/hooks';
 import { colors } from '../styles/theme';
 
+/** The id that means "every category". */
+export const ALL_CATEGORIES = 'all';
+
 interface CategoryScrollerProps {
+  /** A category id from the API, or `ALL_CATEGORIES`. */
   selectedCategory: string;
   onSelectCategory: (id: string) => void;
 }
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  layers: Layers,
-  tv: Tv,
-  tag: Tag,
-  coffee: Coffee,
-  home: Home,
-  truck: Truck,
-  sun: Sun,
-  tool: Wrench,
-  star: Star,
-  cpu: Cpu,
-};
-
+/** Category pills from `GET /v1/categories`. Shows only "All" until they load. */
 export function CategoryScroller({ selectedCategory, onSelectCategory }: CategoryScrollerProps) {
+  const { data } = useCategoriesQuery();
+  const pills = [
+    { id: ALL_CATEGORIES, name: 'All' },
+    ...(data?.data ?? []).map((category) => ({ id: category.id, name: category.name })),
+  ];
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -42,10 +27,8 @@ export function CategoryScroller({ selectedCategory, onSelectCategory }: Categor
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {CATEGORIES.map((cat) => {
+        {pills.map((cat) => {
           const isSelected = selectedCategory === cat.id;
-          const IconComponent = ICON_MAP[cat.iconName] || Layers;
-
           return (
             <TouchableOpacity
               key={cat.id}
@@ -55,8 +38,8 @@ export function CategoryScroller({ selectedCategory, onSelectCategory }: Categor
                 isSelected ? styles.categoryPillActive : styles.categoryPillInactive,
               ]}
               activeOpacity={0.75}
+              accessibilityState={{ selected: isSelected }}
             >
-              <IconComponent size={13} color={isSelected ? '#FFFFFF' : '#667085'} />
               <Text
                 style={[
                   styles.categoryText,
@@ -65,7 +48,6 @@ export function CategoryScroller({ selectedCategory, onSelectCategory }: Categor
               >
                 {cat.name}
               </Text>
-              {cat.trending && !isSelected && <View style={styles.trendingDot} />}
             </TouchableOpacity>
           );
         })}
@@ -110,11 +92,5 @@ const styles = StyleSheet.create({
   },
   categoryTextInactive: {
     color: '#667085',
-  },
-  trendingDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: colors.accentMagenta,
   },
 });

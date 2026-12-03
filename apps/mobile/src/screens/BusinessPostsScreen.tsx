@@ -9,7 +9,7 @@ import { Icon } from '@supporters/ui-native/components/icon';
 import { Tabs, TabsList, TabsTrigger } from '@supporters/ui-native/components/tabs';
 import { Text } from '@supporters/ui-native/components/text';
 import { EmptyState } from '@supporters/ui-native/patterns';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { messageForError } from '../lib/api';
 import { EditPostModal } from '../features/hub/components/EditPostModal';
 import { HubPostRow, type PostAction } from '../features/hub/components/HubPostRow';
@@ -24,7 +24,6 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 
 export function BusinessPostsScreen() {
-  const { showToast } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<Post | null>(null);
   const [editError, setEditError] = useState<string | null>(null);

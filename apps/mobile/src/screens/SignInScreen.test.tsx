@@ -6,8 +6,9 @@ const mockSignIn = jest.fn();
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('../context/AppContext', () => ({
-  useApp: () => ({ signIn: mockSignIn, navigate: jest.fn(), showToast: jest.fn() }),
+jest.mock('../lib/auth/app-auth', () => ({ signIn: (...args: unknown[]) => mockSignIn(...args) }));
+jest.mock('../lib/navigation/app-navigation', () => ({
+  navigate: jest.fn(),
 }));
 
 describe('SignInScreen form', () => {

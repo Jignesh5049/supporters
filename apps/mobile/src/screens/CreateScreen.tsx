@@ -10,7 +10,7 @@ import { Input } from '@supporters/ui-native/components/input';
 import { Tabs, TabsList, TabsTrigger } from '@supporters/ui-native/components/tabs';
 import { Text } from '@supporters/ui-native/components/text';
 import { Textarea } from '@supporters/ui-native/components/textarea';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { ApiError, ApiErrorCode, messageForError } from '../lib/api';
 import { useMyBusiness } from '../features/business/hooks';
 import { ListingPicker } from '../features/hub/components/ListingPicker';
@@ -30,7 +30,6 @@ const TYPES: { value: PostType; label: string }[] = [
 
 /** Only business pages post (product spec, Decisions 1): this is the Hub composer. */
 export function CreateScreen() {
-  const { showToast } = useApp();
   const myBusiness = useMyBusiness();
   const createPost = useCreatePost();
   const media = usePostMediaUploads();

@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '../src/lib/query-client';
-import { AppProvider } from '../src/context/AppContext';
+import { AppBootstrap } from '../src/components/AppBootstrap';
 import { Toast } from '../src/components/Toast';
 import { DrawerMenu } from '../src/components/DrawerMenu';
 import { CreateModal } from '../src/components/CreateModal';
@@ -36,7 +36,8 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <AppProvider>
+        <>
+          <AppBootstrap />
           <RealtimeBridge />
           <StatusBar style="dark" />
           <Stack
@@ -71,7 +72,7 @@ export default function RootLayout() {
           <ShareModal />
           <ReportSheet />
           <Toast />
-        </AppProvider>
+        </>
       </QueryClientProvider>
     </SafeAreaProvider>
   );

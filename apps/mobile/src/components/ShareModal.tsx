@@ -11,12 +11,14 @@ import {
 } from 'react-native';
 import { X, MessageCircle, Globe, Copy, Share2 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
+import { useUiStore } from '../stores/ui-store';
 import { colors } from '../styles/theme';
 
 export function ShareModal() {
   const insets = useSafeAreaInsets();
-  const { shareModal, closeShareModal, showToast } = useApp();
+  const shareModal = useUiStore((state) => state.shareModal);
+  const closeShareModal = useUiStore((state) => state.closeShareModal);
 
   if (!shareModal.isOpen) return null;
 

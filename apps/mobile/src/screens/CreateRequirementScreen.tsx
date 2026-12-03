@@ -7,7 +7,7 @@ import { Button } from '@supporters/ui-native/components/button';
 import { Input } from '@supporters/ui-native/components/input';
 import { Text } from '@supporters/ui-native/components/text';
 import { Textarea } from '@supporters/ui-native/components/textarea';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { unitOptionLabel } from '../features/catalog/labels';
 import { useCategoryOptions } from '../features/categories/hooks';
 import { FormField } from '../features/hub/components/FormField';
@@ -33,7 +33,6 @@ const MAX_IMAGES = MEDIA_LIMITS.imagesPerRequirement.max;
 /** Post a buyer requirement (product spec, Buyer requirements: Who posts). */
 export function CreateRequirementScreen() {
   const router = useRouter();
-  const { showToast } = useApp();
   const create = useCreateRequirement();
   const categories = useCategoryOptions();
   const states = useStates();

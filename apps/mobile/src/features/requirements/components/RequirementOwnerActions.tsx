@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import type { Requirement } from '@supporters/shared';
 import { Button } from '@supporters/ui-native/components/button';
 import { Text } from '@supporters/ui-native/components/text';
-import { useApp } from '../../../context/AppContext';
+import { showToast } from '../../../stores/toast-store';
 import { messageForError } from '../../../lib/api';
 import { useSetRequirementStatus } from '../hooks';
 
@@ -18,7 +18,6 @@ export function RequirementOwnerActions({
   showView?: boolean;
 }) {
   const router = useRouter();
-  const { showToast } = useApp();
   const change = useSetRequirementStatus();
   const setStatus = (status: 'closed' | 'fulfilled') =>
     change.mutate(

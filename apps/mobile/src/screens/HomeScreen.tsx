@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { Button } from '@supporters/ui-native/components/button';
 import { Skeleton } from '@supporters/ui-native/components/skeleton';
 import { Text } from '@supporters/ui-native/components/text';
-import { useApp } from '../context/AppContext';
+import { useUiStore } from '../stores/ui-store';
 import { messageForError } from '../lib/api';
 import { SessionStatus, useSessionStore } from '../stores/session-store';
 import {
@@ -23,7 +23,7 @@ import { RequirementCard } from '../features/requirements/components';
 import { usePinnedRequirement } from '../features/requirements/hooks';
 
 export function HomeScreen() {
-  const { setHeaderVisible } = useApp();
+  const setHeaderVisible = useUiStore((state) => state.setHeaderVisible);
   const isGuest = useSessionStore((state) => state.status !== SessionStatus.SignedIn);
   const actions = usePostActions();
   const markSeen = useMarkFeedSeen();

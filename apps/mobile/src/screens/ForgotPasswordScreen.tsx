@@ -13,7 +13,9 @@ import {
 } from 'react-native';
 import { Lock, Phone, Eye, EyeOff, ArrowLeft, AlertCircle, ArrowRight } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../context/AppContext';
+import { requestOtp, resetPassword } from '../lib/auth/app-auth';
+import { navigate, useRouteParams } from '../lib/navigation/app-navigation';
+import { showToast } from '../stores/toast-store';
 import { colors } from '../styles/theme';
 import { ACCOUNT_LIMITS, OtpPurpose, passwordSchema } from '@supporters/shared';
 import { toE164Phone } from '../services/authService';
@@ -22,10 +24,9 @@ import { PasswordResetSuccess } from '../features/auth/components/PasswordResetS
 
 export function ForgotPasswordScreen() {
   const insets = useSafeAreaInsets();
-  const { requestOtp, resetPassword, navigate, routeParams, showToast } = useApp();
 
   // Step 1 asks for the phone and sends a code; the OTP screen returns here with both.
-  const verified = routeParams as { phone?: string; otp?: string };
+  const verified = useRouteParams<{ phone: string; otp: string }>();
   const isPasswordStep = Boolean(verified.phone && verified.otp);
 
   const [value, setValue] = useState('');

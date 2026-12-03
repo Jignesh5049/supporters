@@ -1,4 +1,46 @@
-import type { ScreenRoute } from '../../context/AppContext';
+/** The screen names the app navigates by; `hrefForRoute` maps them to Expo Router paths. */
+export type ScreenRoute =
+  | 'home'
+  | 'discover'
+  | 'messages'
+  | 'chat'
+  | 'profile'
+  | 'create'
+  | 'notifications'
+  | 'requirements'
+  | 'saved'
+  | 'referral'
+  | 'subscription'
+  | 'settings'
+  | 'business_detail'
+  | 'product_detail'
+  | 'service_detail'
+  | 'wallet'
+  | 'withdrawal'
+  | 'withdrawal_history'
+  | 'business_hub'
+  | 'business_edit'
+  | 'business_posts'
+  | 'business_settings'
+  | 'sign_in'
+  | 'sign_up'
+  | 'verify_otp'
+  | 'forgot_password';
+
+export const AUTH_ROUTES: readonly ScreenRoute[] = [
+  'sign_in',
+  'sign_up',
+  'verify_otp',
+  'forgot_password',
+];
+
+/** Screens a guest (no session) can browse; the rest ask them to sign in. */
+export const GUEST_ROUTES: readonly ScreenRoute[] = [
+  'home',
+  'discover',
+  'business_detail',
+  'product_detail',
+];
 
 type RouteParams = Record<string, unknown> | undefined;
 
@@ -18,6 +60,7 @@ const STATIC_PATHS: Partial<Record<ScreenRoute, string>> = {
   messages: '/messages',
   profile: '/profile',
   notifications: '/notifications',
+  requirements: '/requirements',
   saved: '/saved',
   referral: '/referral',
   subscription: '/hub/premium',

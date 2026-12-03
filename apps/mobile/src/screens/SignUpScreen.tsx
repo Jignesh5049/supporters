@@ -15,7 +15,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useApp } from '../context/AppContext';
+import { requestOtp } from '../lib/auth/app-auth';
+import { navigate } from '../lib/navigation/app-navigation';
 import { BrandLogo } from '../components/BrandLogo';
 import { colors } from '../styles/theme';
 import { ACCOUNT_LIMITS, OtpPurpose, passwordSchema } from '@supporters/shared';
@@ -52,7 +53,6 @@ type SignUpFormValues = z.infer<typeof signUpFormSchema>;
 
 export function SignUpScreen() {
   const insets = useSafeAreaInsets();
-  const { requestOtp, navigate } = useApp();
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { ArrowLeft, Settings } from 'lucide-react-native';
-import { useApp } from '../context/AppContext';
+import { navigate } from '../lib/navigation/app-navigation';
 import { colors } from '../styles/theme';
 import {
   HubEmptyState,
@@ -25,7 +25,6 @@ import { messageForError } from '../lib/api';
 import { FollowersModal } from '../features/business/components/FollowersModal';
 
 export function BusinessHubScreen() {
-  const { navigate } = useApp();
   const publishedPosts = useMyPosts('published');
   const draftPosts = useMyPosts('draft');
   const myBusiness = useMyBusiness();

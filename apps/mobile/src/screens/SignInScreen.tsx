@@ -16,7 +16,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useApp } from '../context/AppContext';
+import { signIn } from '../lib/auth/app-auth';
+import { navigate } from '../lib/navigation/app-navigation';
+import { showToast } from '../stores/toast-store';
 import { BrandLogo } from '../components/BrandLogo';
 import { colors } from '../styles/theme';
 import { toLoginIdentifier } from '../services/authService';
@@ -37,7 +39,6 @@ type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 export function SignInScreen() {
   const insets = useSafeAreaInsets();
-  const { signIn, navigate, showToast } = useApp();
 
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

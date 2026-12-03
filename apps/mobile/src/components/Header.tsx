@@ -1,12 +1,15 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { Menu, Bell, ShieldCheck } from 'lucide-react-native';
-import { useApp } from '../context/AppContext';
+import { navigate, useCurrentRoute } from '../lib/navigation/app-navigation';
+import { useUiStore } from '../stores/ui-store';
 import { useUnreadCount } from '../features/notifications/hooks';
 import { colors } from '../styles/theme';
 
 export function Header() {
-  const { currentUser, setDrawerOpen, navigate, isHeaderVisible, currentRoute } = useApp();
+  const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
+  const isHeaderVisible = useUiStore((state) => state.isHeaderVisible);
+  const currentRoute = useCurrentRoute();
 
   const unreadNotificationsCount = useUnreadCount();
   const anim = useRef(new Animated.Value(1)).current;

@@ -10,13 +10,13 @@ import {
   PauseCircle,
   Trash2,
 } from 'lucide-react-native';
-import { useApp } from '../context/AppContext';
+import { navigate } from '../lib/navigation/app-navigation';
+import { showToast } from '../stores/toast-store';
 import { colors } from '../styles/theme';
 import { messageForError } from '../lib/api';
 import { useMyBusiness, useUpdateBusinessMutation } from '../features/business/hooks';
 
 export function BusinessSettingsScreen() {
-  const { navigate, showToast } = useApp();
   const { data: business } = useMyBusiness();
   const updateBusiness = useUpdateBusinessMutation();
 

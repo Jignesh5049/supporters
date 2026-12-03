@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { router } from 'expo-router';
-import { useApp } from '../../context/AppContext';
+import { openShareModal } from '../../stores/ui-store';
+import { showToast } from '../../stores/toast-store';
 import { useLikePost } from '../social/hooks/use-like-post';
 import { useToggleSave } from '../social/hooks/use-save';
 import type { PostCardModel } from '../social/mappers';
@@ -14,7 +15,6 @@ const seg = encodeURIComponent;
 /** The handlers every PostCard needs: guests are sent to sign-in, failures show a toast. */
 export function usePostActions(): Omit<PostCardProps, 'post' | 'isDetail'> {
   const requireAuth = useRequireAuth();
-  const { openShareModal, showToast } = useApp();
   const like = useLikePost();
   const save = useToggleSave();
   const { mutate: mutateLike } = like;

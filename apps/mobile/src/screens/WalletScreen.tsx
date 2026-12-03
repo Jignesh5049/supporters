@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight, Clock } from 'lucide-react-native';
 import type { LedgerEntry } from '@supporters/shared';
-import { useApp } from '../context/AppContext';
+import { navigate } from '../lib/navigation/app-navigation';
 import { colors } from '../styles/theme';
 import { useScreenSecurity } from '../hooks/useScreenSecurity';
 import { useLedger, useWallet } from '../features/wallet/hooks';
@@ -19,7 +19,6 @@ import { messageForError } from '../lib/api';
 /** The wallet: the balance (a SUM of the ledger on the server) and the ledger itself. */
 export function WalletScreen() {
   useScreenSecurity();
-  const { navigate } = useApp();
   const wallet = useWallet();
   const ledger = useLedger();
   const entries = ledger.data?.pages.flatMap((page) => page.data) ?? [];

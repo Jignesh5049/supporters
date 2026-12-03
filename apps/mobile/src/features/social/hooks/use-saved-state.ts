@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { SaveTargetType, SavedItem } from '@supporters/shared';
-import { useApp } from '../../../context/AppContext';
+import { showToast } from '../../../stores/toast-store';
 import { messageForError } from '../../../lib/api';
 import { useRequireAuth } from '../use-require-auth';
 import { useSaves } from './use-saves';
@@ -26,7 +26,6 @@ export function savedTargetId(item: SavedItem): string {
  * and keeps an optimistic answer until the server's arrives.
  */
 export function useSavedState(type: Exclude<SaveTargetType, 'post'>, id: string) {
-  const { showToast } = useApp();
   const requireAuth = useRequireAuth();
   const saves = useSaves(type);
   const { mutate } = useToggleSave();

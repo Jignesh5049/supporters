@@ -9,7 +9,7 @@ import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
 import { EmptyState } from '@supporters/ui-native/patterns';
-import { useApp } from '../context/AppContext';
+import { showToast } from '../stores/toast-store';
 import { messageForError } from '../lib/api';
 import { hasNoBusiness, useMyBusiness } from '../features/business/hooks';
 import { listingsUsage } from '../features/business/labels';
@@ -27,7 +27,6 @@ import {
 
 export function HubProductsScreen() {
   const router = useRouter();
-  const { showToast } = useApp();
   const business = useMyBusiness();
   const [status, setStatus] = useState<ListingStatus>(ListingStatus.Published);
   const products = useMyProducts({ status });

@@ -10,7 +10,7 @@ import { Text } from '@supporters/ui-native/components/text';
 import { Textarea } from '@supporters/ui-native/components/textarea';
 import { cn } from '@supporters/ui-native/lib/utils';
 import { TEXT_LIMITS } from '@supporters/shared';
-import { useApp } from '../../../context/AppContext';
+import { showToast } from '../../../stores/toast-store';
 import { messageForError } from '../../../lib/api';
 import { FormField } from '../../hub/components/FormField';
 import { useBusinessReviews, useMyReview, useReviewMutations } from '../hooks';
@@ -146,7 +146,6 @@ function MyReviewPanel({ businessId }: { businessId: string }) {
   const mine = useMyReview(businessId, true);
   const [isEditing, setIsEditing] = useState(false);
   const { remove } = useReviewMutations(businessId);
-  const { showToast } = useApp();
   if (mine.isPending || mine.isError) return null;
   const { review, eligibility, eligibleAt } = mine.data;
 
@@ -210,7 +209,6 @@ function ReviewForm({
   existing: Review | null;
   onDone: () => void;
 }) {
-  const { showToast } = useApp();
   const { save } = useReviewMutations(businessId);
   const [rating, setRating] = useState(existing?.rating ?? 0);
   const [body, setBody] = useState(existing?.body ?? '');
@@ -280,7 +278,6 @@ function ReviewItem({
   businessId: string;
   isOwner: boolean;
 }) {
-  const { showToast } = useApp();
   const { reply, removeReply } = useReviewMutations(businessId);
   const [isReplying, setIsReplying] = useState(false);
   const [draft, setDraft] = useState(review.ownerReply?.body ?? '');

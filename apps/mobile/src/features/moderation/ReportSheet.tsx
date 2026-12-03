@@ -6,7 +6,7 @@ import { Button } from '@supporters/ui-native/components/button';
 import { Text } from '@supporters/ui-native/components/text';
 import { Textarea } from '@supporters/ui-native/components/textarea';
 import { cn } from '@supporters/ui-native/lib/utils';
-import { useApp } from '../../context/AppContext';
+import { showToast } from '../../stores/toast-store';
 import { moderationApi } from '../../lib/api';
 import { REPORT_TARGET_NOUNS, reportErrorMessage, useReportStore } from './moderation';
 
@@ -20,7 +20,6 @@ const REASONS = Object.keys(REPORT_REASON_LABELS) as ReportReason[];
 export function ReportSheet() {
   const target = useReportStore((state) => state.target);
   const close = useReportStore((state) => state.close);
-  const { showToast } = useApp();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
   const report = useMutation({

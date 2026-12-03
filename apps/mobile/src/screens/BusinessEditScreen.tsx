@@ -6,7 +6,8 @@ import type { MyBusiness } from '@supporters/shared';
 import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
-import { useApp } from '../context/AppContext';
+import { navigate } from '../lib/navigation/app-navigation';
+import { showToast } from '../stores/toast-store';
 import { messageForError, uploadsApi } from '../lib/api';
 import {
   businessToForm,
@@ -40,7 +41,6 @@ const TABS: { key: TabKey; label: string }[] = [
 
 /** Creates the owner's business, or edits it when they already have one. */
 export function BusinessEditScreen() {
-  const { navigate } = useApp();
   const business = useMyBusiness();
 
   if (business.isPending) {
@@ -67,7 +67,6 @@ export function BusinessEditScreen() {
 }
 
 function BusinessForm({ business }: { business: MyBusiness | null }) {
-  const { navigate, showToast } = useApp();
   const createBusiness = useCreateBusinessMutation();
   const updateBusiness = useUpdateBusinessMutation();
   const isCreating = business === null;

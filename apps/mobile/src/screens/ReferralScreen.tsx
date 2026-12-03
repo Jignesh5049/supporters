@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { ArrowLeft, Gift, Share2, Wallet } from 'lucide-react-native';
 import { REFERRAL, type Referral } from '@supporters/shared';
-import { useApp } from '../context/AppContext';
+import { navigate } from '../lib/navigation/app-navigation';
 import { colors } from '../styles/theme';
 import { useScreenSecurity } from '../hooks/useScreenSecurity';
 import { useReferrals } from '../features/wallet/hooks';
@@ -26,7 +26,6 @@ const INVITE_ORIGIN = 'https://supporters.in';
 /** Referral and earn: my code, what it earned, and each referral with the reason for its status. */
 export function ReferralScreen() {
   useScreenSecurity();
-  const { navigate } = useApp();
   const query = useReferrals();
 
   const first = query.data?.pages[0];

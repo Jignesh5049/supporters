@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { ArrowLeft, Plus } from 'lucide-react-native';
 import type { Withdrawal } from '@supporters/shared';
-import { useApp } from '../context/AppContext';
+import { navigate } from '../lib/navigation/app-navigation';
 import { colors } from '../styles/theme';
 import { useScreenSecurity } from '../hooks/useScreenSecurity';
 import { useWithdrawals } from '../features/wallet/hooks';
@@ -19,7 +19,6 @@ import { messageForError } from '../lib/api';
 /** Withdrawal requests, newest first, each with its status and (when there is one) the reason. */
 export function WithdrawalHistoryScreen() {
   useScreenSecurity();
-  const { navigate } = useApp();
   const query = useWithdrawals();
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];
 
