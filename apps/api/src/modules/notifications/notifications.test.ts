@@ -363,12 +363,14 @@ describe('notifications API', () => {
   let follower: MobileSession;
   let postId: string;
   let businessId: string;
+  let businessSlug: string;
 
   beforeEach(async () => {
     const created = await ownerWithPost(ctx, refs);
     owner = created.session;
     postId = created.postId;
     businessId = created.business.id;
+    businessSlug = created.business.slug;
     fan = await registerMobile(ctx);
     follower = await registerMobile(ctx);
     await clearOutbox();
@@ -391,13 +393,30 @@ describe('notifications API', () => {
         category: 'business',
         actor: { id: follower.user.id, name: 'Asha Traders' },
         actorCount: 1,
-        target: { type: 'business', id: businessId },
+        target: { type: 'business', id: businessId, slug: businessSlug },
         readAt: null,
       }),
       expect.objectContaining({ type: 'post.liked', target: { type: 'post', id: postId } }),
     ]);
     // No phone, email or other private fields.
     expect(JSON.stringify(body)).not.toMatch(/phone|email|\+91/);
+  });
+
+  it('counts unread without listing', async () => {
+    const response = await call(ctx, 'GET', '/v1/notifications/unread-count', { as: owner });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ unreadCount: 2 });
+    await call(ctx, 'POST', '/v1/notifications/read', { as: owner, body: { all: true } });
+    const after = await call(ctx, 'GET', '/v1/notifications/unread-count', { as: owner });
+    expect(after.json()).toEqual({ unreadCount: 0 });
+    const guest = await call(ctx, 'GET', '/v1/notifications/unread-count');
+    expect(guest.statusCode).toBe(401);
+  });
+
+  it('only business targets carry a slug', async () => {
+    const items = (await list(owner)).json().data;
+    const post = items.find((n: { type: string }) => n.type === 'post.liked');
+    expect(post.target).not.toHaveProperty('slug');
   });
 
   it('pages with a cursor and filters by category', async () => {

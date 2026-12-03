@@ -24,6 +24,15 @@ export const notificationsRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request) => notifications.list(signedIn(request.auth).userId, request.query),
   );
 
+  app.get(
+    '/notifications/unread-count',
+    { config: { auth: 'user' }, schema: { response: { 200: unreadCountSchema } } },
+    async (request, reply) => {
+      reply.header('cache-control', 'no-store');
+      return { unreadCount: await notifications.unreadCount(signedIn(request.auth).userId) };
+    },
+  );
+
   app.post(
     '/notifications/read',
     {
