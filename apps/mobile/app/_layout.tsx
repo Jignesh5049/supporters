@@ -7,6 +7,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { queryClient } from '../src/lib/query-client';
 import { persistOptions } from '../src/lib/query-persist';
 import { setupOnlineManager } from '../src/lib/offline/online-manager';
+import { ErrorFallback } from '../src/components/ErrorFallback';
 import { OfflineBanner } from '../src/components/OfflineBanner';
 import { AppProvider } from '../src/context/AppContext';
 import { Toast } from '../src/components/Toast';
@@ -19,6 +20,9 @@ import { handleNotificationResponse } from '../src/lib/push/notifications';
 import { usePushRegistration } from '../src/lib/push/use-push-registration';
 import { initSentry } from '../src/lib/monitoring/sentry';
 import { RealtimeBridge } from '../src/features/messages/components/RealtimeBridge';
+
+/** Expo Router renders this when any screen below throws; every route inherits it. */
+export { ErrorFallback as ErrorBoundary };
 
 // Crash reporting starts before the first render so launch crashes are caught too.
 initSentry();

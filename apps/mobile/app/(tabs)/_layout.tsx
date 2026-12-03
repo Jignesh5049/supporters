@@ -30,3 +30,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
 });
+
+/** Errors in a tab keep the header and tab bar mounted around the recovery screen. */
+export { ErrorFallback as ErrorBoundary } from '../../src/components/ErrorFallback';
