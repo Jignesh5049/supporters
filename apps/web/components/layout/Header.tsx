@@ -9,6 +9,7 @@ import { Button } from '@supporters/ui-web/components/button';
 import { useLogout } from '@/features/auth/auth-api';
 import { searchHref } from '@/features/search/search-params';
 import { Avatar } from '@/components/common/Avatar';
+import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import {
   Search,
   Bell,
@@ -36,7 +37,8 @@ export interface HeaderViewer {
 export function Header({ viewer }: { viewer: HeaderViewer | null }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { openConfirmationModal, openMobileCreateModal } = useApp();
+  const { openMobileCreateModal } = useApp();
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const unreadNotificationsCount = useUnreadNotifications();
 
   const logout = useLogout();
@@ -52,13 +54,7 @@ export function Header({ viewer }: { viewer: HeaderViewer | null }) {
 
   const handleLogout = () => {
     setUserDropdownOpen(false);
-    openConfirmationModal({
-      title: 'Sign Out of Supporters',
-      message: 'Are you sure you want to log out of your session?',
-      confirmLabel: 'Log Out',
-      isDestructive: true,
-      onConfirm: () => logout.mutate(),
-    });
+    setConfirmingLogout(true);
   };
 
   return (
@@ -232,6 +228,16 @@ export function Header({ viewer }: { viewer: HeaderViewer | null }) {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmingLogout}
+        onOpenChange={setConfirmingLogout}
+        title="Sign out of Supporters?"
+        description="You will need to sign in again to use your account on this device."
+        confirmLabel="Log out"
+        destructive
+        onConfirm={() => logout.mutate()}
+      />
 
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
