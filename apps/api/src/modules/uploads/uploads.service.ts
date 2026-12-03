@@ -10,6 +10,7 @@ import {
   type Media,
   type UploadPurpose,
   imageVariantUrl,
+  videoPosterUrl,
 } from '@supporters/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { PrismaClient, Upload as UploadRow } from '../../generated/prisma/client';
@@ -213,6 +214,7 @@ export class UploadsService {
               full: url,
             }
           : null,
+      posterUrl: url && !isImage ? videoPosterUrl(url) : null,
       failureReason: reason,
       failureMessage: reason ? UPLOAD_FAILURE_MESSAGES[reason] : null,
     };

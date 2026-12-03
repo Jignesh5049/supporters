@@ -8,6 +8,7 @@ import {
   type PostAttachment,
   type UpdatePostInput,
   postShapeIssues,
+  videoPosterUrl,
 } from '@supporters/shared';
 import type { Prisma, PrismaClient, Upload } from '../../generated/prisma/client';
 import { AppError, ErrorCode, invalidField, isUniqueViolation, notFound } from '../../lib/errors';
@@ -415,9 +416,12 @@ export class PostsService {
       offerTag: row.offerTag,
       offerEndsAt: row.offerEndsAt?.toISOString() ?? null,
       attachment: toAttachment(row, mediaUrl),
-      media: row.media.flatMap(({ upload }) => {
+      media: row.media.flatMap(({ upload }): Post['media'] => {
         const media = toMedia(upload, mediaUrl);
-        return media ? [{ ...media, kind: isVideo(upload) ? 'video' : 'image' } as const] : [];
+        if (!media) return [];
+        return isVideo(upload)
+          ? [{ ...media, kind: 'video', posterUrl: videoPosterUrl(media.url) }]
+          : [{ ...media, kind: 'image' }];
       }),
       status: row.status,
       likeCount: row.likeCount,

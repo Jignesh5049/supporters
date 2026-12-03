@@ -25,7 +25,10 @@ import { recordPremiumExpirySyncs } from '../modules/search/search.sync';
 import type { PayoutJob, PayoutProcessor } from '../modules/payouts/payout-processor';
 import type { ReferralsService } from '../modules/referrals/referrals.service';
 import { expireRequirements } from '../modules/requirements/requirements.expiry';
+import type { AccountErasure } from '../modules/account/account.erasure';
+import type { AccountExportJob, AccountExporter } from '../modules/account/account.export';
 import { MediaJobs, type MediaJob } from '../modules/uploads/media-jobs';
+import { cleanUpAnalytics, rollUpAnalytics } from '../modules/analytics/analytics.rollup';
 import { cleanupNotifications } from './cleanup';
 import {
   type FanoutJob,
@@ -48,6 +51,8 @@ export const QUEUE = {
   payouts: 'payouts',
   /** Re-encodes uploaded images and makes uploads usable (backend spec, Uploads). */
   media: 'media',
+  /** Builds data exports (backend spec, Security: Data protection). */
+  account: 'account',
   /** Jobs that used up their retries, kept for inspection and manual replay. */
   deadLetter: 'dead-letter',
 } as const;
@@ -78,6 +83,8 @@ export interface NotificationWorkerOptions {
   email: EmailSender;
   /** Consumes `media`; without it uploads wait in `processing` for a worker that has one. */
   mediaJobs?: MediaJobs;
+  /** Consumes `account` and runs the deletion and export cron jobs; without it, exports wait in the outbox. */
+  account?: { exporter: AccountExporter; erasure: AccountErasure };
   /** Consumes `search-index`; without it, sync events are queued but wait for a worker that has one. */
   searchIndexer?: SearchIndexer;
   /** Consumes `payments` and runs the Premium cron jobs; without it, payments jobs wait for a worker that has it. */
@@ -137,6 +144,7 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
       ...defaultJobOptions,
       attempts: MEDIA_LIMITS.processingAttempts,
     }),
+    account: queue<AccountExportJob>(QUEUE.account, defaultJobOptions),
     deadLetter: queue<DeadLetter>(QUEUE.deadLetter, { removeOnComplete: false }),
   };
 
@@ -195,6 +203,10 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
       switch (job.name) {
         case 'cleanup':
           return cleanupNotifications(prisma, options.now?.());
+        case 'analytics-rollup':
+          return rollUpAnalytics(prisma, options.now?.());
+        case 'analytics-cleanup':
+          return cleanUpAnalytics(prisma, options.now?.());
         case 'expire-requirements':
           return expireRequirements(prisma, options.now?.());
         case 'search-premium-expiry':
@@ -203,6 +215,10 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
           return lifecycle.expireDue(options.now?.());
         case 'premium-reminders':
           return lifecycle.sendRenewalReminders(options.now?.());
+        case 'account-erasure':
+          return options.account ? options.account.erasure.runDue(options.now?.()) : null;
+        case 'account-export-purge':
+          return options.account ? options.account.exporter.purgeExpired(options.now?.()) : null;
         case 'payouts-reconcile':
           return options.payoutProcessor ? options.payoutProcessor.reconcileStale() : null;
         case 'referrals-finalize': {
@@ -246,6 +262,21 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
     );
   }
 
+  if (options.account) {
+    const { exporter } = options.account;
+    workers.push(
+      worker<AccountExportJob>(QUEUE.account, 2, async (job) => {
+        const isFinalAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+        const result = await exporter.run(job.data.exportId, { isFinalAttempt });
+        await prisma.outboxEvent.updateMany({
+          where: { id: job.data.eventId, processedAt: null },
+          data: { processedAt: new Date() },
+        });
+        return result;
+      }),
+    );
+  }
+
   const { mediaJobs } = options;
   if (mediaJobs) {
     // One image at a time: decoding a large photo needs a few hundred MB, and the worker
@@ -276,6 +307,18 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
       { pattern: '5 * * * *', tz: 'Asia/Kolkata' },
       { name: 'expire-requirements' },
     );
+    // Analytics (backend spec, Queues: cron): totals for the day that just ended, shortly after
+    // midnight IST, and the 90-day raw-event cleanup in the quiet hours.
+    await queues.cron.upsertJobScheduler(
+      'analytics-rollup',
+      { pattern: '15 0 * * *', tz: 'Asia/Kolkata' },
+      { name: 'analytics-rollup' },
+    );
+    await queues.cron.upsertJobScheduler(
+      'analytics-cleanup',
+      { pattern: '30 3 * * *', tz: 'Asia/Kolkata' },
+      { name: 'analytics-cleanup' },
+    );
     if (payments) {
       // Premium ends by time: close out finished periods and graces hourly, and remind owners
       // once a day (10:00 IST) that renewal is a week away.
@@ -298,6 +341,19 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
         { name: 'payouts-reconcile' },
       );
     }
+    if (options.account) {
+      // Finishes deletions whose cooling-off period is over; deletes expired export files.
+      await queues.cron.upsertJobScheduler(
+        'account-erasure',
+        { pattern: '*/15 * * * *', tz: 'Asia/Kolkata' },
+        { name: 'account-erasure' },
+      );
+      await queues.cron.upsertJobScheduler(
+        'account-export-purge',
+        { pattern: '30 * * * *', tz: 'Asia/Kolkata' },
+        { name: 'account-export-purge' },
+      );
+    }
     if (options.referrals) {
       // Credits referrals whose 7-day refund window has ended.
       await queues.cron.upsertJobScheduler(
@@ -318,12 +374,13 @@ export async function startNotificationWorker(options: NotificationWorkerOptions
 
   let isStopped = false;
   let relaying: Promise<unknown> = Promise.resolve();
-  const { payouts: payoutsQueue, ...queuesWithoutPayouts } = queues;
+  const { payouts: payoutsQueue, account: accountQueue, ...relayBase } = queues;
   const relayOnce = () =>
-    relayOutbox(
-      prisma,
-      payoutProcessor ? { ...queuesWithoutPayouts, payouts: payoutsQueue } : queuesWithoutPayouts,
-    );
+    relayOutbox(prisma, {
+      ...relayBase,
+      ...(payoutProcessor ? { payouts: payoutsQueue } : {}),
+      ...(options.account ? { account: accountQueue } : {}),
+    });
   const loop = async () => {
     while (!isStopped) {
       try {

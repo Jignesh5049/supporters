@@ -70,6 +70,8 @@ export const LedgerEntryType = {
   Bonus: 'bonus',
   Reversal: 'reversal',
   Withdrawal: 'withdrawal',
+  /** A balance under the minimum withdrawal, written off when the account was deleted. */
+  Forfeiture: 'forfeiture',
 } as const;
 export type LedgerEntryType = (typeof LedgerEntryType)[keyof typeof LedgerEntryType];
 
