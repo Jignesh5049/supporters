@@ -1,9 +1,13 @@
+import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { IMAGE_VARIANT_NAMES, MEDIA_LIMITS, type UploadFailureReason } from '@supporters/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Prisma, PrismaClient, Upload as UploadRow } from '../../generated/prisma/client';
 import { MAGIC_BYTES_NEEDED, sniffContentType } from '../../lib/magic-bytes';
 import { type MediaProcessor, MediaRejectedError } from './media-processor';
 import type { ObjectStorage } from './storage';
+import type { VideoProcessor } from './video-processor';
 
 /** Outbox type of "this upload is ready to process"; the relay sends it to the `media` queue. */
 export const MEDIA_PROCESS_EVENT = 'media.process';
@@ -30,9 +34,14 @@ export const uploadKind = (contentType: string): UploadKind =>
 /** Everything an upload stores lives beside its source, under `<prefix>/<random>/`. */
 export const keyFolder = (key: string) => key.slice(0, key.lastIndexOf('/'));
 
+/** The processed copy of a video and its poster, beside the uploaded `video.mp4`. */
+export const VIDEO_WEB_FILE = 'web.mp4';
+export const VIDEO_POSTER_FILE = 'poster.jpg';
+
 /**
- * Where `complete` puts the validated bytes. Images wait here as `source` until the job has
- * written the processed files; PDFs and videos are kept as they are, so this is their final key.
+ * Where `complete` puts the validated bytes. Images and videos wait here (`source`,
+ * `video.mp4`) until the job has written the processed files; PDFs are kept as they are, so
+ * this is their final key.
  */
 export function stagingKey(folder: string, contentType: string): string {
   switch (uploadKind(contentType)) {
@@ -46,8 +55,11 @@ export function stagingKey(folder: string, contentType: string): string {
 }
 
 /** Keys under an upload's folder that a failed or repeated job may have written. */
-const possibleKeys = (folder: string) => [
+export const possibleKeys = (folder: string) => [
   `${folder}/source`,
+  `${folder}/video.mp4`,
+  `${folder}/${VIDEO_WEB_FILE}`,
+  `${folder}/${VIDEO_POSTER_FILE}`,
   ...IMAGE_VARIANT_NAMES.flatMap((name) =>
     ['webp', 'jpg', 'png'].map((ext) => `${folder}/${name}.${ext}`),
   ),
@@ -71,7 +83,10 @@ export class MediaJobs {
     private readonly prisma: PrismaClient,
     private readonly storage: ObjectStorage,
     private readonly processor: MediaProcessor,
+    private readonly videoProcessor: VideoProcessor,
     private readonly log: FastifyBaseLogger,
+    /** Where videos are downloaded and encoded; must hold the source plus the output. */
+    private readonly scratchDir: string = tmpdir(),
   ) {}
 
   async run(uploadId: string, options: { isFinalAttempt: boolean }): Promise<MediaJobResult> {
@@ -79,9 +94,14 @@ export class MediaJobs {
     if (!upload || upload.status !== 'processing') return 'skipped';
 
     try {
-      return uploadKind(upload.contentType) === 'image'
-        ? await this.processImage(upload)
-        : await this.checkPassthrough(upload);
+      switch (uploadKind(upload.contentType)) {
+        case 'image':
+          return await this.processImage(upload);
+        case 'video':
+          return await this.processVideo(upload);
+        default:
+          return await this.checkPassthrough(upload);
+      }
     } catch (error) {
       if (error instanceof MediaRejectedError) return this.fail(upload, error.reason);
       this.log.warn(
@@ -135,7 +155,66 @@ export class MediaJobs {
     return count === 1 ? 'ready' : 'skipped';
   }
 
-  /** PDFs and videos are not re-encoded (see the README); they only have to still be what was checked. */
+  /**
+   * Videos (backend spec, Security: Uploads): downloaded to a private temp directory (never more
+   * than the size limit, and exactly the size that was declared), probed again with ffprobe whatever
+   * the client said, re-encoded to a web MP4 with a poster, and stored under fresh keys. The
+   * upload row then points at the new file and the uploaded one is deleted.
+   */
+  private async processVideo(upload: UploadRow): Promise<MediaJobResult> {
+    const stored = await this.storage.head(upload.key);
+    if (!stored) throw new MediaRejectedError('processing_error');
+    if (stored.size !== upload.sizeBytes || stored.size > MEDIA_LIMITS.videoMaxBytes) {
+      throw new MediaRejectedError('content_mismatch');
+    }
+    await mkdir(this.scratchDir, { recursive: true });
+    const dir = await mkdtemp(join(this.scratchDir, 'media-'));
+    try {
+      const inputPath = join(dir, 'in.mp4');
+      const outputDir = join(dir, 'out');
+      await mkdir(outputDir);
+      await this.storage.download(upload.key, inputPath, MEDIA_LIMITS.videoMaxBytes);
+      if ((await stat(inputPath)).size !== upload.sizeBytes) {
+        throw new MediaRejectedError('content_mismatch');
+      }
+      const head = await this.storage.readStart(upload.key, MAGIC_BYTES_NEEDED);
+      if (sniffContentType(head) !== 'video/mp4') throw new MediaRejectedError('content_mismatch');
+
+      const result = await this.videoProcessor.process({ inputPath, outputDir });
+
+      const folder = keyFolder(upload.key);
+      const webKey = `${folder}/${VIDEO_WEB_FILE}`;
+      const cacheControl = upload.key.startsWith('public/') ? PUBLIC_CACHE : 'private, no-store';
+      await this.storage.putFile(`${folder}/${VIDEO_POSTER_FILE}`, result.posterPath, {
+        contentType: 'image/jpeg',
+        cacheControl,
+      });
+      await this.storage.putFile(webKey, result.videoPath, {
+        contentType: 'video/mp4',
+        cacheControl,
+      });
+
+      const { count } = await this.prisma.upload.updateMany({
+        where: { id: upload.id, status: 'processing' },
+        data: {
+          status: 'ready',
+          key: webKey,
+          contentType: 'video/mp4',
+          sizeBytes: (await stat(result.videoPath)).size,
+          failureReason: null,
+          completedAt: new Date(),
+        },
+      });
+      await this.deleteQuietly([upload.key]);
+      return count === 1 ? 'ready' : 'skipped';
+    } finally {
+      await rm(dir, { recursive: true, force: true }).catch((err: unknown) => {
+        this.log.warn({ err, dir }, 'could not remove media temp directory');
+      });
+    }
+  }
+
+  /** PDFs are not re-encoded (see the README); they only have to still be what was checked. */
   private async checkPassthrough(upload: UploadRow): Promise<MediaJobResult> {
     const stored = await this.storage.head(upload.key);
     if (!stored) throw new MediaRejectedError('processing_error');

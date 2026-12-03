@@ -11,17 +11,20 @@ import {
 } from '../../test/chat';
 import {
   type MobileSession,
+  MOBILE_UA,
   PASSWORD,
   type TestContext,
   createTestApp,
   nextIp,
   prisma,
+  registerBrowser,
   registerMobile,
   resetState,
   sendOtp,
 } from '../../test/helpers';
-import { clearOutbox, drainOutbox, inboxOf, outboxOf } from '../../test/notifications';
+import { FakeEmail, clearOutbox, drainOutbox, inboxOf, outboxOf } from '../../test/notifications';
 import { ownerWithPost } from '../../test/social';
+import { EmailDelivery } from './delivery';
 import { NotificationFanout } from './fanout';
 
 let ctx: TestContext;
@@ -226,7 +229,7 @@ describe('fan-out', () => {
     await ctx.app.inject({
       method: 'POST',
       url: '/v1/auth/login',
-      headers: { 'x-client': 'mobile' },
+      headers: { 'x-client': 'mobile', 'user-agent': 'AnotherPhone/3.0' },
       payload: { identifier: owner.phone, password: PASSWORD },
       remoteAddress: nextIp(),
     });
@@ -499,5 +502,73 @@ describe('notifications API', () => {
       body: { prefs: [{ category: 'account', channel: 'email', enabled: false }] },
     });
     expect(locked.statusCode).toBe(400);
+  });
+});
+
+describe('sign-in alerts', () => {
+  const signIn = (phone: string, userAgent: string) =>
+    ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/login',
+      headers: { 'x-client': 'mobile', 'user-agent': userAgent },
+      payload: { identifier: phone, password: PASSWORD },
+      remoteAddress: nextIp(),
+    });
+
+  it('stays silent for registration and for a device the account already used', async () => {
+    const { phone } = await registerBrowser(ctx);
+    expect(await outboxOf('security.login')).toHaveLength(0);
+
+    // The browser that registered signs in again: not a new device.
+    expect((await signIn(phone, 'lightMyRequest')).statusCode).toBe(200);
+    expect(await outboxOf('security.login')).toHaveLength(0);
+  });
+
+  it('alerts once per new device, not once per sign-in', async () => {
+    const { phone, user } = await registerBrowser(ctx);
+    for (let i = 0; i < 3; i += 1) {
+      expect((await signIn(phone, MOBILE_UA)).statusCode).toBe(200);
+    }
+    expect((await outboxOf('security.login')).map((e) => e.payload)).toEqual([
+      { userId: user.id, sessionId: expect.any(String) },
+    ]);
+
+    expect((await signIn(phone, 'OtherPhone/2.0')).statusCode).toBe(200);
+    expect(await outboxOf('security.login')).toHaveLength(2);
+  });
+
+  it('sends an urgent push and email with generic copy, whatever the preferences say', async () => {
+    const { phone, user } = await registerBrowser(ctx);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { email: 'user@example.test', emailVerifiedAt: new Date() },
+    });
+    await prisma.notificationPref.create({
+      data: { userId: user.id, category: 'account', channel: 'push', enabled: false },
+    });
+    const ip = '203.0.113.77';
+    const response = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/login',
+      headers: { 'x-client': 'mobile', 'user-agent': 'Pixel-9-Secret-Model' },
+      payload: { identifier: phone, password: PASSWORD },
+      remoteAddress: ip,
+    });
+    expect(response.statusCode).toBe(200);
+
+    const [delivery, ...rest] = await drainOutbox();
+    expect(rest).toHaveLength(0);
+    expect(delivery).toMatchObject({ userId: user.id, push: 'now', email: true, isUrgent: true });
+
+    const events = await outboxOf('security.login');
+    const sender = new FakeEmail();
+    const emails = new EmailDelivery(prisma, sender, ctx.env.APP_ORIGIN);
+    expect(await emails.deliver({ notificationId: delivery?.notificationId ?? '' })).toBe(true);
+    const item = await prisma.notification.findUniqueOrThrow({
+      where: { id: delivery?.notificationId ?? '' },
+    });
+    const everything = JSON.stringify([events.map((e) => e.payload), item, sender.sent]);
+    expect(everything).not.toContain(ip);
+    expect(everything).not.toContain('Pixel');
   });
 });

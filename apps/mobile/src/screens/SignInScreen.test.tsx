@@ -1,0 +1,53 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { SignInScreen } from './SignInScreen';
+
+const mockSignIn = jest.fn();
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('../context/AppContext', () => ({
+  useApp: () => ({ signIn: mockSignIn, navigate: jest.fn(), showToast: jest.fn() }),
+}));
+
+describe('SignInScreen form', () => {
+  beforeEach(() => mockSignIn.mockReset());
+
+  it('shows required-field errors and does not call the API when empty', async () => {
+    await render(<SignInScreen />);
+    await fireEvent.press(screen.getByLabelText('Sign in'));
+    await waitFor(() =>
+      expect(screen.getByText('Mobile number or email is required')).toBeTruthy(),
+    );
+    expect(screen.getByText('Password is required')).toBeTruthy();
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  it('rejects an identifier that is neither a phone number nor an email', async () => {
+    await render(<SignInScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Mobile number or email'), '12345');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret');
+    await fireEvent.press(screen.getByLabelText('Sign in'));
+    await waitFor(() =>
+      expect(screen.getByText('Enter a 10-digit mobile number or an email address')).toBeTruthy(),
+    );
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  it('signs in with the trimmed identifier', async () => {
+    mockSignIn.mockResolvedValue({ success: true });
+    await render(<SignInScreen />);
+    await fireEvent.changeText(
+      screen.getByLabelText('Mobile number or email'),
+      '  owner@example.com ',
+    );
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret');
+    await fireEvent.press(screen.getByLabelText('Sign in'));
+    await waitFor(() =>
+      expect(mockSignIn).toHaveBeenCalledWith({
+        identifier: 'owner@example.com',
+        password: 'secret',
+      }),
+    );
+  });
+});

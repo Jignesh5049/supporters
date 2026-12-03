@@ -4,6 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import { CHAT_LIMITS, MEDIA_LIMITS, type Conversation, type Message } from '@supporters/shared';
 import { chatApi, type SendMessageDraft } from '../../../lib/api';
 import { realtime, type ConnectionStatus, type OutboxItem } from '../../../lib/socket';
+import { askForPushPermissionOnce } from '../../../lib/push/notifications';
 import { useViewerId } from '../../social/use-viewer';
 import {
   flattenThread,
@@ -123,6 +124,8 @@ export function useSendMessage(conversationId: string) {
       };
       usePendingStore.getState().add(item, preview);
       void realtime.send(item);
+      // First message is a good moment to ask for notifications (replies arrive by push).
+      void askForPushPermissionOnce().catch(() => {});
     },
     [conversationId, viewerId],
   );

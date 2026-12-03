@@ -192,24 +192,26 @@ Revenue comes from one plan, Supporters Premium, at ₹999/year **per business**
 
 ## Build status and gaps
 
-The screens are about 80% done on both platforms. The backend is at 0%: there is no API, database, real auth, file upload, realtime or payments. Every screen reads from `lib/mock-data` (web) or `mock.ts` (mobile).
+_Status as of December 2026, from the code on the `dev` branch._ The backend (Fastify API and worker) is built to the backend spec's endpoint map, and the web and mobile apps read from it. What is left is mostly wiring the last mock-backed screens, analytics, the admin tools on mobile, and the third-party accounts the client has to open. Web still reads `lib/mock-data` in the create, onboarding, profile and settings pages and some sidebar widgets; mobile still reads `mock.ts` in the profile screens, the notifications screen and the category scroller.
 
-| Area                       | Web UI        | Mobile UI           | Backend | Main gap                                                                          |
-| -------------------------- | ------------- | ------------------- | ------- | --------------------------------------------------------------------------------- |
-| Auth, OTP, onboarding      | Done          | Done                | None    | Real auth, OTP provider, sessions                                                 |
-| Business page and Hub      | Done          | Done                | None    | CRUD API, image upload, verification flow, reviews (new)                          |
-| Products and services      | Done          | Product detail only | None    | Service detail on mobile, CRUD API                                                |
-| Feed, posts, likes, saves  | Done          | Done                | None    | Comments UI, feed ranking, video upload                                           |
-| Follow graph               | Done          | Done                | None    | API                                                                               |
-| Search and Discover        | Basic         | Basic               | None    | Search index, filters                                                             |
-| Buyer requirements         | Modal + card  | Partial             | None    | Matching, quote flow                                                              |
-| DMs                        | Done (static) | Done (static)       | None    | WebSocket server, attachments                                                     |
-| Enquiries                  | Done          | Modal only          | None    | Business enquiry inbox on mobile                                                  |
-| Notifications              | List UI       | List UI             | None    | Event pipeline, push, email                                                       |
-| Wallet, referral, withdraw | Done          | Done                | None    | Ledger, RazorpayX payouts                                                         |
-| Subscription               | Done          | Done                | None    | Razorpay subscriptions and invoices on web; the mobile screen becomes status-only |
-| Analytics                  | Mock charts   | None                | None    | Event tracking, aggregation                                                       |
-| Admin panel                | None          | None                | None    | Everything; built as an /admin area in the web app                                |
+| Area                       | Web UI         | Mobile UI      | Backend | Main gap                                                                                                         |
+| -------------------------- | -------------- | -------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| Auth, OTP, onboarding      | Done           | Done           | Done    | SMS provider: only a console sender exists (no MSG91 yet), so deployed environments cannot send OTPs. Web onboarding page still on mock data |
+| Business page and Hub      | Done           | Done           | Done    | Image and video processing limits (checklist, gap 2); web create and profile pages still on mock data           |
+| Products and services      | Done           | Done           | Done    | None known                                                                                                       |
+| Feed, posts, likes, saves  | Done           | Done           | Done    | Video upload and transcoding (needs `ffprobe` in the worker image)                                               |
+| Follow graph               | Done           | Done           | Done    | None known                                                                                                       |
+| Search and Discover        | Done           | Done           | Done    | Meilisearch index operated by `search:init` and `search:reindex`; load-test on staging before launch            |
+| Buyer requirements         | Done           | Done           | Done    | None known                                                                                                       |
+| Reviews and ratings        | Done           | Done           | Done    | None known                                                                                                       |
+| DMs                        | Done           | Done           | Done    | Socket.IO chat with attachments is in; load-test before launch (`load/`)                                         |
+| Enquiries                  | Done           | Done           | Done    | None known                                                                                                       |
+| Notifications              | Done           | Partial        | Done    | Mobile notifications screen still reads mock data; Expo and web push need real credentials                       |
+| Wallet, referral, withdraw | Done           | Done           | Done    | RazorpayX payouts run only against a fake provider until the client's account exists                             |
+| Premium subscription       | Done           | Status only    | Done    | Razorpay adapter has never run against Razorpay (no client account yet); the mobile screen shows status only    |
+| Analytics                  | Mock charts    | Mock charts    | None    | Event tracking, nightly aggregation, endpoints                                                                   |
+| Admin panel                | Done (console) | None           | Done    | Admin tools are web-only by design; real admin accounts and TOTP enrolment on staging                            |
+| Infrastructure and deploy  | n/a            | n/a            | Done    | Terraform and the deploy pipeline are in the repo; whether staging or production is live was not verified for this table          |
 
 **Stack:** Fastify 5 API on Node.js 24 LTS with PostgreSQL 18 and Prisma, Valkey (Redis-compatible) for cache and queues, Socket.IO for chat, Meilisearch for search, Razorpay and RazorpayX, Expo Push, Amazon SES for email and MSG91 for SMS OTP. Shared TypeScript types and Zod schemas live in one package used by the API, web and mobile. Everything is hosted on AWS (Mumbai region) on a low-to-medium budget; see Hosting on AWS.
 

@@ -111,6 +111,8 @@ export type UpdatePostInput = z.infer<typeof updatePostSchema>;
 export const PostMediaKind = { Image: 'image', Video: 'video' } as const;
 export const postMediaSchema = mediaSchema.extend({
   kind: z.enum(Object.values(PostMediaKind)),
+  /** Videos only: a still to show before playing. Null for images and unprocessed old videos. */
+  posterUrl: z.url().nullable().optional(),
 });
 export type PostMedia = z.infer<typeof postMediaSchema>;
 

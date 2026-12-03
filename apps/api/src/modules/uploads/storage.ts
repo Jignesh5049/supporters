@@ -6,6 +6,10 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { Env } from '../../config/env';
 
@@ -28,8 +32,15 @@ export interface ObjectStorage {
   copy(from: string, to: string): Promise<void>;
   /** The whole object. Refuses (throws) anything larger than `maxBytes`, so a swapped file can't exhaust memory. */
   get(key: string, maxBytes: number): Promise<Buffer>;
+  /**
+   * Streams the object to a local file without holding it in memory. Refuses (throws) anything
+   * larger than `maxBytes`, before and while downloading.
+   */
+  download(key: string, path: string, maxBytes: number): Promise<void>;
   /** Creates or replaces an object. */
   put(key: string, body: Buffer, options: PutOptions): Promise<void>;
+  /** Like `put`, streaming a local file. */
+  putFile(key: string, path: string, options: PutOptions): Promise<void>;
 }
 
 export interface PutOptions {
@@ -129,6 +140,36 @@ export class S3Storage implements ObjectStorage {
       throw new Error('object is larger than expected');
     }
     return Buffer.from((await object.Body?.transformToByteArray()) ?? []);
+  }
+
+  async download(key: string, path: string, maxBytes: number) {
+    const object = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    if ((object.ContentLength ?? 0) > maxBytes || !object.Body) {
+      await object.Body?.transformToWebStream().cancel();
+      throw new Error('object is larger than expected');
+    }
+    const body = object.Body as Readable;
+    let received = 0;
+    body.on('data', (chunk: Buffer) => {
+      received += chunk.length;
+      if (received > maxBytes) body.destroy(new Error('object is larger than expected'));
+    });
+    await pipeline(body, createWriteStream(path, { flags: 'wx', mode: 0o600 }));
+  }
+
+  async putFile(key: string, path: string, options: PutOptions) {
+    const { size } = await stat(path);
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: createReadStream(path),
+        // A stream needs its length up front, or the SDK would try chunked signing.
+        ContentLength: size,
+        ContentType: options.contentType,
+        ...(options.cacheControl ? { CacheControl: options.cacheControl } : {}),
+      }),
+    );
   }
 
   async put(key: string, body: Buffer, options: PutOptions) {
