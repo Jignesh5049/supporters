@@ -11,6 +11,7 @@ export * from './schemas/common';
 export * from './schemas/discover';
 export * from './schemas/enquiries';
 export * from './schemas/listings';
+export * from './schemas/me';
 export * from './schemas/notifications';
 export * from './schemas/places';
 export * from './schemas/posts';
