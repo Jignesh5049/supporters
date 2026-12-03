@@ -1,0 +1,103 @@
+name: Mobile preview build
+
+# Test builds for a phone, without building anything locally. An EAS `preview` build (staging API,
+# signed release APK, its own `.preview` application id) starts on every push to `dev` that touches
+# the mobile app or the packages it uses, or on a manual dispatch. EAS builds in the cloud and
+# serves the install page to the Expo account owner; the APK is never attached to a GitHub Release
+# or published anywhere public (this repository is public).
+#
+# EXPO_TOKEN comes from the `preview` environment. Without it the job is skipped with a message,
+# so forks and CI never fail. Plan B with no Expo account: build-apk.yml (debug APK artifact).
+on:
+  push:
+    branches: [dev]
+    paths:
+      - apps/mobile/**
+      - packages/shared/**
+      - packages/ui-native/**
+      - packages/design-tokens/**
+      - .github/workflows/mobile-preview.yml
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        type: choice
+        options: [android, ios, all]
+        default: android
+
+concurrency:
+  group: mobile-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: EAS preview build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: preview
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      PLATFORM: ${{ inputs.platform || 'android' }}
+    steps:
+      - name: Check for the Expo token
+        id: token
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Preview build skipped"
+              echo
+              echo "No \`EXPO_TOKEN\` secret in the \`preview\` environment, so nothing was built."
+              echo "Set it up with the steps in docs/release.md (Test builds on your phone)."
+              echo "Plan B without an Expo account: run the \"Build Android APK\" workflow for a debug APK artifact."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout repository
+        if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        if: steps.token.outputs.present == 'true'
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        if: steps.token.outputs.present == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Setup EAS
+        if: steps.token.outputs.present == 'true'
+        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        with:
+          eas-version: 27.11.0
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        if: steps.token.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Start the preview build on EAS
+        if: steps.token.outputs.present == 'true'
+        working-directory: apps/mobile
+        run: |
+          eas build --profile preview --platform "$PLATFORM" --non-interactive --no-wait --json > "$RUNNER_TEMP/build.json"
+          {
+            echo "### Preview build started on EAS"
+            echo
+            jq -r '.[] | "- \(.platform): " + (.buildDetailsPageUrl // ("https://expo.dev/builds/" + .id))' "$RUNNER_TEMP/build.json"
+            echo
+            echo "Open the link signed in to the Expo account that owns the project. When the build"
+            echo "finishes (usually 10 to 20 minutes), that page shows an Install button and a QR code."
+            echo "Scan it with the phone camera, download the APK and allow installs from this source."
+            echo "Full steps: docs/release.md, Test builds on your phone."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,18 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
-import {
-  MessageSquare,
-  Edit2,
-  Package,
-  Newspaper,
-  Phone,
-  Mail,
-  MapPin,
-  Eye,
-} from 'lucide-react-native';
-import type { Post } from '@supporters/shared';
-import { Product, UserProfile } from '../../../../mock';
+import { Edit2, Package, Newspaper, Phone, Mail, MapPin, Eye } from 'lucide-react-native';
+import type { Post, Product } from '@supporters/shared';
+import { moqLabel, productPriceLabel } from '../../catalog/labels';
+import type { ProfileView } from '../profile-model';
 import { PostCard, type PostCardProps } from '../../feed/components/PostCard';
 import { toPostCardModel } from '../../social/mappers';
 import { colors, spacing, borderRadius } from '../../../styles/theme';
@@ -20,22 +12,20 @@ import { colors, spacing, borderRadius } from '../../../styles/theme';
 export type ProfileTabType = 'posts' | 'catalog' | 'about';
 
 interface ProfileTabsProps {
-  currentUser: UserProfile;
+  profile: ProfileView;
   posts: Post[];
   postActions: Omit<PostCardProps, 'post' | 'isDetail'>;
   products: Product[];
   onOpenProduct: (productId: string) => void;
-  onContactProductSupplier: (product: Product) => void;
   onEditProfile: () => void;
 }
 
 export function ProfileTabs({
-  currentUser,
+  profile,
   posts,
   postActions,
   products,
   onOpenProduct,
-  onContactProductSupplier,
   onEditProfile,
 }: ProfileTabsProps) {
   const [activeTab, setActiveTab] = useState<ProfileTabType>('posts');
@@ -102,20 +92,22 @@ export function ProfileTabs({
               <View style={styles.catalogGrid}>
                 {products.map((p) => (
                   <View key={p.id} style={styles.catalogCard}>
-                    <Image
-                      source={{ uri: p.images[0] }}
-                      style={styles.catalogImg}
-                      contentFit="cover"
-                      cachePolicy="disk"
-                    />
+                    {p.images[0] ? (
+                      <Image
+                        source={{ uri: p.images[0].url }}
+                        style={styles.catalogImg}
+                        contentFit="cover"
+                        cachePolicy="disk"
+                      />
+                    ) : (
+                      <View style={styles.catalogImg} />
+                    )}
                     <View style={styles.catalogBody}>
                       <Text style={styles.catalogTitle} numberOfLines={1}>
                         {p.title}
                       </Text>
-                      <Text style={styles.catalogPrice}>₹{p.price.toLocaleString('en-IN')}</Text>
-                      <Text style={styles.catalogMoq}>
-                        MOQ: {p.minOrderQuantity} {p.unit}
-                      </Text>
+                      <Text style={styles.catalogPrice}>{productPriceLabel(p)}</Text>
+                      {moqLabel(p) && <Text style={styles.catalogMoq}>{moqLabel(p)}</Text>}
 
                       <View style={styles.catalogActionsRow}>
                         <TouchableOpacity
@@ -125,15 +117,6 @@ export function ProfileTabs({
                         >
                           <Eye size={12} color={colors.textSecondary} />
                           <Text style={styles.viewProdText}>View</Text>
-                        </TouchableOpacity>
-
-                        <TouchableOpacity
-                          style={styles.contactProdBtn}
-                          onPress={() => onContactProductSupplier(p)}
-                          activeOpacity={0.85}
-                        >
-                          <MessageSquare size={11} color="#FFFFFF" />
-                          <Text style={styles.contactProdText}>Contact</Text>
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -159,28 +142,26 @@ export function ProfileTabs({
             </View>
 
             <Text style={styles.aboutBody}>
-              {currentUser.bio || 'No business description provided yet.'}
+              {profile.bio || 'No business description provided yet.'}
             </Text>
 
             <View style={styles.detailList}>
               <View style={styles.detailRow}>
                 <Phone size={14} color={colors.textMuted} />
                 <Text style={styles.detailLabel}>Mobile:</Text>
-                <Text style={styles.detailValue}>{currentUser.phone || 'Not set'}</Text>
+                <Text style={styles.detailValue}>{profile.phone || 'Not set'}</Text>
               </View>
 
               <View style={styles.detailRow}>
                 <Mail size={14} color={colors.textMuted} />
                 <Text style={styles.detailLabel}>Email:</Text>
-                <Text style={styles.detailValue}>{currentUser.email || 'Not set'}</Text>
+                <Text style={styles.detailValue}>{profile.email || 'Not set'}</Text>
               </View>
 
               <View style={styles.detailRow}>
                 <MapPin size={14} color={colors.textMuted} />
                 <Text style={styles.detailLabel}>Location:</Text>
-                <Text style={styles.detailValue}>
-                  {currentUser.city}, {currentUser.state}
-                </Text>
+                <Text style={styles.detailValue}>{profile.location ?? 'Not set'}</Text>
               </View>
             </View>
           </View>
