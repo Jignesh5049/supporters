@@ -9,6 +9,7 @@ import { createServicesApi } from './services';
 import { createCategoriesApi } from './categories';
 import { createPlacesApi } from './places';
 import { createPremiumApi } from './premium';
+import { createPushApi } from './push';
 import { createUploadsApi } from './uploads';
 import { createPostsApi } from './posts';
 import { createSocialApi } from './social';
@@ -38,6 +39,7 @@ export type { RequirementsApi } from './requirements';
 export type { ReviewsApi } from './reviews';
 export type { SearchApi } from './search';
 export type { PremiumApi } from './premium';
+export type { PushApi } from './push';
 export type { WalletApi } from './wallet';
 
 /** The one API client for the app. Screens use Query hooks or specific domain APIs, never raw fetch. */
@@ -69,4 +71,5 @@ export const requirementsApi = createRequirementsApi(apiClient);
 export const reviewsApi = createReviewsApi(apiClient);
 export const searchApi = createSearchApi(apiClient);
 export const premiumApi = createPremiumApi(apiClient);
+export const pushApi = createPushApi(apiClient);
 export const walletApi = createWalletApi(apiClient);

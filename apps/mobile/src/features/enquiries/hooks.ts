@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query';
 import type { Enquiry, EnquiryStatus, ListingRef, Page } from '@supporters/shared';
 import { enquiriesApi, type EnquiryDraft } from '../../lib/api';
+import { askForPushPermissionOnce } from '../../lib/push/notifications';
 import { chatKeys } from '../messages/query-keys';
 import { useViewerId } from '../social/use-viewer';
 
@@ -69,6 +70,8 @@ export function useCreateEnquiry() {
     mutationFn: ({ key, draft }: { key: string; draft: EnquiryDraft }) =>
       enquiriesApi.create(key, draft),
     onSuccess: () => {
+      // First enquiry is a good moment to ask for notifications (replies arrive by push).
+      void askForPushPermissionOnce().catch(() => {});
       // The enquiry card is the newest message of its thread.
       void queryClient.invalidateQueries({ queryKey: chatKeys.conversations });
       void queryClient.invalidateQueries({ queryKey: chatKeys.enquiries });

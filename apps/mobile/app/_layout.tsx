@@ -12,16 +12,14 @@ import { CreateModal } from '../src/components/CreateModal';
 import { EnquiryModal } from '../src/components/EnquiryModal';
 import { ShareModal } from '../src/components/ShareModal';
 import { ReportSheet } from '../src/features/moderation/ReportSheet';
-import {
-  registerForPushNotificationsAsync,
-  handleNotificationResponse,
-} from '../src/lib/push/notifications';
+import { handleNotificationResponse } from '../src/lib/push/notifications';
+import { usePushRegistration } from '../src/lib/push/use-push-registration';
 import { RealtimeBridge } from '../src/features/messages/components/RealtimeBridge';
 
 export default function RootLayout() {
-  useEffect(() => {
-    registerForPushNotificationsAsync().catch(() => {});
+  usePushRegistration();
 
+  useEffect(() => {
     const subResponse = Notifications.addNotificationResponseReceivedListener(
       handleNotificationResponse,
     );
