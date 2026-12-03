@@ -6,7 +6,17 @@ const { join } = require('node:path');
 
 const CERTIFICATE = 'code-signing/certificate.pem';
 
-module.exports = ({ config }) => {
+module.exports = ({ config: base }) => {
+  // Preview builds get their own Android application id and name, so a tester build installs
+  // beside a future store build instead of replacing it.
+  const config =
+    process.env.EAS_BUILD_PROFILE === 'preview'
+      ? {
+          ...base,
+          name: `${base.name} Preview`,
+          android: { ...base.android, package: `${base.android.package}.preview` },
+        }
+      : base;
   const hasCertificate = existsSync(join(__dirname, CERTIFICATE));
   if (!hasCertificate) {
     if (process.env.EAS_BUILD_PROFILE === 'production') {

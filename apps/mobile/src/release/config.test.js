@@ -51,6 +51,27 @@ describe('store submission profile', () => {
   });
 });
 
+describe('preview build identity', () => {
+  const dynamicConfig = require('../../app.config.js');
+
+  it('installs beside a store build with its own application id', () => {
+    const before = process.env.EAS_BUILD_PROFILE;
+    process.env.EAS_BUILD_PROFILE = 'preview';
+    try {
+      const config = dynamicConfig({ config: app });
+      expect(config.android.package).toBe(`${app.android.package}.preview`);
+      expect(config.name).toBe(`${app.name} Preview`);
+    } finally {
+      if (before === undefined) delete process.env.EAS_BUILD_PROFILE;
+      else process.env.EAS_BUILD_PROFILE = before;
+    }
+  });
+
+  it('leaves the store application id alone for production', () => {
+    expect(dynamicConfig({ config: app }).android.package).toBe(app.android.package);
+  });
+});
+
 describe('OTA update signing', () => {
   const dynamicConfig = require('../../app.config.js');
   const certificate = join(root, 'code-signing', 'certificate.pem');
@@ -148,9 +169,22 @@ describe('release workflows', () => {
     },
   );
 
-  it('is manual only for preview builds and never submits them', () => {
+  it('starts preview builds on dev pushes to mobile paths or by hand, and never submits', () => {
     expect(preview).toMatch(/workflow_dispatch:/);
-    expect(preview).not.toMatch(/^ {2}push:/m);
-    expect(preview).not.toMatch(/--auto-submit|eas submit/);
+    expect(preview).toContain('branches: [dev]');
+    expect(preview).toContain('- apps/mobile/**');
+    expect(preview).toMatch(/cancel-in-progress: true/);
+    expect(preview).toMatch(/--profile preview .*--no-wait/);
+    expect(preview).not.toMatch(/--auto-submit|eas submit|tags:/);
+  });
+
+  it('skips the preview build, without failing, when the Expo token is absent', () => {
+    expect(preview).toMatch(/present=false/);
+    expect(preview).toMatch(/GITHUB_STEP_SUMMARY/);
+    expect(preview).toContain("if: steps.token.outputs.present == 'true'");
+  });
+
+  it('never publishes a build to a GitHub release or an artifact from the EAS preview flow', () => {
+    expect(preview).not.toMatch(/upload-artifact|action-gh-release|gh release/);
   });
 });

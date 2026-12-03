@@ -13,10 +13,10 @@ How the Supporters app (`apps/mobile`) gets from a merged PR to the stores. The 
 | Privacy manifest | `app.json` → `ios.privacyManifests` | Required-reason APIs and collected data types. |
 | Release stripping | `apps/mobile/babel.config.js` | `console.log` removed in production bundles; `warn` and `error` stay for Sentry. |
 | Release workflow | `.github/workflows/mobile-release.yml` | On a `mobile-v*` tag: checks, then approval, then EAS build and submit. |
-| Preview workflow | `.github/workflows/mobile-preview.yml` | Manual dispatch, staging APK, never submitted. |
+| Preview workflow | `.github/workflows/mobile-preview.yml` | Automatic on pushes to `dev` that touch mobile code, or manual. Staging APK, never submitted, never published. |
 | Guard test | `apps/mobile/src/release/config.test.js` | Fails CI if any of the above is loosened. |
 
-`build-apk.yml` still exists for a manual **debug** APK artifact (14 days, never published). It no longer runs on tags, so a release tag cannot ship a debug build.
+`build-apk.yml` still exists as plan B: a manual **debug** APK workflow artifact (14 days, never published; see "Test builds on your phone"). It no longer runs on tags, so a release tag cannot ship a debug build.
 
 ## What the client must provide
 
@@ -45,6 +45,27 @@ How the Supporters app (`apps/mobile`) gets from a merged PR to the stores. The 
 | Apple API key (`.p8`) | Not in `eas.json`. Upload with `eas credentials` (iOS → App Store Connect API key) | App Store Connect → Users and Access → Integrations |
 
 Never write real Apple ids, key paths or JSON keys into `eas.json`. The guard test fails if `serviceAccountKeyPath`, `ascApiKey`, `appleId` or `appleTeamId` appear there.
+
+## Test builds on your phone
+
+Every push to `dev` that touches `apps/mobile`, `packages/shared`, `packages/ui-native` or `packages/design-tokens` starts an EAS `preview` build in the cloud, so you never build locally. You can also start one from Actions → "Mobile preview build" → Run workflow. The app installs as **Supporters Preview** (id `com.supporters.app.preview`), next to any store build, talks to the staging API and uses the `preview` update channel. The repository is public, so the APK is **never** attached to a GitHub Release or a public link: only the Expo account that owns the project can open the install page.
+
+Set up once:
+
+1. Create a free account at expo.dev and note your username (or create an organisation).
+2. If the project is not yours yet, link it from `apps/mobile`: `eas login` then `eas init`. It writes the `projectId` into `app.json` (`expo.extra.eas.projectId`; commit that change).
+3. expo.dev → your account → Access tokens → Create token. Copy it once.
+4. GitHub → repository Settings → Environments → New environment named `preview` → Add secret `EXPO_TOKEN` with the token.
+5. First build only: run `eas credentials --platform android` once and let EAS generate the Android keystore. EAS keeps it; there is no keystore in git.
+6. On the phone, sign in to expo.dev in the browser with the same account, and allow installs from your browser: Settings → Apps → Special access → Install unknown apps → Chrome (the exact path varies by phone).
+
+Each build:
+
+1. Merge to `dev` (or run the workflow by hand). Open the run and read the **job summary**: it prints the EAS build link. Without the `EXPO_TOKEN` secret the job is skipped and the summary says so; it never fails.
+2. The build takes roughly 10 to 20 minutes. Open the link on the phone (signed in to expo.dev), tap **Install** when it is finished, or scan the QR code on the page from a laptop.
+3. Download the APK, tap it, and confirm the install.
+
+Plan B, no Expo account: Actions → "Build Android APK" → Run workflow. It makes a **debug** APK and keeps it as a workflow artifact for 14 days (sign in to GitHub to download it; never a public link). Debug builds are for the team only.
 
 ## One-time setup
 
