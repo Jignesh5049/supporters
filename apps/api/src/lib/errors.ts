@@ -47,6 +47,7 @@ export const ErrorCode = {
   PremiumWebOnly: 'PREMIUM_WEB_ONLY',
   PremiumExists: 'PREMIUM_EXISTS',
   ServiceUnavailable: 'SERVICE_UNAVAILABLE',
+  PremiumRequired: 'PREMIUM_REQUIRED',
   PayoutsNotConfigured: 'PAYOUTS_NOT_CONFIGURED',
   PayoutAccountRequired: 'PAYOUT_ACCOUNT_REQUIRED',
   PayoutAccountNotValidated: 'PAYOUT_ACCOUNT_NOT_VALIDATED',
@@ -56,6 +57,7 @@ export const ErrorCode = {
   WithdrawalBelowMinimum: 'WITHDRAWAL_BELOW_MINIMUM',
   InsufficientBalance: 'INSUFFICIENT_BALANCE',
   InvalidState: 'INVALID_STATE',
+  AccountDeletionBlocked: 'ACCOUNT_DELETION_BLOCKED',
   WebhookSignatureInvalid: 'WEBHOOK_SIGNATURE_INVALID',
   InternalError: 'INTERNAL_ERROR',
 } as const;

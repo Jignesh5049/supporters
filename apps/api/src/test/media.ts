@@ -10,6 +10,7 @@ import sharp from 'sharp';
 import { crc32 } from 'node:zlib';
 import { MediaJobs } from '../modules/uploads/media-jobs';
 import { type MediaProcessor, SharpMediaProcessor } from '../modules/uploads/media-processor';
+import { FfmpegVideoProcessor, type VideoProcessor } from '../modules/uploads/video-processor';
 import { S3Storage, createS3Client } from '../modules/uploads/storage';
 import { call } from './catalog';
 import { type MobileSession, type TestContext, prisma } from './helpers';
@@ -135,16 +136,24 @@ export function testStorage(ctx: TestContext) {
   return new S3Storage(createS3Client(ctx.env), TEST_BUCKET);
 }
 
-export function mediaJobs(ctx: TestContext, processor: MediaProcessor = new SharpMediaProcessor()) {
-  return new MediaJobs(prisma, testStorage(ctx), processor, ctx.app.log);
+export function mediaJobs(
+  ctx: TestContext,
+  processor: MediaProcessor = new SharpMediaProcessor(),
+  videoProcessor: VideoProcessor = new FfmpegVideoProcessor(),
+) {
+  return new MediaJobs(prisma, testStorage(ctx), processor, videoProcessor, ctx.app.log);
 }
 
 /** Runs the media job for every upload still `processing`, the way the worker would. */
 export async function runMediaJobs(
   ctx: TestContext,
-  options: { processor?: MediaProcessor; isFinalAttempt?: boolean } = {},
+  options: {
+    processor?: MediaProcessor;
+    videoProcessor?: VideoProcessor;
+    isFinalAttempt?: boolean;
+  } = {},
 ) {
-  const jobs = mediaJobs(ctx, options.processor);
+  const jobs = mediaJobs(ctx, options.processor, options.videoProcessor);
   const rows = await prisma.upload.findMany({ where: { status: 'processing' } });
   const results: string[] = [];
   for (const row of rows) {

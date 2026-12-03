@@ -232,7 +232,7 @@ describe('quiet hours', () => {
     await ctx.app.inject({
       method: 'POST',
       url: '/v1/auth/login',
-      headers: { 'x-client': 'mobile' },
+      headers: { 'x-client': 'mobile', 'user-agent': 'AnotherPhone/3.0' },
       payload: { identifier: owner.phone, password: PASSWORD },
       remoteAddress: nextIp(),
     });

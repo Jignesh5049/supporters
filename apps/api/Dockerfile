@@ -9,6 +9,15 @@
 #   docker buildx imagetools inspect node:24-slim
 ARG NODE_IMAGE=node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
 
+# ffmpeg and ffprobe for post videos (the worker is this image). Static, GPL builds of FFmpeg 8.0.1
+# (libx264 included) from mwader/static-ffmpeg, pinned by index digest, so one pair of binaries serves
+# amd64 and the arm64 Graviton server. They have no shared-library dependencies, so the runtime
+# image needs no apt packages (the Debian ffmpeg package would add several hundred MB of codecs and
+# libraries that the scanner would then list). Renovate bumps the digest; by hand:
+#   docker buildx imagetools inspect mwader/static-ffmpeg:8.0.1
+ARG FFMPEG_IMAGE=mwader/static-ffmpeg:8.0.1@sha256:252705ff88532fa338e7065c21792756552f8fe7c212f84bc503d3c340689594
+FROM ${FFMPEG_IMAGE} AS ffmpeg
+
 # ---- build: install, generate the Prisma client, bundle, then keep production deps only ----
 FROM ${NODE_IMAGE} AS build
 # Same pnpm as "packageManager" in package.json.
@@ -75,7 +84,11 @@ CMD ["migrate", "deploy"]
 
 # ---- api: the default target; the worker is this image with `node dist/worker.js` ----
 FROM runtime AS api
-ENV HOST=0.0.0.0 PORT=3001
+ENV HOST=0.0.0.0 PORT=3001 MEDIA_SCRATCH_DIR=/scratch
+# Mount point of the worker's scratch volume (deploy/compose.prod.yml); a new named volume takes
+# its owner from here, and the root filesystem stays read-only.
+RUN mkdir /scratch && chown node:node /scratch
+COPY --from=ffmpeg --chown=root:root /ffmpeg /ffprobe /usr/local/bin/
 COPY --from=build --chown=root:root /out-api/node_modules ./node_modules
 COPY --from=build --chown=root:root /out-api/package.json ./package.json
 COPY --from=build --chown=root:root /repo/apps/api/dist ./dist

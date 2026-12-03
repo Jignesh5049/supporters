@@ -42,6 +42,21 @@ export const MEDIA_LIMITS = {
   videoMaxBytes: 100 * MB,
   videoMaxSeconds: 60,
   videoTypes: ['video/mp4'],
+  /** Slack for container rounding: a "60 s" clip often probes at 60.02 s. */
+  videoDurationToleranceSec: 0.5,
+  /** The media job refuses a video with a longer side than this... */
+  videoMaxSidePx: 4096,
+  /** ... or more pixels than this (4096 x 2176). */
+  videoMaxPixels: 8_912_896,
+  /** The stored web copy fits inside this many pixels on its longer side (never enlarged). */
+  videoOutputMaxSidePx: 1280,
+  /** Web copy: constant-quality H.264 (CRF) capped at this video bitrate, plus AAC audio. */
+  videoOutputMaxKbps: 2_500,
+  videoAudioKbps: 128,
+  /** ffprobe, the poster frame and the transcode each get their own wall-clock limit. */
+  videoProbeTimeoutSec: 20,
+  videoPosterTimeoutSec: 30,
+  videoTranscodeTimeoutSec: 300,
   documentMaxBytes: 10 * MB,
   documentTypes: ['application/pdf'],
   /** KYC also takes photos of certificates and IDs. */
@@ -150,6 +165,17 @@ export const RATE_LIMITS = {
   /** `GET /search/suggest`, per IP: its own budget, so autocomplete never uses up searches. */
   suggest: { max: 60, windowSec: 60 },
   eventBatches: { max: 120, windowSec: 60 },
+  /** `POST /events`, per signed-in user, on top of the per-IP budget (several users can share an IP). */
+  eventBatchesPerUser: { max: 120, windowSec: 60 },
+} as const;
+
+export const ANALYTICS = {
+  /** `POST /events` takes up to this many events (backend spec, API surface). */
+  maxEventsPerBatch: 50,
+  /** Raw events are deleted after this many days; the daily rollup stays (backend spec, Security). */
+  rawRetentionDays: 90,
+  /** The windows the Hub can show (product spec, Business Hub); a longer one needs Premium. */
+  windowDays: [7, 30, 90],
 } as const;
 
 export const OTP = {
@@ -162,6 +188,18 @@ export const WALLET = {
   payoutDetailsCooldownHours: 24,
   /** One admin bonus is at most this much (assumption; the client sets the real cap). */
   maxBonusPaise: 10_000_00,
+} as const;
+
+/** Account deletion and data export (backend spec, Security: Data protection). */
+export const ACCOUNT_DATA = {
+  /** Cooling-off period: signing in during it cancels the deletion. */
+  deletionGraceDays: 7,
+  /** Export requests per user per day. */
+  exportsPerDay: 3,
+  /** How long a finished export stays in storage. */
+  exportRetentionHours: 24,
+  /** Each download link lasts this long; ask for a fresh one while the export exists. */
+  exportLinkTtlSec: 600,
 } as const;
 
 export const REFERRAL = {
