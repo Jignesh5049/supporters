@@ -99,7 +99,7 @@ The core is about 35 PostgreSQL tables. Every table has `id` (UUIDv7), `created_
 
 ## API design
 
-The API is REST over JSON at `https://<domain>/v1`, documented with OpenAPI 3.1 at `/v1/docs` (enabled on staging only). CloudFront routes /v1/\* to the API and everything else to Next.js, so web and API share one origin (first-party cookies, no CORS for the web app). Mobile calls the same endpoints.
+The API is REST over JSON at `https://<domain>/v1`, documented with OpenAPI 3.1 at `/v1/docs` (served on development and staging, never in production; the generated document is committed as `docs/api/openapi.json`). CloudFront routes /v1/\* to the API and everything else to Next.js, so web and API share one origin (first-party cookies, no CORS for the web app). Mobile calls the same endpoints.
 
 **Conventions**
 
@@ -115,7 +115,7 @@ The API is REST over JSON at `https://<domain>/v1`, documented with OpenAPI 3.1 
 | Module                | Endpoints                                                                                                                                                                                                                                                                                                                                                    | Access                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
 | Auth                  | `POST /auth/otp/send` (purpose: signup, reset, email\_verify), `POST /auth/register` (needs a signup OTP), `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/password/reset`, `POST /auth/email/verify`, `GET /auth/csrf`                                                                                                           | Public, strict limits. `email/verify` is signed in |
-| Me                    | `GET/PATCH /me`, `PUT /me/interests`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST /me/phone/change`, `GET /me/export`, `DELETE /me`                                                                                                                                                                                                                 | User                                               |
+| Me                    | `GET/PATCH /me`, `PUT /me/interests`, `GET /me/sessions`, `DELETE /me/sessions/:id`, `POST /me/phone/change`, `POST /me/export`, `GET /me/export`, `GET /me/delete`, `POST /me/delete/otp`, `POST /me/delete`                                                                                                                                                                                                                 | User                                               |
 | Categories and places | `GET /categories`, `GET /places/states`, `GET /places/cities?state=`                                                                                                                                                                                                                                                                                         | Public, cached 1 h                                 |
 | Businesses            | `GET /businesses/:slug`, `GET /businesses/:id/{products,services,posts,reviews,followers}`, `POST /me/business`, `GET/PATCH /me/business`, `DELETE /me/business`                                                                                                                                                                                             | Public read, owner write                           |
 | Verification          | `POST /me/business/verification` (document upload keys), `GET /me/business/verification`                                                                                                                                                                                                                                                                     | Owner                                              |
@@ -260,8 +260,8 @@ The standard is OWASP ASVS 5.0 Level 2 plus the OWASP API Security Top 10 (2023)
 
 **Data protection (DPDP Act 2023)**
 
-- Consent is recorded (version and time) at signup and when the policy changes. Users can access, correct and export their data (`GET /me/export` emails a ZIP link valid for 24 h).
-- **Account deletion** (`DELETE /me`) needs an OTP and a 7-day cooling-off period, during which logging in cancels it. After that, the business page, listings, posts, comments, reviews, follows and media are deleted. In other people's chats, messages remain under "Deleted user". The user must withdraw any wallet balance of ₹100 or more first, and balances under ₹100 are forfeited after a warning. Payments, invoices and the ledger are kept with personal data reduced to the minimum, as accounting law requires (8 years).
+- Consent is recorded (version and time) at signup and when the policy changes. Users can access, correct and export their data (`POST /me/export` builds a JSON file that `GET /me/export` offers through a short-lived signed link; the file is deleted after 24 h).
+- **Account deletion** (`POST /me/delete`) needs the password or an OTP and a 7-day cooling-off period, during which logging in cancels it. After that, the business page, listings, posts, comments, reviews, follows and media are deleted. In other people's chats, messages remain under "Deleted user". The user must withdraw any wallet balance of ₹100 or more first, and balances under ₹100 are forfeited after a warning. Payments, invoices and the ledger are kept with personal data reduced to the minimum, as accounting law requires (8 years).
 - PII is minimized. Phone numbers are hidden unless the owner opts in or the buyer consents in an enquiry. Payout details use column-level encryption.
 - Logs redact `authorization`, `cookie`, `set-cookie`, passwords, OTPs, tokens, phone numbers, emails and payout fields (pino `redact`). Retention: application logs 30 days, audit logs 1 year, raw analytics events 90 days.
 
@@ -280,8 +280,8 @@ A pull request merges only when lint, type-check, tests and security scans pass.
 - Unit tests with Vitest for services and pure logic (referral rules, ledger, pagination), with 80% line coverage on `modules/*/service`.
 - Integration tests hit the API through `fastify.inject()` against real PostgreSQL 18 and Valkey in Testcontainers. Each test is isolated by a transaction.
 - An authorization test matrix: every protected route is called as a guest, another user, the owner and an admin.
-- Contract tests check the OpenAPI spec diff, and fail on breaking changes to `/v1`.
-- Before each release: a k6 load test (feed, search, chat) and an OWASP ZAP baseline scan against staging.
+- Contract check: CI regenerates the OpenAPI document from the route schemas and fails when it differs from the committed `docs/api/openapi.json`, so every change to `/v1` shows up in review (`pnpm --filter @supporters/api openapi:update`).
+- Before each release: a k6 load test (feed, search, chat) and an OWASP ZAP baseline scan against staging. The k6 scripts are in `load/` (manual workflow `Load test (k6, staging)`; thresholds from the product spec's capacity and speed targets, see `load/README.md`).
 
 **Observability**
 
@@ -292,8 +292,8 @@ A pull request merges only when lint, type-check, tests and security scans pass.
 **CI/CD (GitHub Actions)**
 
 1. On a pull request: install with the frozen lockfile, run lint (ESLint 10), type-check, tests, `pnpm audit` and CodeQL.
-2. On merge to `main`: build the Docker image, scan it, push to ECR, run `prisma migrate deploy` on staging, and deploy to staging.
-3. Manual approval, then the same image goes to production with a health-checked rollout. Rollback means redeploying the previous image tag.
+2. On merge to `dev` (the integration branch that pull requests target; `main` only receives milestone merges): build the four Docker images on a Graviton runner, scan them (a fixable critical CVE stops the release), push to ECR through GitHub OIDC, and deploy to staging, where `start.sh` runs `prisma migrate deploy` before it rolls the containers. Staging images are tagged `sha-<commit>`.
+3. Production deploys on a version tag (`vX.Y.Z`) or a manual run, after a required reviewer approves the `production` environment, with a health-checked rollout. The preferred route is a manual run with `image_tag` set to the `sha-<commit>` image that was tested on staging, so production runs exactly that image. A tag push instead rebuilds the tagged commit. Rollback means redeploying the previous image tag.
 
 **Definition of done for any backend feature**
 

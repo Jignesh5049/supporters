@@ -41,6 +41,28 @@ export class SessionService {
     private readonly log: FastifyBaseLogger,
   ) {}
 
+  /**
+   * Whether a sign-in is from a device this account has not used before. A
+   * device is its user agent, matched against every session the account has
+   * ever had (revoked ones too), so each new device alerts once. An account's
+   * first session (registration) never counts. The per-user advisory lock
+   * serialises two simultaneous first sign-ins from the same new device.
+   * Call it before `create`, inside the same transaction.
+   */
+  async isNewDevice(
+    userId: string,
+    meta: ClientMeta,
+    db: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`signin:${userId}`}, 0))`;
+    const userAgent = meta.userAgent?.slice(0, 512) ?? null;
+    const [anySession, sameDevice] = await Promise.all([
+      db.session.findFirst({ where: { userId }, select: { id: true } }),
+      db.session.findFirst({ where: { userId, userAgent }, select: { id: true } }),
+    ]);
+    return anySession !== null && sameDevice === null;
+  }
+
   /** `db` lets a caller create the session inside its own transaction. */
   async create(
     user: { id: string; role: 'user' | 'admin' },
@@ -206,7 +228,6 @@ export class SessionService {
     if (Date.now() < graceEndsAt) return;
 
     const revoked = await this.revokeFamily(rotated.familyId);
-    // TODO(notifications): send the "suspicious sign-in" security alert once the pipeline exists.
     this.log.warn(
       { event: 'auth.refresh_reuse', userId: rotated.userId, sessionIds: revoked },
       'refresh token reused after rotation; session family revoked',
