@@ -1,3 +1,4 @@
+import { MAX_FONT_SCALE } from '@supporters/ui-native/lib/a11y';
 import { cn } from '@supporters/ui-native/lib/utils';
 import { Slot } from '@rn-primitives/slot';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -81,6 +82,7 @@ function Text({
       className={cn(textVariants({ variant }), textClass, className)}
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       {...props}
     />
   );

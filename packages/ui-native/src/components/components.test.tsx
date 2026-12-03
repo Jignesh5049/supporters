@@ -46,7 +46,7 @@ describe('Button', () => {
     );
     const className: string = screen.getByRole('button', { name: 'Share' }).props.className;
     expect(className).toContain('border-border');
-    expect(className).toContain('h-10 w-10');
+    expect(className).toContain('min-h-11 min-w-11');
     expect(className).not.toContain('bg-primary');
   });
 
