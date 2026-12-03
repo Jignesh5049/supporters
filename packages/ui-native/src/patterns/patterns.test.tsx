@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import * as React from 'react';
-import { BusinessCard, EmptyState, FeedPostCard, ProductCard } from './index';
+import { BusinessCard, EmptyState, ErrorState, FeedPostCard, ProductCard } from './index';
 
 describe('UI Native Patterns', () => {
   describe('EmptyState', () => {
@@ -146,5 +146,20 @@ describe('UI Native Patterns', () => {
       await user.press(likeBtn);
       expect(onLike).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('ErrorState', () => {
+  it('offers a retry and explains an offline failure', async () => {
+    const onRetry = jest.fn();
+    await render(<ErrorState offline onRetry={onRetry} />);
+    expect(screen.getByText("You're offline")).toBeTruthy();
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no button without a retry handler', async () => {
+    await render(<ErrorState />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

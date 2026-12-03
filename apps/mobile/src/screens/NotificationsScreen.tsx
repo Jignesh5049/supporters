@@ -1,44 +1,76 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+} from 'react-native';
+import { router } from 'expo-router';
 import { ArrowLeft, Bell, BellOff } from 'lucide-react-native';
-import { useApp } from '../context/AppContext';
-import { NotificationCategory, NotificationItem } from '../../mock';
+import { NotificationCategory, type Notification } from '@supporters/shared';
+import { messageForError } from '../lib/api';
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationsRead,
+  useNotifications,
+} from '../features/notifications/hooks';
+import {
+  CATEGORY_LABELS,
+  groupByDay,
+  notificationHref,
+  notificationText,
+  relativeTime,
+} from '../features/notifications/present';
 import { colors } from '../styles/theme';
 
+type Filter = NotificationCategory | 'all';
+const FILTERS: Filter[] = [
+  'all',
+  NotificationCategory.Messages,
+  NotificationCategory.Enquiries,
+  NotificationCategory.Business,
+  NotificationCategory.Referrals,
+  NotificationCategory.Subscription,
+  NotificationCategory.Account,
+];
+
+type Row = { kind: 'header'; group: string } | { kind: 'item'; item: Notification };
+
 export function NotificationsScreen() {
-  const { notifications, markNotificationAsRead, markAllNotificationsAsRead, navigate, goBack } =
-    useApp();
+  const [filter, setFilter] = useState<Filter>('all');
+  const query = useNotifications(filter);
+  const markRead = useMarkNotificationsRead();
+  const markAll = useMarkAllNotificationsRead();
 
-  const [selectedCategory, setSelectedCategory] = useState<NotificationCategory>('All');
+  const rows = useMemo<Row[]>(() => {
+    const items = query.data?.pages.flatMap((page) => page.data) ?? [];
+    return groupByDay(items).flatMap((section) => [
+      { kind: 'header' as const, group: section.group },
+      ...section.items.map((item) => ({ kind: 'item' as const, item })),
+    ]);
+  }, [query.data]);
 
-  const categories: NotificationCategory[] = [
-    'All',
-    'Business',
-    'Messages',
-    'Enquiries',
-    'Referrals',
-    'Subscription',
-  ];
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
 
-  const filtered = notifications.filter(
-    (n) => selectedCategory === 'All' || n.category === selectedCategory,
-  );
-
-  const groups: Array<'Today' | 'Yesterday' | 'Earlier'> = ['Today', 'Yesterday', 'Earlier'];
+  const open = (item: Notification) => {
+    if (!item.readAt) markRead.mutate([item.id]);
+    // The target is checked by safeInternalPath; an unknown one just stays on the list.
+    const href = notificationHref(item.target);
+    if (href) router.push(href as never);
+  };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Header Area */}
+    <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.titleWithBack}>
             <TouchableOpacity
-              onPress={() => {
-                if (!goBack()) {
-                  navigate('home');
-                }
-              }}
+              onPress={goBack}
               style={styles.backBtn}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityLabel="Go back"
@@ -47,25 +79,28 @@ export function NotificationsScreen() {
             </TouchableOpacity>
             <Text style={styles.heading}>Notifications</Text>
           </View>
-          <TouchableOpacity onPress={markAllNotificationsAsRead} style={styles.markAllBtn}>
+          <TouchableOpacity
+            onPress={() => markAll.mutate()}
+            disabled={markAll.isPending}
+            style={styles.markAllBtn}
+          >
             <Text style={styles.markAllText}>Mark all as read</Text>
           </TouchableOpacity>
         </View>
-
-        {/* Category Pills */}
-        <ScrollView
+        <FlatList
           horizontal
+          data={FILTERS}
+          keyExtractor={(value) => value}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.categoryScroll}
-        >
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat;
+          renderItem={({ item: value }) => {
+            const isSelected = filter === value;
             return (
               <TouchableOpacity
-                key={cat}
-                onPress={() => setSelectedCategory(cat)}
+                onPress={() => setFilter(value)}
                 style={[styles.catPill, isSelected ? styles.catPillActive : styles.catPillInactive]}
                 activeOpacity={0.7}
+                accessibilityState={{ selected: isSelected }}
               >
                 <Text
                   style={[
@@ -73,73 +108,82 @@ export function NotificationsScreen() {
                     isSelected ? styles.catTextActive : styles.catTextInactive,
                   ]}
                 >
-                  {cat}
+                  {value === 'all' ? 'All' : CATEGORY_LABELS[value]}
                 </Text>
               </TouchableOpacity>
             );
-          })}
-        </ScrollView>
+          }}
+        />
       </View>
 
-      {/* Notifications grouped */}
-      <View style={styles.listContent}>
-        {groups.map((group) => {
-          const groupItems = filtered.filter((n) => n.timeGroup === group);
-          if (groupItems.length === 0) return null;
-
+      <FlatList
+        data={rows}
+        keyExtractor={(row) => (row.kind === 'header' ? `h-${row.group}` : row.item.id)}
+        contentContainerStyle={styles.listContent}
+        onEndReached={() => {
+          if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
+        refreshing={query.isRefetching && !query.isFetchingNextPage}
+        onRefresh={() => void query.refetch()}
+        renderItem={({ item: row }) => {
+          if (row.kind === 'header') {
+            return <Text style={styles.groupHeader}>{row.group.toUpperCase()}</Text>;
+          }
+          const { item } = row;
+          const text = notificationText(item);
+          const unread = !item.readAt;
           return (
-            <View key={group} style={styles.groupSection}>
-              <Text style={styles.groupHeader}>{group.toUpperCase()}</Text>
-
-              {groupItems.map((item) => (
-                <TouchableOpacity
-                  key={item.id}
-                  onPress={() => {
-                    markNotificationAsRead(item.id);
-                    if (item.actionUrl?.includes('messages')) navigate('messages');
-                    else if (item.actionUrl?.includes('referral')) navigate('referral');
-                    else if (item.actionUrl?.includes('subscription')) navigate('subscription');
-                    else navigate('discover');
-                  }}
-                  style={[styles.notifCard, !item.read && styles.notifCardUnread]}
-                  activeOpacity={0.75}
-                >
-                  <View style={styles.avatarCol}>
-                    {item.avatar ? (
-                      <Image source={{ uri: item.avatar }} style={styles.avatarImg} />
-                    ) : (
-                      <View style={styles.iconPlaceholder}>
-                        <Bell size={16} color={colors.primary} />
-                      </View>
-                    )}
-                  </View>
-
-                  <View style={styles.notifContent}>
-                    <View style={styles.notifHeaderRow}>
-                      <Text style={styles.notifTitle} numberOfLines={1}>
-                        {item.title}
-                      </Text>
-                      {!item.read && <View style={styles.unreadDot} />}
-                    </View>
-                    <Text style={styles.notifDesc} numberOfLines={2}>
-                      {item.description}
-                    </Text>
-                    <Text style={styles.notifTime}>{item.time}</Text>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <TouchableOpacity
+              onPress={() => open(item)}
+              style={[styles.notifCard, unread && styles.notifCardUnread]}
+              activeOpacity={0.75}
+              accessibilityLabel={`${text.title}. ${text.body}${unread ? '. Unread' : ''}`}
+            >
+              <View style={styles.avatarCol}>
+                <View style={styles.iconPlaceholder}>
+                  <Bell size={16} color={colors.primary} />
+                </View>
+              </View>
+              <View style={styles.notifContent}>
+                <View style={styles.notifHeaderRow}>
+                  <Text style={styles.notifTitle} numberOfLines={1}>
+                    {text.title}
+                  </Text>
+                  {unread && <View style={styles.unreadDot} />}
+                </View>
+                <Text style={styles.notifDesc} numberOfLines={2}>
+                  {text.body}
+                </Text>
+                <Text style={styles.notifTime}>{relativeTime(item.updatedAt)}</Text>
+              </View>
+            </TouchableOpacity>
           );
-        })}
-
-        {filtered.length === 0 && (
-          <View style={styles.emptyContainer}>
-            <BellOff size={32} color="#9CA3AF" />
-            <Text style={styles.emptyText}>No notifications in this category</Text>
-          </View>
-        )}
-      </View>
-    </ScrollView>
+        }}
+        ListEmptyComponent={
+          query.isPending ? (
+            <ActivityIndicator style={styles.spinner} color={colors.primary} />
+          ) : query.isError ? (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>{messageForError(query.error)}</Text>
+              <TouchableOpacity onPress={() => void query.refetch()}>
+                <Text style={styles.markAllText}>Try again</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.emptyContainer}>
+              <BellOff size={32} color="#9CA3AF" />
+              <Text style={styles.emptyText}>
+                {filter === 'all' ? 'No notifications yet' : 'No notifications in this category'}
+              </Text>
+            </View>
+          )
+        }
+        ListFooterComponent={
+          query.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : undefined
+        }
+      />
+    </View>
   );
 }
 
@@ -289,6 +333,7 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
     marginTop: 4,
   },
+  spinner: { marginTop: 24 },
   emptyContainer: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,

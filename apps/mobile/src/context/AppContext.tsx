@@ -28,12 +28,9 @@ import { queryClient } from '../lib/query-client';
 import { chatKeys } from '../features/messages/query-keys';
 import { TAB_ROUTES, hrefForRoute, routeForPath } from '../lib/navigation/routes';
 import { SessionStatus, useSessionStore } from '../stores/session-store';
+import { useToastStore, type ToastMessage as StoreToast } from '../stores/toast-store';
 
-export interface ToastMessage {
-  id: string;
-  message: string;
-  type: 'success' | 'info' | 'error';
-}
+export type ToastMessage = StoreToast;
 
 export interface EnquiryTarget {
   isOpen: boolean;
@@ -193,18 +190,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isHeaderVisible, setHeaderVisible] = useState(true);
   const [enquiryModal, setEnquiryModal] = useState<EnquiryTarget>({ isOpen: false });
   const [shareModal, setShareModal] = useState<ShareTarget>({ isOpen: false, title: '', url: '' });
-  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toast = useToastStore((state) => state.toast);
 
-  const showToast = useCallback(
-    (message: string, type: 'success' | 'info' | 'error' = 'success') => {
-      const id = Math.random().toString(36).substring(2, 9);
-      setToast({ id, message, type });
-      setTimeout(() => {
-        setToast((current) => (current?.id === id ? null : current));
-      }, 3500);
-    },
-    [],
-  );
+  const showToast = useToastStore((state) => state.show);
 
   // Cold start: silent refresh with a stored session, otherwise guest mode.
   useEffect(() => {

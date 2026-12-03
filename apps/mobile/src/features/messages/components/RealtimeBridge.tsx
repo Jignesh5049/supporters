@@ -3,6 +3,7 @@ import { chatApi } from '../../../lib/api';
 import { realtime } from '../../../lib/socket';
 import { useRealtimeConnection } from '../../../lib/socket/use-realtime-connection';
 import { useViewerId } from '../../social/use-viewer';
+import { useRealtimeNotificationSync } from '../../notifications/realtime-sync';
 import { useRealtimeChatSync } from '../realtime-sync';
 
 /** Keeps the socket open while it should be and feeds its events into the Query cache. */
@@ -14,5 +15,6 @@ export function RealtimeBridge() {
   );
   useRealtimeConnection();
   useRealtimeChatSync(realtime, viewerId, fetchAfter);
+  useRealtimeNotificationSync(realtime, viewerId);
   return null;
 }

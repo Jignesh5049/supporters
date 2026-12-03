@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
+import { PortalHost } from '@rn-primitives/portal';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient } from '../src/lib/query-client';
@@ -79,6 +80,7 @@ export default function RootLayout() {
           <ShareModal />
           <ReportSheet />
           <Toast />
+          <PortalHost />
         </AppProvider>
       </PersistQueryClientProvider>
     </SafeAreaProvider>

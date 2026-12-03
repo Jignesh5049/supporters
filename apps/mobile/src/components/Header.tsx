@@ -2,18 +2,13 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { Menu, Bell, ShieldCheck } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
+import { useUnreadCount } from '../features/notifications/hooks';
 import { colors } from '../styles/theme';
 
 export function Header() {
-  const {
-    unreadNotificationsCount,
-    currentUser,
-    setDrawerOpen,
-    navigate,
-    isHeaderVisible,
-    currentRoute,
-  } = useApp();
+  const { currentUser, setDrawerOpen, navigate, isHeaderVisible, currentRoute } = useApp();
 
+  const unreadNotificationsCount = useUnreadCount();
   const anim = useRef(new Animated.Value(1)).current;
   const shouldShow = currentRoute !== 'home' || isHeaderVisible;
 
@@ -85,7 +80,9 @@ export function Header() {
             <Bell size={20} color="#475467" />
             {unreadNotificationsCount > 0 && (
               <View style={styles.notificationBadge}>
-                <Text style={styles.badgeText}>{unreadNotificationsCount}</Text>
+                <Text style={styles.badgeText}>
+                  {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+                </Text>
               </View>
             )}
           </TouchableOpacity>
