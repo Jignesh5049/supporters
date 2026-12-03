@@ -18940,6 +18940,9 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "slug": {
+                                "type": "string"
                               }
                             },
                             "required": [
@@ -19000,6 +19003,33 @@
                   "required": [
                     "data",
                     "nextCursor",
+                    "unreadCount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/notifications/unread-count": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "unreadCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
                     "unreadCount"
                   ],
                   "additionalProperties": false
