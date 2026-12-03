@@ -9,51 +9,60 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
-import { Image } from 'expo-image';
 import { X, Check } from 'lucide-react-native';
-import { UserProfile } from '../../../../mock';
+import { updateBusinessSchema, type MyBusiness } from '@supporters/shared';
+import { messageForError } from '../../../lib/api';
+import { useShowToast } from '../../../stores/toast-store';
+import { useUpdateBusinessMutation } from '../../business/hooks';
+import type { ProfileView } from '../profile-model';
 import { colors, spacing, borderRadius } from '../../../styles/theme';
 
 interface EditProfileModalProps {
   visible: boolean;
   onClose: () => void;
-  currentUser: UserProfile;
-  onSave: (updated: Partial<UserProfile>) => void;
+  profile: ProfileView;
+  /** The owner's business: name and description are edited there. Null before they have one. */
+  business: MyBusiness | null;
 }
 
-export function EditProfileModal({ visible, onClose, currentUser, onSave }: EditProfileModalProps) {
-  const [name, setName] = useState(currentUser.name);
-  const [username, setUsername] = useState(currentUser.username);
-  const [bio, setBio] = useState(currentUser.bio);
-  const [phone, setPhone] = useState(currentUser.phone);
-  const [email, setEmail] = useState(currentUser.email);
-  const [city, setCity] = useState(currentUser.city);
-  const [state, setState] = useState(currentUser.state);
+/**
+ * Edits the public profile, which is the owner's business (PATCH /v1/me/business). The account
+ * fields (name, phone, email) are shown but read-only: the API has no endpoint to change them.
+ */
+export function EditProfileModal({ visible, onClose, profile, business }: EditProfileModalProps) {
+  const showToast = useShowToast();
+  const update = useUpdateBusinessMutation();
+  const [name, setName] = useState(business?.name ?? '');
+  const [about, setAbout] = useState(business?.about ?? '');
+  const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
-      setName(currentUser.name);
-      setUsername(currentUser.username);
-      setBio(currentUser.bio);
-      setPhone(currentUser.phone);
-      setEmail(currentUser.email);
-      setCity(currentUser.city);
-      setState(currentUser.state);
+      setName(business?.name ?? '');
+      setAbout(business?.about ?? '');
+      setProblem(null);
     }
-  }, [visible, currentUser]);
+  }, [visible, business]);
 
   const handleSave = () => {
-    onSave({
-      name: name.trim() || currentUser.name,
-      username: username.trim() || currentUser.username,
-      bio: bio.trim(),
-      phone: phone.trim() || currentUser.phone,
-      email: email.trim() || currentUser.email,
-      city: city.trim() || currentUser.city,
-      state: state.trim() || currentUser.state,
+    const parsed = updateBusinessSchema.safeParse({
+      name: name.trim(),
+      about: about.trim() === '' ? null : about.trim(),
     });
-    onClose();
+    if (!parsed.success) {
+      setProblem(parsed.error.issues[0]?.message ?? 'Check the highlighted fields.');
+      return;
+    }
+    setProblem(null);
+    update.mutate(parsed.data, {
+      onSuccess: () => {
+        showToast('Profile updated');
+        onClose();
+      },
+      onError: (error) => setProblem(messageForError(error)),
+    });
   };
 
   return (
@@ -63,7 +72,6 @@ export function EditProfileModal({ visible, onClose, currentUser, onSave }: Edit
         style={styles.modalBackdrop}
       >
         <View style={styles.modalContainer}>
-          {/* Header */}
           <View style={styles.modalHeader}>
             <TouchableOpacity
               onPress={onClose}
@@ -76,122 +84,77 @@ export function EditProfileModal({ visible, onClose, currentUser, onSave }: Edit
 
             <Text style={styles.modalTitle}>Update Profile</Text>
 
-            <TouchableOpacity onPress={handleSave} style={styles.saveHeaderBtn} activeOpacity={0.8}>
+            <TouchableOpacity
+              onPress={handleSave}
+              disabled={!business || update.isPending}
+              style={styles.saveHeaderBtn}
+              activeOpacity={0.8}
+            >
               <Text style={styles.saveHeaderBtnText}>Save</Text>
             </TouchableOpacity>
           </View>
 
-          {/* Form Scroll */}
           <ScrollView
             style={styles.formScroll}
             contentContainerStyle={styles.formContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
-            {/* Avatar Preview */}
-            <View style={styles.avatarRow}>
-              <Image
-                source={{ uri: currentUser.avatar }}
-                style={styles.avatarImg}
-                contentFit="cover"
-                cachePolicy="disk"
-              />
-            </View>
+            {business ? (
+              <>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Business Name</Text>
+                  <TextInput
+                    style={styles.fieldInput}
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="Business name"
+                    placeholderTextColor={colors.textMuted}
+                    accessibilityLabel="Business name"
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Bio / Business Summary</Text>
+                  <TextInput
+                    style={[styles.fieldInput, styles.fieldInputMultiline]}
+                    value={about}
+                    onChangeText={setAbout}
+                    placeholder="Write a brief description..."
+                    placeholderTextColor={colors.textMuted}
+                    multiline
+                    numberOfLines={3}
+                    textAlignVertical="top"
+                    accessibilityLabel="Business summary"
+                  />
+                </View>
+              </>
+            ) : (
+              <Text style={styles.note}>
+                Create your business from the Business Hub to add a public profile.
+              </Text>
+            )}
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Full Name</Text>
-              <TextInput
-                style={styles.fieldInput}
-                value={name}
-                onChangeText={setName}
-                placeholder="Enter full name"
-                placeholderTextColor={colors.textMuted}
-              />
+              <Text style={styles.fieldLabel}>Your account</Text>
+              <Text style={styles.readOnly}>{profile.name}</Text>
+              <Text style={styles.readOnly}>{profile.phone}</Text>
+              <Text style={styles.readOnly}>{profile.email ?? 'No email on file'}</Text>
             </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Username</Text>
-              <View style={styles.usernameWrap}>
-                <Text style={styles.atSymbol}>@</Text>
-                <TextInput
-                  style={[styles.fieldInput, styles.usernameInput]}
-                  value={username}
-                  onChangeText={setUsername}
-                  placeholder="username"
-                  placeholderTextColor={colors.textMuted}
-                  autoCapitalize="none"
-                />
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Bio / Business Summary</Text>
-              <TextInput
-                style={[styles.fieldInput, styles.fieldInputMultiline]}
-                value={bio}
-                onChangeText={setBio}
-                placeholder="Write a brief description..."
-                placeholderTextColor={colors.textMuted}
-                multiline
-                numberOfLines={3}
-                textAlignVertical="top"
-              />
-            </View>
-
-            <View style={styles.rowFields}>
-              <View style={[styles.fieldGroup, { flex: 1 }]}>
-                <Text style={styles.fieldLabel}>City</Text>
-                <TextInput
-                  style={styles.fieldInput}
-                  value={city}
-                  onChangeText={setCity}
-                  placeholder="City"
-                  placeholderTextColor={colors.textMuted}
-                />
-              </View>
-
-              <View style={[styles.fieldGroup, { flex: 1 }]}>
-                <Text style={styles.fieldLabel}>State</Text>
-                <TextInput
-                  style={styles.fieldInput}
-                  value={state}
-                  onChangeText={setState}
-                  placeholder="State"
-                  placeholderTextColor={colors.textMuted}
-                />
-              </View>
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Mobile Phone</Text>
-              <TextInput
-                style={styles.fieldInput}
-                value={phone}
-                onChangeText={setPhone}
-                placeholder="+91 Phone number"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="phone-pad"
-              />
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Email Address</Text>
-              <TextInput
-                style={styles.fieldInput}
-                value={email}
-                onChangeText={setEmail}
-                placeholder="email@example.com"
-                placeholderTextColor={colors.textMuted}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
+            {problem && <Text style={styles.problem}>{problem}</Text>}
 
             <TouchableOpacity
               style={styles.saveSubmitBtn}
               onPress={handleSave}
+              disabled={!business || update.isPending}
               activeOpacity={0.85}
             >
-              <Check size={16} color="#FFFFFF" />
+              {update.isPending ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Check size={16} color="#FFFFFF" />
+              )}
               <Text style={styles.saveSubmitBtnText}>Save Profile Changes</Text>
             </TouchableOpacity>
           </ScrollView>
@@ -202,6 +165,9 @@ export function EditProfileModal({ visible, onClose, currentUser, onSave }: Edit
 }
 
 const styles = StyleSheet.create({
+  note: { fontSize: 13, color: colors.textSecondary, marginBottom: spacing.md },
+  readOnly: { fontSize: 14, color: colors.textSecondary, paddingVertical: 2 },
+  problem: { fontSize: 12, color: '#B42318', marginBottom: spacing.sm },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
