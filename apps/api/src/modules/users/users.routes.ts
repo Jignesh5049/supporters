@@ -79,7 +79,7 @@ export const usersRoutes: FastifyPluginAsyncZod = async (app) => {
     '/me/sessions/:id',
     {
       config: { auth: 'user' },
-      schema: { params: z.object({ id: z.uuid() }), response: { 204: z.null() } },
+      schema: { params: z.strictObject({ id: z.uuid() }), response: { 204: z.null() } },
     },
     async (request, reply) => {
       const { userId, sessionId } = signedIn(request.auth);
