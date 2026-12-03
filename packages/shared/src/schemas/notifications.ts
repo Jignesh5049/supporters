@@ -98,6 +98,8 @@ export const notificationSchema = z.object({
   target: z.object({
     type: z.enum(NotificationTargetType),
     id: z.uuid().nullable(),
+    /** Only on `business` targets: the page slug, so clients can open `/business/<slug>`. */
+    slug: z.string().optional(),
   }),
   readAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
