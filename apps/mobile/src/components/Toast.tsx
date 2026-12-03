@@ -2,12 +2,12 @@ import React from 'react';
 import { View, Text, StyleSheet, Platform } from 'react-native';
 import { CheckCircle2, AlertCircle, Info } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../context/AppContext';
+import { useToastStore } from '../stores/toast-store';
 import { colors } from '../styles/theme';
 
 export function Toast() {
   const insets = useSafeAreaInsets();
-  const { toast } = useApp();
+  const toast = useToastStore((state) => state.toast);
 
   if (!toast) return null;
 
