@@ -2,7 +2,7 @@
 
 import type { FollowState } from '@supporters/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/errors';
 import { followUpdates, likeUpdates, saveUpdates, socialKeys } from './post-cache';
 import { socialApi } from './social-api';
@@ -14,7 +14,6 @@ import { socialApi } from './social-api';
 
 export function useLikePost() {
   const client = useQueryClient();
-  const { showToast } = useApp();
   return useMutation({
     mutationFn: ({ postId, isLiked }: { postId: string; isLiked: boolean }) =>
       socialApi.setLike(postId, isLiked),
@@ -25,7 +24,7 @@ export function useLikePost() {
     },
     onError: (error, { postId, isLiked }) => {
       likeUpdates(client, postId, isLiked).rollback();
-      showToast(errorMessage(error), 'error');
+      notify(errorMessage(error), 'error');
     },
     onSuccess: (state, { postId, isLiked }) => likeUpdates(client, postId, isLiked).settle(state),
   });
@@ -33,7 +32,6 @@ export function useLikePost() {
 
 export function useSavePost() {
   const client = useQueryClient();
-  const { showToast } = useApp();
   return useMutation({
     mutationFn: ({ postId, isSaved }: { postId: string; isSaved: boolean }) =>
       socialApi.setSaved('post', postId, isSaved),
@@ -43,10 +41,10 @@ export function useSavePost() {
     },
     onError: (error, { postId, isSaved }) => {
       saveUpdates(client, postId, isSaved).rollback();
-      showToast(errorMessage(error), 'error');
+      notify(errorMessage(error), 'error');
     },
     onSuccess: (_state, { isSaved }) =>
-      showToast(isSaved ? 'Saved. Find it under Saved.' : 'Removed from Saved.', 'success'),
+      notify(isSaved ? 'Saved. Find it under Saved.' : 'Removed from Saved.', 'success'),
   });
 }
 
@@ -56,7 +54,6 @@ export function useSavePost() {
  */
 export function useFollow(businessId: string, initial: FollowState) {
   const client = useQueryClient();
-  const { showToast } = useApp();
   const { data = initial } = useQuery({
     queryKey: socialKeys.follow(businessId),
     // Only ever written by the mutation below; there is no single-business read yet.
@@ -69,7 +66,7 @@ export function useFollow(businessId: string, initial: FollowState) {
     onMutate: (isFollowing) => followUpdates(client, businessId, isFollowing).apply(),
     onError: (error, isFollowing) => {
       followUpdates(client, businessId, isFollowing).rollback();
-      showToast(errorMessage(error), 'error');
+      notify(errorMessage(error), 'error');
     },
     onSuccess: (state, isFollowing) => {
       followUpdates(client, businessId, isFollowing).settle(state);

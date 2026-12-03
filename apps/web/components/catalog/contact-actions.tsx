@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ShareModal } from '@/components/common/ShareModal';
 import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { useOpenConversation } from '@/features/messaging/use-chat';
 import { errorMessage } from '@/lib/api/errors';
 
@@ -31,7 +32,7 @@ export function ContactActions({
   shareUrl,
   layout = 'stack',
 }: ContactActionsProps) {
-  const { openEnquiryModal, showToast } = useApp();
+  const { openEnquiryModal } = useApp();
   const router = useRouter();
   const openChat = useOpenConversation();
   const [isShareOpen, setShareOpen] = useState(false);
@@ -42,7 +43,7 @@ export function ContactActions({
         const query = listing ? `?listing=${listing.type}:${listing.id}` : '';
         router.push(`/messages/${conversation.id}${query}`);
       },
-      onError: (error) => showToast(errorMessage(error), 'error'),
+      onError: (error) => notify(errorMessage(error), 'error'),
     });
   }
 

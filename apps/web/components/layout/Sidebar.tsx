@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useUnreadNotifications } from '@/features/notifications/use-notifications';
-import { CURRENT_USER } from '@/lib/mock-data';
+import { useViewer } from '@/features/auth/use-viewer';
 import { Avatar } from '@/components/common/Avatar';
 import {
   Home,
@@ -32,6 +32,7 @@ function SidebarInner() {
   const pathname = usePathname();
   const unreadNotificationsCount = useUnreadNotifications();
   const unreadMessagesCount = useUnreadCount();
+  const viewer = useViewer();
 
   const mainLinks = [
     { label: 'Home', href: '/', icon: Home },
@@ -84,15 +85,17 @@ function SidebarInner() {
       <div className="h-full overflow-y-auto no-scrollbar space-y-4 pb-6 pr-1">
         {/* User Mini Profile Card */}
         <Link
-          href="/profile"
+          href={viewer ? '/profile' : '/login'}
           className="flex items-center gap-3 p-3 bg-white hover:bg-gray-50 border border-[#E5E7EB] rounded-2xl transition-all shadow-2xs group"
         >
-          <Avatar src={CURRENT_USER.avatar} name={CURRENT_USER.name} size="md" verified />
+          <Avatar name={viewer?.name ?? 'Guest'} size="md" />
           <div className="flex-1 min-w-0">
             <h4 className="text-sm font-bold text-[#111111] group-hover:text-[#2E3192] transition-colors truncate">
-              {CURRENT_USER.name}
+              {viewer?.name ?? 'Sign in'}
             </h4>
-            <p className="text-xs text-[#667085] truncate">@{CURRENT_USER.username}</p>
+            <p className="text-xs text-[#667085] truncate">
+              {viewer ? 'View profile' : 'Join or sign in to Supporters'}
+            </p>
           </div>
         </Link>
 

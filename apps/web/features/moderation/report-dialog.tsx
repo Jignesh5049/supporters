@@ -22,7 +22,7 @@ import { Textarea } from '@supporters/ui-web/components/textarea';
 import { useMutation } from '@tanstack/react-query';
 import { Flag } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { FormError } from '@/features/auth/form-field';
 import { api } from '@/lib/api/client';
 import { ApiError, errorMessage } from '@/lib/api/errors';
@@ -74,7 +74,6 @@ export function ReportButton({
   size?: 'sm' | 'xs';
   label?: string;
 }) {
-  const { showToast } = useApp();
   const [isOpen, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState('');
@@ -85,7 +84,7 @@ export function ReportButton({
       setOpen(false);
       setReason(null);
       setDetails('');
-      showToast('Thanks. Our team will review it.');
+      notify('Thanks. Our team will review it.');
     },
   });
   const noun = REPORT_TARGET_NOUNS[targetType];

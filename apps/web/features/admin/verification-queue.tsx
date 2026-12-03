@@ -12,7 +12,7 @@ import { Textarea } from '@supporters/ui-web/components/textarea';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { flattenPages } from '@/features/social/use-feed';
 import { errorMessage } from '@/lib/api/errors';
 import { PopupBlockedError, adminApi, adminKeys, openInNewTab } from './admin-api';
@@ -58,7 +58,6 @@ export function VerificationQueue() {
 }
 
 function VerificationCard({ item }: { item: AdminVerification }) {
-  const { showToast } = useApp();
   const queryClient = useQueryClient();
   const [isRejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
@@ -67,18 +66,15 @@ function VerificationCard({ item }: { item: AdminVerification }) {
     mutationFn: (decision: 'approve' | 'reject') =>
       decision === 'approve' ? adminApi.approve(item.id) : adminApi.reject(item.id, reason.trim()),
     onSuccess: (result) => {
-      showToast(result.status === 'approved' ? 'Business verified' : 'Request rejected');
+      notify(result.status === 'approved' ? 'Business verified' : 'Request rejected');
       void queryClient.invalidateQueries({ queryKey: ['admin', 'verifications'] });
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   const handleOpen = (documentId: string) => {
     openInNewTab(async () => (await adminApi.documentLink(item.id, documentId)).url).catch(
       (error: unknown) =>
-        showToast(
-          error instanceof PopupBlockedError ? error.message : errorMessage(error),
-          'error',
-        ),
+        notify(error instanceof PopupBlockedError ? error.message : errorMessage(error), 'error'),
     );
   };
   const waited = workingDaysSince(item.submittedAt);

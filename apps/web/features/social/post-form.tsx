@@ -20,7 +20,7 @@ import { Field, FormSection } from '@/features/business/field';
 import { ImageUploader } from '@/features/business/image-uploader';
 import { UploadError, uploadImage } from '@/features/business/upload';
 import { useHydrated } from '@/features/business/use-hydrated';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/errors';
 import { createPost, updatePost } from './hub-posts-api';
 import { PostLimitNotice } from './post-limit-notice';
@@ -54,7 +54,6 @@ const POST_TYPES = Object.values(PostType) as PostTypeValue[];
 export function PostForm({ postId, initialValues, listings, limit }: PostFormProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
-  const { showToast } = useApp();
   const [values, setValues] = useState(initialValues);
   const [issues, setIssues] = useState<FormIssue[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
@@ -82,7 +81,7 @@ export function PostForm({ postId, initialValues, listings, limit }: PostFormPro
         setIssues(invalid.issues);
         return;
       }
-      showToast(isEditing ? 'Your post is saved.' : 'Your post is created.', 'success');
+      notify(isEditing ? 'Your post is saved.' : 'Your post is created.', 'success');
       router.push('/business/posts');
       router.refresh();
     },

@@ -35,7 +35,7 @@ import {
   useWatch,
 } from 'react-hook-form';
 import { FormError } from '@/features/auth/form-field';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { errorMessage, formFieldErrors } from '@/lib/api/errors';
 import {
   PRODUCT_AVAILABILITY_LABELS,
@@ -88,7 +88,6 @@ export function ListingForm({
 }: ListingFormProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
-  const { showToast } = useApp();
   const [formError, setFormError] = useState<string | null>(null);
   const isProduct = kind === 'products';
   const noun = isProduct ? 'product' : 'service';
@@ -107,7 +106,7 @@ export function ListingForm({
   const save = useMutation({
     mutationFn: (body: Body) => saveListing(kind, listingId, body),
     onSuccess: () => {
-      showToast(listingId ? `Your ${noun} is saved.` : `Your ${noun} is added.`, 'success');
+      notify(listingId ? `Your ${noun} is saved.` : `Your ${noun} is added.`, 'success');
       router.push(`/business/${kind}`);
       router.refresh();
     },

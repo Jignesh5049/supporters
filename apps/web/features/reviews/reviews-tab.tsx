@@ -23,7 +23,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { EmptyPanel } from '@/components/catalog/empty-panel';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { Field } from '@/features/business/field';
 import { flattenPages } from '@/features/social/use-feed';
 import { errorMessage } from '@/lib/api/errors';
@@ -226,7 +226,6 @@ function ReviewForm({
 }) {
   const client = useQueryClient();
   const router = useRouter();
-  const { showToast } = useApp();
   const [values, setValues] = useState<ReviewFormValues>({
     rating: existing?.rating ?? 0,
     body: existing?.body ?? '',
@@ -239,7 +238,7 @@ function ReviewForm({
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: reviewKeys.list(businessId) });
       void client.invalidateQueries({ queryKey: reviewKeys.mine(businessId) });
-      showToast(existing ? 'Review updated.' : 'Thanks for your review.', 'success');
+      notify(existing ? 'Review updated.' : 'Thanks for your review.', 'success');
       // The header's rating and tab count are server-rendered.
       router.refresh();
       onDone();
@@ -321,16 +320,15 @@ function ReviewForm({
 function DeleteReview({ businessId, reviewId }: { businessId: string; reviewId: string }) {
   const client = useQueryClient();
   const router = useRouter();
-  const { showToast } = useApp();
   const remove = useMutation({
     mutationFn: () => reviewsApi.remove(reviewId),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: reviewKeys.list(businessId) });
       void client.invalidateQueries({ queryKey: reviewKeys.mine(businessId) });
-      showToast('Review deleted.', 'success');
+      notify('Review deleted.', 'success');
       router.refresh();
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   return (
     <AlertDialog>
@@ -410,11 +408,10 @@ function OwnerReplyActions({
   onEdit: () => void;
 }) {
   const client = useQueryClient();
-  const { showToast } = useApp();
   const remove = useMutation({
     mutationFn: () => reviewsApi.removeReply(review.id),
     onSuccess: () => void client.invalidateQueries({ queryKey: reviewKeys.list(businessId) }),
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   return (
     <div className="flex gap-2">

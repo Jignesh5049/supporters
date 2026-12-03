@@ -8,7 +8,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Copy, Gift, Share2, Users } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyPanel } from '@/components/catalog/empty-panel';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/errors';
 import { referralsQueryOptions } from './wallet-api';
 import {
@@ -27,7 +27,6 @@ const STATUS_VARIANT = {
 
 /** `/referral`: my code, what it has earned, and each referral with the reason for its status. */
 export function ReferralScreen() {
-  const { showToast } = useApp();
   const query = useInfiniteQuery(referralsQueryOptions);
 
   if (query.isPending) {
@@ -56,9 +55,9 @@ export function ReferralScreen() {
   const handleCopy = async (text: string, done: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      showToast(done, 'success');
+      notify(done, 'success');
     } catch {
-      showToast('Could not copy. Select the text and copy it yourself.', 'error');
+      notify('Could not copy. Select the text and copy it yourself.', 'error');
     }
   };
   const handleShare = async () => {

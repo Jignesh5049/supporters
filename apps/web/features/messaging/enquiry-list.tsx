@@ -26,7 +26,7 @@ import {
 import { MapPin, MessageSquare, Phone } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { flattenPages } from '@/features/social/use-feed';
 import { errorMessage } from '@/lib/api/errors';
 import { chatApi } from './chat-api';
@@ -160,15 +160,14 @@ function EnquiryResults({
 
 function EnquiryCard({ enquiry, view }: { enquiry: Enquiry; view: 'buyer' | 'owner' }) {
   const client = useQueryClient();
-  const { showToast } = useApp();
   const close = useMutation({
     mutationFn: () => chatApi.closeEnquiry(enquiry.id),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['enquiries'] });
       void client.invalidateQueries({ queryKey: chatKeys.thread(enquiry.conversationId) });
-      showToast('Enquiry closed.', 'info');
+      notify('Enquiry closed.', 'info');
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
   const listing = enquiry.listing ? toListingCardView(enquiry.listing) : null;
   const quantity = quantityText(enquiry.quantity, enquiry.unit);

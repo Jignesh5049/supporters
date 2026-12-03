@@ -27,7 +27,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BusinessLogo } from '@/components/catalog/business-logo';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/errors';
 import { peerOf, peerUserIdOf } from './chat-mappers';
 import { Composer, type ListingDraft } from './composer';
@@ -96,7 +96,6 @@ function Thread({
   const isPeerTyping = usePeerTyping(conversation.id);
   const isPeerOnline = usePeerOnline(conversation);
   const deleteMessage = useDeleteMessage(conversation.id);
-  const { showToast } = useApp();
   const [listing, setListing] = useState(initialListing);
   const [isBlocked, setBlocked] = useState(false);
   useMarkRead(conversation, thread.messages);
@@ -158,7 +157,7 @@ function Thread({
         peerName={peer.name}
         onDelete={(messageId) =>
           deleteMessage.mutate(messageId, {
-            onError: (error) => showToast(errorMessage(error), 'error'),
+            onError: (error) => notify(errorMessage(error), 'error'),
           })
         }
         onRetry={retry}
@@ -289,8 +288,7 @@ function ThreadActions({
 }) {
   const update = useUpdateConversation(conversation.id);
   const block = useSetBlocked(conversation.id);
-  const { showToast } = useApp();
-  const onError = (error: unknown) => showToast(errorMessage(error), 'error');
+  const onError = (error: unknown) => notify(errorMessage(error), 'error');
 
   function handleBlock(next: boolean) {
     if (!peerUserId) return;
@@ -299,7 +297,7 @@ function ThreadActions({
       {
         onSuccess: (state) => {
           onBlockedChange(state.isBlocked);
-          showToast(
+          notify(
             state.isBlocked ? `You blocked ${peerName}.` : `You unblocked ${peerName}.`,
             'info',
           );
@@ -335,7 +333,7 @@ function ThreadActions({
             { hidden: !conversation.hidden },
             {
               onSuccess: (next) =>
-                showToast(
+                notify(
                   next.hidden ? 'Hidden. A new message brings it back.' : 'Back in your inbox.',
                   'info',
                 ),

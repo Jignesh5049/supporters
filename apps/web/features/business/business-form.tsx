@@ -22,7 +22,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/features/auth/form-field';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { api } from '@/lib/api/client';
 import { errorMessage, formFieldErrors } from '@/lib/api/errors';
 import { BUSINESS_TYPE_LABELS } from '@/lib/catalog/format';
@@ -69,7 +69,6 @@ export function BusinessForm({
 }: BusinessFormProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
-  const { showToast } = useApp();
   const [formError, setFormError] = useState<string | null>(null);
   const [logo, setLogo] = useState<Media[]>(initialLogo ? [initialLogo] : []);
   const [cover, setCover] = useState<Media[]>(initialCover ? [initialCover] : []);
@@ -105,10 +104,10 @@ export function BusinessForm({
       mode === 'create' ? createBusiness(body as CreateBusinessInput) : updateBusiness(body),
     onSuccess: (business) => {
       if (mode === 'create') {
-        showToast('Your business page is live. Add your first product.', 'success');
+        notify('Your business page is live. Add your first product.', 'success');
         router.push('/business/products');
       } else {
-        showToast('Business details saved.', 'success');
+        notify('Business details saved.', 'success');
         form.reset({ ...form.getValues() });
       }
       router.refresh();

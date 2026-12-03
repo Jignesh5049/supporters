@@ -24,7 +24,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { Field } from '@/features/business/field';
 import { chatKeys } from '@/features/messaging/chat-cache';
 import { api } from '@/lib/api/client';
@@ -79,7 +79,6 @@ function useMyListings() {
 
 function QuoteForm({ requirement, onClose }: { requirement: Requirement; onClose: () => void }) {
   const client = useQueryClient();
-  const { showToast } = useApp();
   const [values, setValues] = useState<QuoteFormValues>(emptyQuote);
   const [errors, setErrors] = useState<QuoteErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -95,7 +94,7 @@ function QuoteForm({ requirement, onClose }: { requirement: Requirement; onClose
       setSent(quote);
       void client.invalidateQueries({ queryKey: requirementKeys.all });
       void client.invalidateQueries({ queryKey: chatKeys.inboxes });
-      showToast('Quote sent to the buyer.', 'success');
+      notify('Quote sent to the buyer.', 'success');
     },
     onError: (error) => setFormError(quoteErrorMessage(error)),
   });

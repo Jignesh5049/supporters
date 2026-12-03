@@ -1,126 +1,70 @@
-'use client';
-
-import React from 'react';
+import { ArrowRight, Compass, Gift } from 'lucide-react';
 import Link from 'next/link';
-import { useApp } from '@/context/AppContext';
-import { Avatar } from '@/components/common/Avatar';
-import { Gift, Building2, ArrowRight } from 'lucide-react';
 
+/** The home page's side column: the referral program and ways in. Nothing here is per-user data. */
 export function RightSidebar() {
-  const { businesses, followedBusinessIds, toggleFollowBusiness } = useApp();
-
-  const recommendedBusinesses = businesses.slice(0, 3);
-
   return (
-    <aside className="w-80 shrink-0 hidden xl:block sticky top-20 self-start h-[calc(100vh-5.5rem)] z-30">
-      <div className="h-full overflow-y-auto no-scrollbar space-y-4 pb-6 pr-1">
-        {/* Referral Program Spotlight Card (#A3238E accent) */}
-        <div className="p-4 bg-gradient-to-br from-[#A3238E]/5 to-[#A3238E]/10 border border-[#A3238E]/25 rounded-2xl relative overflow-hidden shadow-2xs">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#A3238E] text-white flex items-center justify-center shadow-xs">
-                <Gift className="w-4 h-4" />
-              </div>
-              <span className="text-xs font-bold text-[#A3238E] uppercase tracking-wider">
-                Invite & Earn
-              </span>
-            </div>
-            <span className="text-[10px] font-semibold bg-[#A3238E] text-white px-2 py-0.5 rounded-full">
-              Up to ₹500
+    <aside
+      aria-label="Shortcuts"
+      className="sticky top-20 z-30 hidden h-[calc(100vh-5.5rem)] w-80 shrink-0 self-start xl:block"
+    >
+      <div className="no-scrollbar h-full space-y-4 overflow-y-auto pr-1 pb-6">
+        <div className="space-y-2 rounded-2xl border border-highlight/25 bg-highlight/5 p-4">
+          <div className="flex items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-highlight text-white">
+              <Gift className="size-4" aria-hidden />
             </span>
+            <h2 className="text-caption font-bold text-highlight uppercase">Invite and earn</h2>
           </div>
-
-          <h4 className="text-sm font-bold text-[#111111] mt-3">Grow your business network</h4>
-          <p className="text-xs text-[#667085] mt-1 leading-relaxed">
-            Invite fellow manufacturers and retailers. Earn direct wallet credits when they complete
-            their profile.
+          <p className="text-body-sm text-muted-foreground">
+            Invite fellow business owners. When a business you referred buys Premium, you earn a
+            reward in your wallet.
           </p>
-
-          <div className="mt-3.5 flex items-center justify-between pt-2 border-t border-[#A3238E]/15">
-            <code className="text-xs font-mono font-bold text-[#A3238E] bg-white px-2 py-1 rounded border border-[#A3238E]/20">
-              SUPPORT123
-            </code>
-            <Link
-              href="/referral"
-              className="text-xs font-semibold text-[#A3238E] hover:underline flex items-center gap-1"
-            >
-              <span>Referral Dashboard</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
+          <Link
+            href="/referral"
+            className="flex items-center gap-1 text-caption font-semibold text-highlight hover:underline"
+          >
+            Open referrals
+            <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
         </div>
 
-        {/* Recommended Businesses */}
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-2xs">
-          <div className="flex items-center justify-between mb-3.5">
-            <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#2E3192]" />
-              <h3 className="text-sm font-bold text-[#111111]">Recommended Businesses</h3>
-            </div>
-            <Link
-              href="/discover?tab=businesses"
-              className="text-xs font-semibold text-[#00AEEF] hover:underline"
-            >
-              View All
-            </Link>
+        <div className="space-y-2 rounded-2xl border border-border bg-card p-4">
+          <div className="flex items-center gap-2">
+            <Compass className="size-4 text-primary" aria-hidden />
+            <h2 className="text-body-sm font-bold text-foreground">Find businesses</h2>
           </div>
-
-          <div className="space-y-3.5">
-            {recommendedBusinesses.map((biz) => {
-              const isFollowing = followedBusinessIds.includes(biz.id);
-              return (
-                <div key={biz.id} className="flex items-start justify-between gap-3">
-                  <Link
-                    href={`/business/${biz.slug}`}
-                    className="flex items-start gap-2.5 min-w-0 group"
-                  >
-                    <Avatar src={biz.avatar} name={biz.name} size="sm" verified={biz.verified} />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#111111] group-hover:text-[#2E3192] truncate transition-colors">
-                        {biz.name}
-                      </p>
-                      <p className="text-[11px] text-[#667085] truncate">
-                        {biz.businessType} · {biz.city}
-                      </p>
-                    </div>
-                  </Link>
-
-                  <button
-                    onClick={() => toggleFollowBusiness(biz.id)}
-                    className={`shrink-0 text-xs font-semibold px-2.5 py-1 rounded-full transition-all ${
-                      isFollowing
-                        ? 'bg-gray-100 text-[#667085] hover:bg-gray-200'
-                        : 'bg-[#2E3192]/10 text-[#2E3192] hover:bg-[#2E3192] hover:text-white'
-                    }`}
-                  >
-                    {isFollowing ? 'Following' : '+ Follow'}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+          <p className="text-body-sm text-muted-foreground">
+            Search suppliers by category and city, then follow the ones you want in your feed.
+          </p>
+          <Link
+            href="/discover?tab=businesses"
+            className="text-caption font-semibold text-primary hover:underline"
+          >
+            Discover businesses
+          </Link>
         </div>
 
-        {/* Footer Links */}
-        <div className="pt-2 flex flex-wrap gap-x-2 gap-y-1 text-[10px] text-[#667085] px-1">
+        <nav
+          aria-label="About Supporters"
+          className="flex flex-wrap gap-x-2 gap-y-1 px-1 pt-2 text-caption text-muted-foreground"
+        >
           <Link href="/about" className="hover:underline">
             About
           </Link>
-          <span>·</span>
+          <span aria-hidden>·</span>
           <Link href="/privacy" className="hover:underline">
             Privacy
           </Link>
-          <span>·</span>
+          <span aria-hidden>·</span>
           <Link href="/terms" className="hover:underline">
             Terms
           </Link>
-          <span>·</span>
+          <span aria-hidden>·</span>
           <Link href="/help" className="hover:underline">
             Help
           </Link>
-          <span>·</span>
-          <span>© 2026 Supporters</span>
-        </div>
+        </nav>
       </div>
     </aside>
   );

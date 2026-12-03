@@ -4,17 +4,16 @@ import React, { createContext, useContext, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ListingRef } from '@supporters/shared';
 import { z } from 'zod';
-import { toast } from '@supporters/ui-web/components/sonner';
 import { chatApi } from '@/features/messaging/chat-api';
 import { errorMessage } from '@/lib/api/errors';
-import { FeedPost, Product, Service, Business, PostType } from '@/types';
-import {
-  MOCK_POSTS,
-  MOCK_PRODUCTS,
-  MOCK_SERVICES,
-  MOCK_BUSINESSES,
-  CURRENT_USER,
-} from '@/lib/mock-data';
+import { notify } from '@/lib/notify';
+
+/**
+ * What is still shared across screens: the Contact Supplier dialog (opened from listing and
+ * business pages, mounted once in the root layout) and "open a conversation with this business".
+ * Everything else the prototype kept here (posts, businesses, saved ids, notifications, toasts,
+ * confirmations, drafts) now comes from the API through TanStack Query, or from Sonner.
+ */
 
 interface EnquiryInfo {
   title: string;
@@ -32,274 +31,29 @@ interface EnquiryTarget {
   targetListing?: ListingRef;
 }
 
-interface ConfirmationState {
-  isOpen: boolean;
-  title: string;
-  message: string;
-  confirmLabel?: string;
-  isDestructive?: boolean;
-  onConfirm: () => void;
-}
-
 interface AppContextType {
-  // Posts
-  posts: FeedPost[];
-  addPost: (data: {
-    postType: PostType;
-    content: string;
-    images?: string[];
-    aspectRatio?: '16:9' | '9:16';
-    attachedProduct?: FeedPost['attachedProduct'];
-    attachedService?: FeedPost['attachedService'];
-    offerTag?: string;
-  }) => void;
-  likedPostIds: string[];
-  toggleLikePost: (postId: string) => void;
-  savedPostIds: string[];
-  toggleSavePost: (postId: string) => void;
-
-  // Products
-  products: Product[];
-  savedProductIds: string[];
-  toggleSaveProduct: (productId: string) => void;
-
-  // Services
-  services: Service[];
-  savedServiceIds: string[];
-  toggleSaveService: (serviceId: string) => void;
-
-  // Businesses
-  businesses: Business[];
-  savedBusinessIds: string[];
-  toggleSaveBusiness: (businessId: string) => void;
-  followedBusinessIds: string[];
-  toggleFollowBusiness: (businessId: string) => void;
-
-  // Messaging: opens (or finds) the real thread with a business, then shows it.
+  /** Opens (or finds) the real thread with a business, then shows it. */
   openConversationWithBusiness: (businessId: string) => void;
 
-  // Toast (Sonner)
-  showToast: (message: string, type?: 'success' | 'info' | 'error') => void;
-
-  // Enquiry Modal
   enquiryState: EnquiryTarget;
   openEnquiryModal: (info: EnquiryInfo) => void;
   closeEnquiryModal: () => void;
-
-  // Referral & Wallet
-
-  // Business Management
-  userBusiness: Business | undefined;
-  updateBusinessProfile: (data: Partial<Business>) => void;
-  updateBusinessPost: (postId: string, data: Partial<FeedPost>) => void;
-  setBusinessPostStatus: (postId: string, status: 'Published' | 'Draft' | 'Archived') => void;
-  deletePost: (postId: string) => void;
-
-  // Confirmation Modal
-  confirmationState: ConfirmationState;
-  openConfirmationModal: (params: {
-    title: string;
-    message: string;
-    confirmLabel?: string;
-    isDestructive?: boolean;
-    onConfirm: () => void;
-  }) => void;
-  closeConfirmationModal: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [posts, setPosts] = useState<FeedPost[]>(MOCK_POSTS);
-  const [products] = useState<Product[]>(MOCK_PRODUCTS);
-  const [services] = useState<Service[]>(MOCK_SERVICES);
-  const [businesses, setBusinesses] = useState<Business[]>(MOCK_BUSINESSES);
-
-  const [likedPostIds, setLikedPostIds] = useState<string[]>(['post-2']);
-  const [savedPostIds, setSavedPostIds] = useState<string[]>(['post-2']);
-  const [savedProductIds, setSavedProductIds] = useState<string[]>(['p-1', 'p-2']);
-  const [savedServiceIds, setSavedServiceIds] = useState<string[]>(['s-1']);
-  const [savedBusinessIds, setSavedBusinessIds] = useState<string[]>(['b-1', 'b-2']);
-  const [followedBusinessIds, setFollowedBusinessIds] = useState<string[]>(['b-2']);
-
-  const [enquiryState, setEnquiryState] = useState<EnquiryTarget>({
-    isOpen: false,
-  });
-
-  const [confirmationState, setConfirmationState] = useState<ConfirmationState>({
-    isOpen: false,
-    title: '',
-    message: '',
-    onConfirm: () => {},
-  });
-
-  const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
-    toast[type](message);
-  };
-
-  const toggleLikePost = (postId: string) => {
-    setLikedPostIds((prev) => {
-      const isLiked = prev.includes(postId);
-      const next = isLiked ? prev.filter((id) => id !== postId) : [...prev, postId];
-      setPosts((currentPosts) =>
-        currentPosts.map((p) => {
-          if (p.id === postId) {
-            return {
-              ...p,
-              likesCount: isLiked ? Math.max(0, p.likesCount - 1) : p.likesCount + 1,
-              isLiked: !isLiked,
-            };
-          }
-          return p;
-        }),
-      );
-      if (!isLiked) {
-        showToast('Post liked', 'info');
-      }
-      return next;
-    });
-  };
-
-  const toggleSavePost = (postId: string) => {
-    setSavedPostIds((prev) => {
-      const isSaved = prev.includes(postId);
-      const next = isSaved ? prev.filter((id) => id !== postId) : [...prev, postId];
-      showToast(isSaved ? 'Removed from saved posts' : 'Post saved to your collection', 'success');
-      return next;
-    });
-  };
-
-  const toggleSaveProduct = (productId: string) => {
-    setSavedProductIds((prev) => {
-      const isSaved = prev.includes(productId);
-      const next = isSaved ? prev.filter((id) => id !== productId) : [...prev, productId];
-      showToast(
-        isSaved ? 'Removed from saved products' : 'Product saved to your collection',
-        'success',
-      );
-      return next;
-    });
-  };
-
-  const toggleSaveService = (serviceId: string) => {
-    setSavedServiceIds((prev) => {
-      const isSaved = prev.includes(serviceId);
-      const next = isSaved ? prev.filter((id) => id !== serviceId) : [...prev, serviceId];
-      showToast(
-        isSaved ? 'Removed from saved services' : 'Service saved to your collection',
-        'success',
-      );
-      return next;
-    });
-  };
-
-  const toggleSaveBusiness = (businessId: string) => {
-    setSavedBusinessIds((prev) => {
-      const isSaved = prev.includes(businessId);
-      const next = isSaved ? prev.filter((id) => id !== businessId) : [...prev, businessId];
-      showToast(
-        isSaved ? 'Removed from saved businesses' : 'Business saved to your collection',
-        'success',
-      );
-      return next;
-    });
-  };
-
-  const toggleFollowBusiness = (businessId: string) => {
-    setFollowedBusinessIds((prev) => {
-      const isFollowing = prev.includes(businessId);
-      const next = isFollowing ? prev.filter((id) => id !== businessId) : [...prev, businessId];
-      setBusinesses((current) =>
-        current.map((b) => {
-          if (b.id === businessId) {
-            return {
-              ...b,
-              followersCount: isFollowing ? b.followersCount - 1 : b.followersCount + 1,
-              isFollowed: !isFollowing,
-            };
-          }
-          return b;
-        }),
-      );
-      showToast(
-        isFollowing ? 'Unfollowed business' : 'You are now following this business',
-        'info',
-      );
-      return next;
-    });
-  };
-
-  const addPost = (data: {
-    postType: PostType;
-    content: string;
-    images?: string[];
-    aspectRatio?: '16:9' | '9:16';
-    attachedProduct?: FeedPost['attachedProduct'];
-    attachedService?: FeedPost['attachedService'];
-    offerTag?: string;
-  }) => {
-    const newPost: FeedPost = {
-      id: `post-${Date.now()}`,
-      businessId: 'b-1',
-      businessName: 'Shree Electronics & Systems',
-      businessAvatar:
-        'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=200&auto=format&fit=crop&q=80',
-      businessVerified: true,
-      location: 'Ahmedabad',
-      createdAt: 'Just now',
-      postType: data.postType,
-      content: data.content,
-      images: data.images,
-      aspectRatio: data.aspectRatio || '16:9',
-      attachedProduct: data.attachedProduct,
-      attachedService: data.attachedService,
-      offerTag: data.offerTag,
-      likesCount: 0,
-      commentsCount: 0,
-      sharesCount: 0,
-      isLiked: false,
-      isSaved: false,
-    };
-
-    setPosts((prev) => [newPost, ...prev]);
-    showToast('Your update has been published to Supporters feed!', 'success');
-  };
-
-  const deletePost = (postId: string) => {
-    setPosts((prev) => prev.filter((p) => p.id !== postId));
-    showToast('Post deleted from your business page', 'info');
-  };
-
-  // Business Management
-  const userBusiness =
-    businesses.find((b) => b.id === (CURRENT_USER.businessId || 'b-1')) || businesses[0];
-
-  const updateBusinessProfile = (data: Partial<Business>) => {
-    const bizId = CURRENT_USER.businessId || 'b-1';
-    setBusinesses((prev) => prev.map((b) => (b.id === bizId ? { ...b, ...data } : b)));
-    showToast('Business profile updated successfully!', 'success');
-  };
-
-  const updateBusinessPost = (postId: string, data: Partial<FeedPost>) => {
-    setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, ...data } : p)));
-    showToast('Post updated successfully!', 'success');
-  };
-
-  const setBusinessPostStatus = (postId: string, status: 'Published' | 'Draft' | 'Archived') => {
-    setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, postStatus: status } : p)));
-    showToast(`Post marked as ${status}`, 'info');
-  };
+  const [enquiryState, setEnquiryState] = useState<EnquiryTarget>({ isOpen: false });
 
   const openConversationWithBusiness = (businessId: string) => {
-    // Prototype screens still pass mock ids; those just open the inbox.
     if (!z.uuid().safeParse(businessId).success) {
       router.push('/messages');
       return;
     }
     chatApi.open(businessId).then(
       (conversation) => router.push(`/messages/${conversation.id}`),
-      (error: unknown) => showToast(errorMessage(error), 'error'),
+      (error: unknown) => notify(errorMessage(error), 'error'),
     );
   };
 
@@ -317,65 +71,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setEnquiryState({ isOpen: false });
   };
 
-  const openConfirmationModal = (params: {
-    title: string;
-    message: string;
-    confirmLabel?: string;
-    isDestructive?: boolean;
-    onConfirm: () => void;
-  }) => {
-    setConfirmationState({
-      isOpen: true,
-      ...params,
-    });
-  };
-
-  const closeConfirmationModal = () => {
-    setConfirmationState((prev) => ({ ...prev, isOpen: false }));
-  };
-
   return (
     <AppContext.Provider
-      value={{
-        posts,
-        addPost,
-        likedPostIds,
-        toggleLikePost,
-        savedPostIds,
-        toggleSavePost,
-
-        products,
-        savedProductIds,
-        toggleSaveProduct,
-
-        services,
-        savedServiceIds,
-        toggleSaveService,
-
-        businesses,
-        savedBusinessIds,
-        toggleSaveBusiness,
-        followedBusinessIds,
-        toggleFollowBusiness,
-
-        openConversationWithBusiness,
-
-        showToast,
-
-        enquiryState,
-        openEnquiryModal,
-        closeEnquiryModal,
-
-        confirmationState,
-        openConfirmationModal,
-        closeConfirmationModal,
-
-        userBusiness,
-        updateBusinessProfile,
-        updateBusinessPost,
-        setBusinessPostStatus,
-        deletePost,
-      }}
+      value={{ openConversationWithBusiness, enquiryState, openEnquiryModal, closeEnquiryModal }}
     >
       {children}
     </AppContext.Provider>

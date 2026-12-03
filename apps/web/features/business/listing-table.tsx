@@ -18,7 +18,7 @@ import { ExternalLink, ImageOff, Pencil, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/errors';
 import { type ListingKind, deleteListing } from './business-api';
 
@@ -41,15 +41,14 @@ const STATUS_LABELS: Record<ListingRow['status'], string> = {
 
 export function ListingTable({ kind, rows }: { kind: ListingKind; rows: ListingRow[] }) {
   const router = useRouter();
-  const { showToast } = useApp();
   const noun = kind === 'products' ? 'product' : 'service';
   const remove = useMutation({
     mutationFn: (id: string) => deleteListing(kind, id),
     onSuccess: () => {
-      showToast(`The ${noun} is deleted.`, 'info');
+      notify(`The ${noun} is deleted.`, 'info');
       router.refresh();
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
 
   return (

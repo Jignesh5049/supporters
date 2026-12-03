@@ -23,7 +23,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type FormEvent, useId, useState } from 'react';
 import { FormError } from '@/features/auth/form-field';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 import { ReportButton } from '@/features/moderation/report-dialog';
 import { loginUrlFor } from '@/lib/auth/session-cookies';
 import { errorMessage } from '@/lib/api/errors';
@@ -274,7 +274,6 @@ function CommentComposer({
 
 function DeleteComment({ comment }: { comment: Comment }) {
   const client = useQueryClient();
-  const { showToast } = useApp();
   const remove = useMutation({
     mutationFn: () => socialApi.deleteComment(comment.id),
     onSuccess: () => {
@@ -291,9 +290,9 @@ function DeleteComment({ comment }: { comment: Comment }) {
         ...post,
         commentCount: Math.max(0, post.commentCount - removedByDelete(comment)),
       }));
-      showToast('Comment deleted.', 'success');
+      notify('Comment deleted.', 'success');
     },
-    onError: (error) => showToast(errorMessage(error), 'error'),
+    onError: (error) => notify(errorMessage(error), 'error'),
   });
 
   return (

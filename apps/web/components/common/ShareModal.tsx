@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { X, Copy, Check, Share2 } from 'lucide-react';
-import { useApp } from '@/context/AppContext';
+import { notify } from '@/lib/notify';
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -12,7 +12,6 @@ interface ShareModalProps {
 }
 
 export function ShareModal({ isOpen, onClose, title, url }: ShareModalProps) {
-  const { showToast } = useApp();
   const [copied, setCopied] = useState(false);
   const shareUrl =
     typeof window !== 'undefined' ? url || window.location.href : 'https://supporters.in';
@@ -22,7 +21,7 @@ export function ShareModal({ isOpen, onClose, title, url }: ShareModalProps) {
   const handleCopy = () => {
     navigator.clipboard.writeText(shareUrl);
     setCopied(true);
-    showToast('Link copied to clipboard!', 'success');
+    notify('Link copied to clipboard!', 'success');
     setTimeout(() => setCopied(false), 2000);
   };
 
