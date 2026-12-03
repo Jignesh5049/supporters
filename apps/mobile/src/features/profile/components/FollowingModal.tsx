@@ -6,7 +6,7 @@ import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
 import { EmptyState } from '@supporters/ui-native/patterns';
-import { useApp } from '../../../context/AppContext';
+import { useShowToast } from '../../../stores/toast-store';
 import { messageForError } from '../../../lib/api';
 import { BusinessRow } from '../../social/components/BusinessRow';
 import { useFollowing, useToggleFollow } from '../../social/hooks/use-follow';
@@ -19,7 +19,7 @@ interface FollowingModalProps {
 
 /** The businesses the user follows (users follow businesses only, product spec Decisions 2). */
 export function FollowingModal({ visible, onClose, onOpenBusiness }: FollowingModalProps) {
-  const { showToast } = useApp();
+  const showToast = useShowToast();
   const following = useFollowing();
   const { mutate: toggleFollow, isPending } = useToggleFollow();
   const items = following.data?.pages.flatMap((page) => page.data) ?? [];
