@@ -102,6 +102,8 @@ describe('attack surface', () => {
     // Allowed: a vetted `website` (safeWebUrl), a signed attachment URL, a tel: built from digits
     // only, and the fixed Play Store link.
     const allowedStarts = [
+      // features/account/open-link.ts: https only.
+      'vetted)',
       'website)',
       'website.',
       'fresh)',

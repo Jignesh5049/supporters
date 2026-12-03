@@ -19,6 +19,7 @@ export const ApiErrorCode = {
   PostLimitReached: 'POST_LIMIT_REACHED',
   ListingLimitReached: 'LISTING_LIMIT_REACHED',
   BusinessExists: 'BUSINESS_EXISTS',
+  AccountDeletionBlocked: 'ACCOUNT_DELETION_BLOCKED',
   PasswordBreached: 'PASSWORD_BREACHED',
   PolicyVersionOutdated: 'POLICY_VERSION_OUTDATED',
   InvalidRefreshToken: 'INVALID_REFRESH_TOKEN',
@@ -112,6 +113,8 @@ const MESSAGES: Record<string, string> = {
   [ApiErrorCode.PostLimitReached]: `The free plan allows ${PLAN_LIMITS.free.postsPer7Days} published posts in any 7 days. Try again when an older post is more than 7 days old, or save this one as a draft.`,
   [ApiErrorCode.ListingLimitReached]: listingLimitMessage(),
   [ApiErrorCode.BusinessExists]: 'You already have a business. Open the Business Hub to manage it.',
+  [ApiErrorCode.AccountDeletionBlocked]:
+    'Your account cannot be deleted yet. Resolve the items listed, then try again.',
   [ApiErrorCode.PasswordBreached]:
     'This password has appeared in a data breach. Choose a different one.',
   [ApiErrorCode.PolicyVersionOutdated]: 'Our terms have changed. Update the app to continue.',
