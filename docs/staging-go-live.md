@@ -1,0 +1,132 @@
+# Staging go-live runbook
+
+How to take `staging.<domain>` from nothing to a working site. Staging is the first environment, so
+everything here is also the dress rehearsal for production. The long explanations live in
+[`infra/README.md`](../infra/README.md) and [`deploy/README.md`](../deploy/README.md); this page is
+the order to do things in and what to check after each step.
+
+Nothing here has been applied to AWS yet. **Nobody runs `terraform apply` without reading the plan
+first.** No real secret goes into git, a chat, a ticket or `terraform.tfvars`.
+
+## 0. What must exist first (client)
+
+| Needed                                                                                       | Why                                                                                          | Blocks          |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------- |
+| AWS account owned by the client, root MFA on, Identity Center access for whoever applies     | Everything runs in it (Mumbai, `ap-south-1`)                                                 | step 2 onwards  |
+| A domain, with registrar access to set name servers                                          | `staging.<domain>`, `media-staging.<domain>`, `origin-staging.<domain>`                      | step 2          |
+| An ops mailbox for alarms (`alert_emails`)                                                   | SNS alarm and budget mails                                                                   | step 4          |
+| The GitHub repository name and permission to create Environments                             | OIDC trust and the `staging` environment                                                     | step 7          |
+| MSG91 account and a DLT-approved OTP template                                                | Real OTP SMS. **Without it nobody can sign up on staging** (see "OTP on staging")            | sign-up         |
+| SES production access                                                                        | Real email. Until it is granted, mail goes only to verified addresses                        | email           |
+| Razorpay and RazorpayX test keys (`rzp_test_`)                                               | Premium and payout flows against the real providers                                          | Premium, payouts |
+
+## 1. Tools on the machine that runs Terraform
+
+- Terraform 1.17, AWS CLI v2, `jq`, `openssl`. Optional: `tflint`, `trivy`.
+- Keep provider downloads off a small system drive: `export TF_PLUGIN_CACHE_DIR=<big-drive>/.terraform-plugin-cache`.
+- Sign in with Identity Center, no long-lived keys: `aws sso login --profile <profile>`, then `export AWS_PROFILE=<profile>`.
+
+## 2. DNS zone
+
+1. `aws route53 create-hosted-zone --name <domain> --caller-reference "$(date +%s)"`.
+2. Copy the four name servers to the registrar.
+3. Wait until `dig NS <domain>` shows them. **Certificates cannot validate until delegation works.**
+
+## 3. Remote state (once per account)
+
+```bash
+cd infra/terraform/bootstrap
+cp example.tfvars terraform.tfvars      # set state_bucket_name
+terraform init && terraform plan -out=tfplan   # read it
+terraform apply tfplan
+```
+
+Back up `terraform.tfstate` from this folder (bootstrap keeps local state). Note the outputs: bucket, lock table, region, KMS key.
+
+## 4. Staging infrastructure
+
+```bash
+cd infra/terraform/envs/staging
+cp example.backend.hcl backend.hcl      # fill from the bootstrap outputs
+cp example.tfvars terraform.tfvars      # domain, alert_emails, github_repository, admin IPs
+terraform init -backend-config=backend.hcl
+terraform plan -out=tfplan
+terraform apply tfplan
+```
+
+In the plan, expect: one VPC (`10.30.0.0/16`), one EC2 `t4g.small`, one RDS `db.t4g.micro`, S3, CloudFront, WAF, an SES identity and the SSM parameters. CloudFront takes 10 to 15 minutes. Commit the generated `.terraform.lock.hcl`.
+
+Then:
+
+- Confirm the SNS subscription emails (two: Mumbai and us-east-1).
+- In the SES console (Mumbai) wait for DKIM to show verified, then request production access.
+- Save these outputs for step 7: `github_deploy_role_arn`, `instance_id`, `ssm_path`, `ecr_repository_urls`, `db_master_secret_arn`.
+
+Check: the instance shows up in Systems Manager, and a second `terraform plan` shows no changes.
+
+## 5. Secrets in SSM
+
+Terraform creates every SecureString under `/supporters/staging/` with the value `PLACEHOLDER-set-out-of-band` and never overwrites it. Generate and set real values from your own machine:
+
+```bash
+pnpm --filter @supporters/api --silent keys:generate     # JWT_PRIVATE_KEY, JWT_KEY_ID, OTP_HMAC_KEY
+openssl rand -base64 32                                    # TOTP_ENCRYPTION_KEY, PAYOUT_ENCRYPTION_KEY
+openssl rand -hex 16                                       # VALKEY_PASSWORD, MEILI_MASTER_KEY
+aws ssm put-parameter --name /supporters/staging/<NAME> --type SecureString \
+  --key-id alias/supporters-staging --overwrite --value file://value.txt
+```
+
+Delete the temporary files afterwards. `MEILI_SEARCH_KEY` and `MEILI_INDEX_KEY` can hold a 16+ character placeholder until step 8. Leave the Razorpay, RazorpayX, MSG91 and Sentry parameters unset until you have them: the app boots without them and the related endpoints answer 503.
+
+## 6. Database role
+
+From a Session Manager shell on the server (`aws ssm start-session --target <instance_id>`): read the master secret (`db_master_secret_arn`), create a least-privilege `supporters_app` role (CONNECT and DML only), and store
+`postgresql://supporters_app:<password>@<db-host>:5432/supporters?sslmode=verify-full` as `/supporters/staging/DATABASE_URL`. `verify-full` needs the RDS CA bundle in the API image (see `infra/README.md`, step 9).
+
+## 7. GitHub
+
+Settings, Secrets and variables, Actions:
+
+| Where                 | Name                  | Value                                                                    |
+| --------------------- | --------------------- | ------------------------------------------------------------------------ |
+| Repository variable   | `DEPLOY_ENABLED`      | `true` (set this last)                                                   |
+| Repository variable   | `AWS_REGION`          | `ap-south-1`                                                             |
+| Environment `staging` | `AWS_DEPLOY_ROLE_ARN` | `github_deploy_role_arn`                                                 |
+| Environment `staging` | `EC2_INSTANCE_ID`     | `instance_id`                                                            |
+| Environment `staging` | `PUBLIC_URL`          | `https://staging.<domain>` (enables the outside-in health check and rollback) |
+
+Create the `staging` Environment first, so the OIDC subject `repo:<org>/<repo>:environment:staging` matches.
+
+## 8. First deploy
+
+1. Merge to `dev`, or run Actions, Deploy, Run workflow, environment `staging`. The first run creates the volumes, runs all migrations, starts the stack and waits for `/health`; it rolls back by itself if the stack is unhealthy. The log names the problem.
+2. Create the scoped search keys once, from a Session Manager shell: `sudo /opt/supporters/ops.sh staging search-init`. Put the two printed keys in SSM (`MEILI_SEARCH_KEY`, `MEILI_INDEX_KEY`) and deploy again.
+3. **Reference data (known gap, see below):** states, cities and categories have to exist before sign-up and onboarding work.
+4. Create the first admin: `sudo /opt/supporters/ops.sh staging create-admin --help`, then enrol TOTP on first sign-in.
+
+## 9. Smoke test
+
+- `https://staging.<domain>/health` returns `{"status":"ok"}`, and `/ready` shows database, Valkey and queue ok.
+- `https://staging.<domain>/` loads and the security headers are present.
+- Sign up (see "OTP on staging"), create a business, add a listing with a photo (the media job needs the worker), follow, chat between two accounts, send an enquiry.
+- Admin sign-in works from an allowed IP and is blocked from others.
+- CloudWatch shows logs; trigger a test alarm; Sentry receives a test error if a DSN is set.
+- `GET /v1/docs` works on staging (OpenAPI is served outside production only).
+
+## Known gaps to close before this works end to end
+
+1. **No way to load reference data on a deployed server.** `deploy/ops.sh` has `search-init`, `reindex` and `create-admin`, but no seed command. The seed (`apps/api/prisma/seed.ts`, `reference-data.ts`) runs from a source checkout with `pnpm db:seed`, creates two demo users with a known password, and refuses production. Needed: a built `seed-reference` script in the API image (states, cities, categories only, no demo users) and an `ops.sh seed-reference` command. Until then staging has no cities or categories.
+2. **OTP on staging.** The API refuses the console SMS provider on deployed environments, so until MSG91 and the DLT template are live, sign-up on staging cannot send a code. Options, to decide with the client: wait for MSG91 and DLT (usually one to two weeks), or add a staging-only allow-list of test phone numbers with a fixed code behind an explicit flag that production refuses at boot. The second needs a small code change and a security review; do not enable it without one.
+3. **Domain consistency.** The mobile `preview` and `production` profiles in `apps/mobile/eas.json` name `staging.supporters.in` and `supporters.in`. If the client's domain differs, change them (and the deep-link domain files) before building.
+
+## Pointing the app at staging
+
+The EAS `preview` profile uses `https://staging.supporters.in/v1`. Build per [release.md](release.md), "Test builds on your phone".
+
+## Cost and cleanup
+
+Staging stops nightly (22:00 to 08:00 IST) by default (`night_schedule_enabled`). The cost table in `infra/README.md` has the staging line. Tear down with `terraform destroy` only from `envs/staging`, after reading the plan; production state is a different root and key.
+
+## Rollback
+
+Run the Deploy workflow with `image_tag` set to the previous tag (the run summary names it). Database migrations are forward-only: restore from the RDS point-in-time backup if one must be undone (`deploy/README.md`, "Restoring from backup").
