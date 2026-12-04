@@ -1,4 +1,4 @@
-import { RATE_LIMITS } from '@supporters/shared';
+import { COMMENT_LIMITS, RATE_LIMITS } from '@supporters/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type ReferenceData, call, referenceData } from '../../test/catalog';
 import {
@@ -84,26 +84,60 @@ describe('comments: authorization matrix', () => {
   });
 });
 
-describe('comments: replies', () => {
-  it('allows one level of replies and rejects a reply to a reply', async () => {
-    const top = (await comment(author, { body: 'Price?' })).json<{ id: string }>().id;
-    const reply = await comment(owner, { body: 'DM us', parentId: top });
-    expect(reply.statusCode).toBe(201);
-    expect(reply.json().parentId).toBe(top);
+describe('comments: nested threads', () => {
+  it(`allows nested replies up to ${COMMENT_LIMITS.maxDepth} levels and rejects deeper replies`, async () => {
+    const chainIds: string[] = [];
+    let parentId: string | undefined;
+    for (let depth = 0; depth <= COMMENT_LIMITS.maxDepth; depth += 1) {
+      const responder = depth % 2 === 0 ? author : owner;
+      const res = await comment(responder, { body: `Level ${depth}`, parentId });
+      expect(res.statusCode).toBe(201);
+      const created = res.json<{ id: string; parentId: string | null }>();
+      expect(created.parentId).toBe(parentId ?? null);
+      chainIds.push(created.id);
+      parentId = created.id;
+    }
 
-    const nested = await comment(author, { body: 'Done', parentId: reply.json().id });
-    expect(nested.statusCode).toBe(400);
-    expect(nested.json().errors[0]).toMatchObject({
+    const tooDeep = await comment(author, { body: 'Too deep', parentId });
+    expect(tooDeep.statusCode).toBe(400);
+    expect(tooDeep.json().errors[0]).toMatchObject({
       path: 'body.parentId',
-      message: 'Replies cannot have replies',
+      message: 'Maximum reply depth reached',
     });
 
     const topLevel = await call(ctx, 'GET', `/v1/posts/${postId}/comments`);
-    expect(pageIds(topLevel)).toEqual([top]);
+    expect(pageIds(topLevel)).toEqual([chainIds[0]]);
     expect(topLevel.json().data[0].replyCount).toBe(1);
-    const replies = await call(ctx, 'GET', `/v1/posts/${postId}/comments?parentId=${top}`);
-    expect(pageIds(replies)).toEqual([reply.json().id]);
-    expect(await commentCount()).toBe(2);
+
+    for (let depth = 0; depth < COMMENT_LIMITS.maxDepth; depth += 1) {
+      const replies = await call(
+        ctx,
+        'GET',
+        `/v1/posts/${postId}/comments?parentId=${chainIds[depth]}`,
+      );
+      expect(pageIds(replies)).toEqual([chainIds[depth + 1]]);
+      expect(replies.json().data[0].replyCount).toBe(depth + 1 < COMMENT_LIMITS.maxDepth ? 1 : 0);
+    }
+
+    expect(await commentCount()).toBe(COMMENT_LIMITS.maxDepth + 1);
+  });
+
+  it('rejects replies under a hidden ancestor and hides its direct replies', async () => {
+    const top = (await comment(author, { body: 'Top' })).json<{ id: string }>().id;
+    const child = (await comment(owner, { body: 'Child', parentId: top })).json<{ id: string }>()
+      .id;
+    await prisma.comment.update({ where: { id: top }, data: { hiddenAt: new Date() } });
+
+    const replyToChild = await comment(stranger, { body: 'Grandchild', parentId: child });
+    expect(replyToChild.statusCode).toBe(400);
+    expect(replyToChild.json().errors[0]).toMatchObject({
+      path: 'body.parentId',
+      message: 'Unknown comment',
+    });
+
+    const hiddenReplies = await call(ctx, 'GET', `/v1/posts/${postId}/comments?parentId=${top}`);
+    expect(hiddenReplies.statusCode).toBe(200);
+    expect(hiddenReplies.json().data).toEqual([]);
   });
 
   it('refuses a parent from another post', async () => {
@@ -113,18 +147,22 @@ describe('comments: replies', () => {
     expect(response.statusCode).toBe(400);
   });
 
-  it('deletes replies with their parent and keeps the counters right', async () => {
+  it('recursively deletes nested subtrees and keeps direct parent and post counters right', async () => {
     const top = (await comment(author, { body: 'Q' })).json<{ id: string }>().id;
-    const replyA = (await comment(owner, { body: 'A', parentId: top })).json<{ id: string }>().id;
-    await comment(stranger, { body: 'B', parentId: top });
-    expect(await commentCount()).toBe(3);
+    const mid = (await comment(owner, { body: 'Mid', parentId: top })).json<{ id: string }>().id;
+    await comment(stranger, { body: 'Sibling', parentId: top });
+    const leaf = (await comment(author, { body: 'Leaf', parentId: mid })).json<{ id: string }>().id;
+    await comment(owner, { body: 'Deep leaf', parentId: leaf });
+    expect(await commentCount()).toBe(5);
 
-    await call(ctx, 'DELETE', `/v1/comments/${replyA}`, { as: owner });
+    // Deleting `mid` removes `mid`, `leaf`, and `Deep leaf` (3 rows), leaving `top` and `Sibling`.
+    expect((await call(ctx, 'DELETE', `/v1/comments/${mid}`, { as: owner })).statusCode).toBe(204);
     expect(await commentCount()).toBe(2);
     const parent = await prisma.comment.findUniqueOrThrow({ where: { id: top } });
     expect(parent.replyCount).toBe(1);
 
-    await call(ctx, 'DELETE', `/v1/comments/${top}`, { as: author });
+    // Deleting `top` removes `top` and `Sibling`.
+    expect((await call(ctx, 'DELETE', `/v1/comments/${top}`, { as: author })).statusCode).toBe(204);
     expect(await commentCount()).toBe(0);
     expect(await prisma.comment.count({ where: { postId, deletedAt: null } })).toBe(0);
   });

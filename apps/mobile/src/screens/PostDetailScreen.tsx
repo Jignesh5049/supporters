@@ -53,6 +53,15 @@ export function PostDetailScreen() {
   const deleteComment = useDeleteComment(postId);
   const myBusiness = useMyBusiness();
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  const toggleExpand = (commentId: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(commentId)) next.delete(commentId);
+      else next.add(commentId);
+      return next;
+    });
 
   if (post.isPending && parsed.success) {
     return (
@@ -93,17 +102,26 @@ export function PostDetailScreen() {
     viewerId !== null && (comment.author.id === viewerId || isPostOwner);
 
   const handleDelete = (comment: Comment) =>
-    Alert.alert('Delete comment', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          deleteComment.mutate(comment, {
-            onError: (error) => showToast(messageForError(error), 'error'),
-          }),
-      },
-    ]);
+    Alert.alert(
+      'Delete comment',
+      comment.replyCount > 0
+        ? 'Its replies will be deleted too. This cannot be undone.'
+        : 'This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () =>
+            deleteComment.mutate(comment, {
+              onSuccess: () => {
+                if (replyTo?.id === comment.id) setReplyTo(null);
+              },
+              onError: (error) => showToast(messageForError(error), 'error'),
+            }),
+        },
+      ],
+    );
 
   const handleSubmit = (body: string) =>
     new Promise<boolean>((resolve) => {
@@ -113,10 +131,19 @@ export function PostDetailScreen() {
         resolve(false);
         return;
       }
+      const targetParent = replyTo;
       addComment.mutate(
-        { body, parentId: replyTo?.id },
+        { body, parentId: targetParent?.id },
         {
           onSuccess: () => {
+            if (targetParent) {
+              setExpandedIds((prev) => {
+                if (prev.has(targetParent.id)) return prev;
+                const next = new Set(prev);
+                next.add(targetParent.id);
+                return next;
+              });
+            }
             setReplyTo(null);
             resolve(true);
           },
@@ -157,6 +184,8 @@ export function PostDetailScreen() {
             <CommentThread
               postId={postId}
               comment={item}
+              expandedIds={expandedIds}
+              onToggleExpand={toggleExpand}
               canDelete={canDelete}
               onReply={(comment) => requireAuth(() => setReplyTo(comment))}
               onDelete={handleDelete}

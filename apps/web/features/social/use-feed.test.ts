@@ -6,9 +6,11 @@ import {
   adjustReplyCount,
   canDeleteComment,
   prependComment,
+  purgeCommentSubtree,
   removeComment,
   removedByDelete,
 } from './comment-cache';
+import { socialKeys } from './post-cache';
 import { createSeenBatcher } from './seen-batcher';
 import { cursorListOptions, flattenPages, seedPages } from './use-feed';
 
@@ -85,20 +87,38 @@ describe('comment cache', () => {
     pageParams: [undefined],
   });
 
-  it('adds new comments first, removes them, and adjusts reply counts', () => {
+  it('adds new comments first without duplicates, removes them, and adjusts reply counts', () => {
     const base = pages([comment({ id: 'c1', replyCount: 1 })]);
     expect(prependComment(base, comment({ id: 'c2' }))!.pages[0]!.data.map((c) => c.id)).toEqual([
       'c2',
       'c1',
     ]);
+    expect(prependComment(base, comment({ id: 'c1' }))).toBe(base);
     expect(removeComment(base, 'c1')!.pages[0]!.data).toEqual([]);
+    expect(removeComment(base, 'missing')).toBe(base);
     expect(adjustReplyCount(base, 'c1', -5)!.pages[0]!.data[0]!.replyCount).toBe(0);
+    expect(adjustReplyCount(base, 'missing', 1)).toBe(base);
     expect(prependComment(undefined, comment({}))).toBeUndefined();
   });
 
-  it('counts a top-level delete with its replies', () => {
+  it('counts any comment delete with its replies and purges cached subtrees', () => {
     expect(removedByDelete(comment({ replyCount: 3 }))).toBe(4);
+    expect(removedByDelete(comment({ parentId: 'c0', replyCount: 2 }))).toBe(3);
     expect(removedByDelete(comment({ parentId: 'c0', replyCount: 0 }))).toBe(1);
+
+    const client = new QueryClient();
+    const root = comment({ id: 'c0', replyCount: 2 });
+    const child1 = comment({ id: 'c1', parentId: 'c0', replyCount: 1 });
+    const child2 = comment({ id: 'c2', parentId: 'c0', replyCount: 2 }); // un-fetched subtree
+    const grandchild = comment({ id: 'c3', parentId: 'c1', replyCount: 0 });
+
+    client.setQueryData(socialKeys.comments(postFixture.id, 'c0'), pages([child1, child2]));
+    client.setQueryData(socialKeys.comments(postFixture.id, 'c1'), pages([grandchild]));
+
+    // root (1) + child1 (1) + grandchild (1) + child2 (1) + child2's 2 un-fetched replies = 6
+    expect(purgeCommentSubtree(client, root)).toBe(6);
+    expect(client.getQueryData(socialKeys.comments(postFixture.id, 'c0'))).toBeUndefined();
+    expect(client.getQueryData(socialKeys.comments(postFixture.id, 'c1'))).toBeUndefined();
   });
 
   it('lets authors and the post owner delete, nobody else', () => {

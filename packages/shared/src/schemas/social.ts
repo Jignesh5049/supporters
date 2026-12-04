@@ -9,16 +9,16 @@ import { postSchema } from './posts';
 export const userRefSchema = z.object({ id: z.uuid(), name: z.string() });
 export type UserRef = z.infer<typeof userRefSchema>;
 
-// Comments (product spec, Feed and social: text only, one level of replies).
+// Comments (text only, nested threaded replies up to COMMENT_LIMITS.maxDepth levels).
 
 export const createCommentSchema = z.strictObject({
   body: z.string().trim().min(1).max(TEXT_LIMITS.comment.max),
-  /** A top-level comment of the same post; replies to replies are rejected. */
+  /** Any live comment on the same post, up to COMMENT_LIMITS.maxDepth levels deep. */
   parentId: z.uuid().optional(),
 });
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
-/** Top-level comments, or the replies of `parentId`, newest first. */
+/** Top-level comments, or the direct replies of `parentId`, newest first. */
 export const commentsQuerySchema = paginationQuerySchema.extend({
   parentId: z.uuid().optional(),
 });

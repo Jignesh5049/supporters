@@ -10,19 +10,28 @@ import { useViewerId } from '../../social/use-viewer';
 
 export interface CommentItemProps {
   comment: Comment;
+  depth?: number;
+  canReply?: boolean;
   canDelete: boolean;
   onReply: (comment: Comment) => void;
   onDelete: (comment: Comment) => void;
 }
 
-export function CommentItem({ comment, canDelete, onReply, onDelete }: CommentItemProps) {
+export function CommentItem({
+  comment,
+  depth = 0,
+  canReply = true,
+  canDelete,
+  onReply,
+  onDelete,
+}: CommentItemProps) {
   const viewerId = useViewerId();
   const openReport = useReportStore((state) => state.open);
   const canReport = viewerId !== null && viewerId !== comment.author.id;
   const initial = comment.author.name.trim().charAt(0).toUpperCase() || '?';
   return (
     <View className="flex-row gap-2.5">
-      <Avatar alt={comment.author.name} className="size-8">
+      <Avatar alt={comment.author.name} className={depth > 0 ? 'size-6' : 'size-8'}>
         <AvatarFallback className="bg-primary/10">
           <Text className="text-primary text-xs font-bold">{initial}</Text>
         </AvatarFallback>
@@ -45,14 +54,16 @@ export function CommentItem({ comment, canDelete, onReply, onDelete }: CommentIt
           <Text className="mt-1 text-sm">{comment.body}</Text>
         </View>
         <View className="flex-row">
-          <Button
-            variant="ghost"
-            size="sm"
-            onPress={() => onReply(comment)}
-            accessibilityLabel={`Reply to ${comment.author.name}`}
-          >
-            <Text className="text-xs">Reply</Text>
-          </Button>
+          {canReply ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => onReply(comment)}
+              accessibilityLabel={`Reply to ${comment.author.name}`}
+            >
+              <Text className="text-xs">Reply</Text>
+            </Button>
+          ) : null}
           {canDelete ? (
             <Button
               variant="ghost"
