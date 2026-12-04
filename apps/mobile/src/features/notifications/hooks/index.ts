@@ -34,7 +34,7 @@ export function useUnreadCount(): number {
   const viewerId = useViewerId();
   const query = useQuery({
     queryKey: notificationKeys.unread(viewerId ?? 'guest'),
-    queryFn: async () => (await notificationsApi.list({ limit: 1 })).unreadCount,
+    queryFn: () => notificationsApi.unreadCount(),
     enabled: viewerId !== null,
     staleTime: 60_000,
   });

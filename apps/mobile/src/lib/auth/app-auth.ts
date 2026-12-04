@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { enterApp } from '../navigation/app-navigation';
 import {
   authService,
@@ -19,7 +20,8 @@ export async function signIn(credentials: SignInCredentials): Promise<AuthResult
 
 export async function signUp(data: SignUpData): Promise<AuthResult> {
   const result = await authService.signUp(data);
-  if (result.success) enterApp();
+  // A new account sets up its city and interests first (both optional).
+  if (result.success) router.replace('/onboarding');
   return result;
 }
 

@@ -12,10 +12,11 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { X, Check } from 'lucide-react-native';
-import { updateBusinessSchema, type MyBusiness } from '@supporters/shared';
+import { updateBusinessSchema, updateMeSchema, type MyBusiness } from '@supporters/shared';
 import { messageForError } from '../../../lib/api';
 import { useShowToast } from '../../../stores/toast-store';
 import { useUpdateBusinessMutation } from '../../business/hooks';
+import { useUpdateMe } from '../../account/me-hooks';
 import type { ProfileView } from '../profile-model';
 import { colors, spacing, borderRadius } from '../../../styles/theme';
 
@@ -34,35 +35,48 @@ interface EditProfileModalProps {
 export function EditProfileModal({ visible, onClose, profile, business }: EditProfileModalProps) {
   const showToast = useShowToast();
   const update = useUpdateBusinessMutation();
+  const updateMe = useUpdateMe();
+  const [personName, setPersonName] = useState(profile.name);
   const [name, setName] = useState(business?.name ?? '');
   const [about, setAbout] = useState(business?.about ?? '');
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
     if (visible) {
+      setPersonName(profile.name);
       setName(business?.name ?? '');
       setAbout(business?.about ?? '');
       setProblem(null);
     }
-  }, [visible, business]);
+  }, [visible, business, profile.name]);
 
-  const handleSave = () => {
-    const parsed = updateBusinessSchema.safeParse({
-      name: name.trim(),
-      about: about.trim() === '' ? null : about.trim(),
-    });
-    if (!parsed.success) {
-      setProblem(parsed.error.issues[0]?.message ?? 'Check the highlighted fields.');
+  const isSaving = update.isPending || updateMe.isPending;
+
+  const handleSave = async () => {
+    const me = updateMeSchema.safeParse({ name: personName.trim() });
+    if (!me.success) {
+      setProblem(me.error.issues[0]?.message ?? 'Check your name.');
+      return;
+    }
+    const businessInput = business
+      ? updateBusinessSchema.safeParse({
+          name: name.trim(),
+          about: about.trim() === '' ? null : about.trim(),
+        })
+      : null;
+    if (businessInput && !businessInput.success) {
+      setProblem(businessInput.error.issues[0]?.message ?? 'Check the highlighted fields.');
       return;
     }
     setProblem(null);
-    update.mutate(parsed.data, {
-      onSuccess: () => {
-        showToast('Profile updated');
-        onClose();
-      },
-      onError: (error) => setProblem(messageForError(error)),
-    });
+    try {
+      if (personName.trim() !== profile.name) await updateMe.mutateAsync(me.data);
+      if (businessInput?.success) await update.mutateAsync(businessInput.data);
+      showToast('Profile updated');
+      onClose();
+    } catch (error) {
+      setProblem(messageForError(error));
+    }
   };
 
   return (
@@ -85,8 +99,8 @@ export function EditProfileModal({ visible, onClose, profile, business }: EditPr
             <Text style={styles.modalTitle}>Update Profile</Text>
 
             <TouchableOpacity
-              onPress={handleSave}
-              disabled={!business || update.isPending}
+              onPress={() => void handleSave()}
+              disabled={isSaving}
               style={styles.saveHeaderBtn}
               activeOpacity={0.8}
             >
@@ -136,8 +150,18 @@ export function EditProfileModal({ visible, onClose, profile, business }: EditPr
             )}
 
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Your account</Text>
-              <Text style={styles.readOnly}>{profile.name}</Text>
+              <Text style={styles.fieldLabel}>Your name</Text>
+              <TextInput
+                style={styles.fieldInput}
+                value={personName}
+                onChangeText={setPersonName}
+                placeholder="Your name"
+                placeholderTextColor={colors.textMuted}
+                accessibilityLabel="Your name"
+              />
+              <Text style={[styles.fieldLabel, { marginTop: 8 }]}>
+                Contact (cannot be changed here)
+              </Text>
               <Text style={styles.readOnly}>{profile.phone}</Text>
               <Text style={styles.readOnly}>{profile.email ?? 'No email on file'}</Text>
             </View>
@@ -146,11 +170,11 @@ export function EditProfileModal({ visible, onClose, profile, business }: EditPr
 
             <TouchableOpacity
               style={styles.saveSubmitBtn}
-              onPress={handleSave}
-              disabled={!business || update.isPending}
+              onPress={() => void handleSave()}
+              disabled={isSaving}
               activeOpacity={0.85}
             >
-              {update.isPending ? (
+              {isSaving ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <Check size={16} color="#FFFFFF" />
