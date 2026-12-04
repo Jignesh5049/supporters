@@ -42,7 +42,12 @@ export function BusinessResultCard({ business }: { business: BusinessCard }) {
   return (
     <article className={`${cardClass} gap-3 p-4`}>
       <div className="flex items-center gap-3">
-        <BusinessLogo name={business.name} url={business.logo?.url} className="size-12" />
+        <BusinessLogo
+          name={business.name}
+          url={business.logo?.url}
+          isPremium={business.isPremium}
+          className="size-12"
+        />
         <div className="min-w-0 flex-1">
           <h3 className="flex items-center gap-1 text-body-sm font-bold text-foreground">
             <Link href={businessPath(business.slug)} className="truncate hover:text-primary">
@@ -90,7 +95,7 @@ export function ListingResultCard({ listing }: { listing: ListingResult }) {
             alt={listing.title}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className="object-cover"
             // Listing media is re-encoded and resized by the API's media pipeline.
             unoptimized
           />
@@ -130,8 +135,8 @@ export function ListingResultCard({ listing }: { listing: ListingResult }) {
           <p
             className={
               price === ASK_FOR_PRICE
-                ? 'text-body-sm font-semibold text-highlight'
-                : 'text-body font-black text-primary'
+                ? 'text-body-sm font-semibold text-foreground'
+                : 'font-mono text-body font-semibold tabular-nums text-primary'
             }
           >
             {price}

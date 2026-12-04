@@ -2,15 +2,7 @@
 
 import React from 'react';
 import { BusinessNavHeader } from '@/features/business/hub-nav';
-import {
-  BarChart3,
-  TrendingUp,
-  Users,
-  MapPin,
-  Eye,
-  MousePointerClick,
-  MessageSquare,
-} from 'lucide-react';
+import { MapPin } from 'lucide-react';
 
 export default function BusinessAnalyticsPage() {
   const cityMetrics = [
@@ -32,66 +24,64 @@ export default function BusinessAnalyticsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-12">
       <BusinessNavHeader />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-2xs space-y-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#667085]">
-            30-Day Impressions
-          </span>
-          <p className="text-2xl font-black text-[#2E3192]">48,920</p>
-          <span className="text-[11px] text-emerald-600 font-semibold">↑ 22.4% vs last period</span>
+        <div className="bg-card border border-border rounded-2xl p-5 shadow-xs space-y-1">
+          <span className="text-xs font-medium text-muted-foreground">30-day impressions</span>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">48,920</p>
+          <span className="text-xs text-success font-medium">+22.4% vs last period</span>
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-2xs space-y-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#667085]">
-            Catalogue Clicks
-          </span>
-          <p className="text-2xl font-black text-[#00AEEF]">6,410</p>
-          <span className="text-[11px] text-[#667085]">13.1% CTR engagement</span>
+        <div className="bg-card border border-border rounded-2xl p-5 shadow-xs space-y-1">
+          <span className="text-xs font-medium text-muted-foreground">Catalogue clicks</span>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">6,410</p>
+          <span className="text-xs text-muted-foreground">13.1% CTR engagement</span>
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-2xs space-y-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#667085]">
-            Enquiries Generated
-          </span>
-          <p className="text-2xl font-black text-[#A3238E]">112</p>
-          <span className="text-[11px] text-emerald-600 font-semibold">↑ 14 new this week</span>
+        <div className="bg-card border border-border rounded-2xl p-5 shadow-xs space-y-1">
+          <span className="text-xs font-medium text-muted-foreground">Enquiries generated</span>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">112</p>
+          <span className="text-xs text-success font-medium">+14 this week vs last week</span>
         </div>
 
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5 shadow-2xs space-y-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#667085]">
-            Buyer Conversion
-          </span>
-          <p className="text-2xl font-black text-emerald-600">4.8%</p>
-          <span className="text-[11px] text-[#667085]">Industry benchmark: 2.5%</span>
+        <div className="bg-card border border-border rounded-2xl p-5 shadow-xs space-y-1">
+          <span className="text-xs font-medium text-muted-foreground">Buyer conversion</span>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">4.8%</p>
+          <span className="text-xs text-muted-foreground">Industry benchmark: 2.5%</span>
         </div>
       </div>
 
-      {/* Visual Analytics Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Asymmetric Visual Analytics Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* Weekly Traffic Chart */}
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
-            <h3 className="text-sm font-bold text-[#111111]">Weekly Social Feed Impressions</h3>
-            <span className="text-xs text-[#00AEEF] font-semibold">14,820 Total</span>
+        <div className="lg:col-span-3 bg-card border border-border rounded-3xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <h3 className="text-sm font-semibold text-foreground">
+              Weekly Social Feed Impressions
+            </h3>
+            <span className="font-mono text-xs tabular-nums text-primary font-medium">
+              14,820 total
+            </span>
           </div>
 
-          <div className="pt-4 flex items-end justify-between h-48 gap-2">
+          <div className="pt-4 flex items-end justify-between h-52 gap-2">
             {weeklyTrends.map((w) => {
               const heightPercent = Math.round((w.views / 3000) * 100);
               return (
                 <div key={w.day} className="flex-1 flex flex-col items-center gap-2">
-                  <div className="w-full bg-[#F7F8FC] rounded-t-lg h-36 flex items-end">
+                  <div className="w-full bg-muted rounded-t-xl h-40 flex items-end">
                     <div
                       style={{ height: `${heightPercent}%` }}
-                      className="w-full bg-[#2E3192] rounded-t-lg transition-all hover:bg-[#00AEEF]"
+                      className="w-full bg-primary rounded-t-xl transition-colors hover:bg-primary-hover"
                       title={`${w.views} views, ${w.leads} leads`}
                     />
                   </div>
-                  <span className="text-[11px] font-bold text-[#667085]">{w.day}</span>
+                  <span className="font-mono text-[11px] font-medium text-muted-foreground">
+                    {w.day}
+                  </span>
                 </div>
               );
             })}
@@ -99,29 +89,26 @@ export default function BusinessAnalyticsPage() {
         </div>
 
         {/* Regional Buyer Geographic Breakdown */}
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB]">
-            <h3 className="text-sm font-bold text-[#111111]">Buyer Engagement by Regional Hub</h3>
-            <span className="text-xs text-[#667085]">Western India Hubs</span>
+        <div className="lg:col-span-2 bg-card border border-border rounded-3xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-border">
+            <h3 className="text-sm font-semibold text-foreground">Buyer Engagement by Hub</h3>
+            <span className="text-xs text-muted-foreground">Western India</span>
           </div>
 
           <div className="space-y-3 pt-2">
             {cityMetrics.map((c) => (
               <div key={c.city} className="space-y-1">
                 <div className="flex justify-between text-xs">
-                  <span className="font-bold text-[#111111] flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#2E3192]" />
+                  <span className="font-medium text-foreground flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
                     {c.city}
                   </span>
-                  <span className="font-semibold text-[#667085]">
-                    {c.leads} enquiries ({c.percentage})
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                    {c.leads} ({c.percentage})
                   </span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-[#F7F8FC] overflow-hidden">
-                  <div
-                    style={{ width: c.percentage }}
-                    className="h-full bg-gradient-to-r from-[#2E3192] to-[#00AEEF] rounded-full"
-                  />
+                <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+                  <div style={{ width: c.percentage }} className="h-full bg-primary rounded-full" />
                 </div>
               </div>
             ))}

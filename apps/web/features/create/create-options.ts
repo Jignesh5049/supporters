@@ -29,14 +29,14 @@ export const CREATE_OPTIONS: readonly CreateOption[] = [
     id: 'post',
     title: 'Share an update',
     description: 'Post news, photos or a catalog item to your followers and the feed.',
-    href: '/business/posts/new',
+    href: '/business/posts/new?type=update',
     icon: Megaphone,
   },
   {
     id: 'offer',
     title: 'Launch an offer',
     description: 'A time-limited deal with an offer tag, shown on the feed.',
-    href: '/business/posts/new',
+    href: '/business/posts/new?type=offer',
     icon: Percent,
   },
   {

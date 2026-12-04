@@ -1,21 +1,23 @@
 @import '@supporters/ui-web/globals.css';
 
 @theme {
-  --color-brand-primary: #2e3192;
-  --color-brand-primary-hover: #242775;
-  --color-brand-secondary: #00aeef;
-  --color-brand-secondary-hover: #0098d4;
+  --color-brand-primary: #1d4ed8;
+  --color-brand-primary-hover: #1e3fa8;
+  --color-brand-secondary: #0ea5e9;
+  --color-brand-secondary-hover: #0284c7;
   --color-brand-accent: #a3238e;
   --color-brand-accent-hover: #8e1c7b;
-  --color-brand-dark: #111111;
-  --color-brand-muted: #667085;
-  --color-brand-light: #f7f8fc;
-  --color-brand-border: #e5e7eb;
+  --color-brand-dark: #0f172a;
+  --color-brand-muted: #556178;
+  --color-brand-light: #f5f7fc;
+  --color-brand-border: #e4ebf5;
 }
 
 :root {
   --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    var(--font-instrument-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 html {
@@ -24,8 +26,8 @@ html {
 
 body {
   min-height: 100%;
-  background-color: #f7f8fc;
-  color: #111111;
+  background-color: #f5f7fc;
+  color: #0f172a;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -48,9 +50,30 @@ body {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #e5e7eb;
+  background: #e4ebf5;
   border-radius: 9999px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #d1d5db;
+  background: #cbd5e1;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: page-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
 }

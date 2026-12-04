@@ -5,8 +5,8 @@ describe('create options', () => {
   it('sends old ?tab= links to the real forms', () => {
     expect(legacyTabHref('product')).toBe('/business/products/new');
     expect(legacyTabHref('service')).toBe('/business/services/new');
-    expect(legacyTabHref('post')).toBe('/business/posts/new');
-    expect(legacyTabHref('offer')).toBe('/business/posts/new');
+    expect(legacyTabHref('post')).toBe('/business/posts/new?type=update');
+    expect(legacyTabHref('offer')).toBe('/business/posts/new?type=offer');
     expect(legacyTabHref('requirement')).toBe('/requirements/new');
   });
 

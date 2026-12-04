@@ -25,6 +25,7 @@ export interface HubBusiness {
   state: string;
   logoUrl: string | null;
   isVerified: boolean;
+  isPremium: boolean;
 }
 
 /** Hub sections wired to the API. The others still use the prototype header. */
@@ -42,12 +43,16 @@ const LINKS = [
 export function HubHeader({ business }: { business: HubBusiness }) {
   const pathname = usePathname();
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+    <div className="space-y-3 rounded-3xl border border-border bg-card p-5 shadow-xs sm:p-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <BusinessLogo name={business.name} url={business.logoUrl} />
+          <BusinessLogo
+            name={business.name}
+            url={business.logoUrl}
+            isPremium={business.isPremium}
+          />
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <p className="text-body font-bold text-foreground">{business.name}</p>
               {business.isVerified && (
                 <Badge className="bg-highlight-soft text-highlight">
@@ -83,7 +88,7 @@ export function HubHeader({ business }: { business: HubBusiness }) {
                   className={cn(
                     'flex items-center gap-2 rounded-xl px-3 py-1.5 text-caption font-bold whitespace-nowrap transition-colors',
                     isActive
-                      ? 'bg-primary text-primary-foreground'
+                      ? 'bg-primary-soft text-primary'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                   )}
                 >

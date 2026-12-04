@@ -65,7 +65,9 @@ export function ReviewsTab({ businessId, initialPage, mode, returnTo }: ReviewsT
         aria-label="Rating"
         className="flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-xs"
       >
-        <p className="text-display font-black text-foreground">{text.value}</p>
+        <p className="font-mono text-display font-semibold tabular-nums text-foreground">
+          {text.value}
+        </p>
         <div>
           {rating.average !== null && <Stars value={rating.average} />}
           <p className="text-body-sm text-muted-foreground">
@@ -288,6 +290,7 @@ function ReviewForm({
           <Textarea
             {...control}
             rows={4}
+            placeholder="Share product quality, communication, or delivery experience"
             maxLength={TEXT_LIMITS.review.max}
             value={values.body}
             onChange={(event) => {
@@ -471,6 +474,7 @@ function ReplyForm({
           <Textarea
             {...control}
             rows={3}
+            placeholder="Thank the buyer or clarify order details"
             maxLength={TEXT_LIMITS.reviewReply.max}
             value={body}
             onChange={(event) => {

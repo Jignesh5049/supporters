@@ -55,7 +55,7 @@ export function ListingTable({ kind, rows }: { kind: ListingKind; rows: ListingR
     <div className="overflow-x-auto">
       <table className="w-full text-left text-caption">
         <thead>
-          <tr className="border-b border-border font-semibold tracking-wider text-muted-foreground uppercase">
+          <tr className="border-b border-border text-xs font-medium text-muted-foreground">
             <th scope="col" className="pb-3">
               {kind === 'products' ? 'Product' : 'Service'}
             </th>

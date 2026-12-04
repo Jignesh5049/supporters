@@ -1,5 +1,5 @@
 import { Button } from '@supporters/ui-web/components/button';
-import { Bookmark, Building2, FileQuestion, Settings, Users, Wallet } from 'lucide-react';
+import { Bookmark, Building2, FileQuestion, Settings, Wallet } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -9,6 +9,7 @@ import { PageSkeleton } from '@/components/catalog/page-skeleton';
 import { requireMe } from '@/dal/me';
 import { getMyBusiness } from '@/dal/my-business';
 import { listMyFollowing } from '@/dal/social';
+import { ProfileConnections } from '@/features/social/profile-connections';
 import { initials } from '@/lib/catalog/format';
 
 export const metadata: Metadata = { title: 'My profile', robots: { index: false } };
@@ -32,12 +33,15 @@ async function Profile() {
         <div className="flex items-center gap-4">
           <span
             aria-hidden
-            className="flex size-16 items-center justify-center rounded-full bg-primary text-title font-black text-primary-foreground"
+            title={business?.isPremium ? 'Supporters Premium' : undefined}
+            className={`flex size-16 items-center justify-center rounded-full bg-primary text-title font-semibold text-primary-foreground ${
+              business?.isPremium ? 'ring-[3px] ring-amber-400 ring-offset-2 ring-offset-card' : ''
+            }`}
           >
             {initials(me.name)}
           </span>
           <div>
-            <h1 className="text-title font-bold text-foreground">{me.name}</h1>
+            <h1 className="text-title font-semibold text-foreground">{me.name}</h1>
             <p className="text-body-sm text-muted-foreground">
               Member since {memberSince(me.createdAt)}
             </p>
@@ -58,7 +62,12 @@ async function Profile() {
         {business ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center gap-3">
-              <BusinessLogo name={business.name} url={business.logo?.url} className="size-12" />
+              <BusinessLogo
+                name={business.name}
+                url={business.logo?.url}
+                isPremium={business.isPremium}
+                className="size-12"
+              />
               <div>
                 <p className="text-body font-bold text-foreground">{business.name}</p>
                 <p className="text-body-sm text-muted-foreground">
@@ -108,44 +117,14 @@ async function Profile() {
         </ul>
       </section>
 
-      <section aria-labelledby="following" className="space-y-3">
-        <h2 id="following" className="flex items-center gap-2 text-body font-bold text-foreground">
-          <Users className="size-4" aria-hidden />
-          Following
-        </h2>
-        {following.data.length === 0 ? (
-          <p className="text-body-sm text-muted-foreground">
-            You are not following any business yet.{' '}
-            <Link href="/discover" className="font-semibold text-primary underline">
-              Discover businesses
-            </Link>
-          </p>
-        ) : (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {following.data.map(({ business: followed }) => (
-              <li key={followed.id}>
-                <Link
-                  href={`/business/${followed.slug}`}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 hover:bg-muted"
-                >
-                  <BusinessLogo name={followed.name} url={followed.logo?.url} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-body-sm font-semibold text-foreground">
-                      {followed.name}
-                    </span>
-                    <span className="block truncate text-caption text-muted-foreground">
-                      {followed.city.name}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {following.nextCursor && (
-          <p className="text-caption text-muted-foreground">Showing your first 50 businesses.</p>
-        )}
-      </section>
+      <ProfileConnections
+        initialFollowing={following}
+        myBusiness={
+          business
+            ? { id: business.id, name: business.name, followerCount: business.followerCount }
+            : null
+        }
+      />
     </div>
   );
 }

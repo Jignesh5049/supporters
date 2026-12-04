@@ -5,6 +5,7 @@ import { Button } from '@supporters/ui-web/components/button';
 import { UserCheck, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { loginUrlFor } from '@/lib/auth/session-cookies';
+import { FollowersDialog } from './followers-dialog';
 import { countLabel } from './post-mappers';
 import { useFollow } from './use-social-actions';
 
@@ -22,9 +23,18 @@ export function FollowButton({ businessId, initial, mode, returnTo }: FollowButt
   const { state, toggle } = useFollow(businessId, initial);
   return (
     <div className="flex items-center gap-3">
-      <span className="text-body-sm text-muted-foreground" data-testid="follower-count">
-        {countLabel(state.followerCount, 'follower')}
-      </span>
+      <FollowersDialog
+        businessId={businessId}
+        trigger={
+          <button
+            type="button"
+            className="text-body-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            data-testid="follower-count"
+          >
+            {countLabel(state.followerCount, 'follower')}
+          </button>
+        }
+      />
       {mode === 'guest' && (
         <Button asChild size="sm">
           <Link href={loginUrlFor(returnTo)}>

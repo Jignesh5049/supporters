@@ -6,9 +6,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CURRENT_POLICY_VERSION, OtpPurpose, RATE_LIMITS } from '@supporters/shared';
 import { Button } from '@supporters/ui-web/components/button';
-import { ShieldCheck, ArrowRight, RotateCcw, Edit2 } from 'lucide-react';
+import { ArrowRight, RotateCcw, Edit2, ShieldCheck } from 'lucide-react';
 import { useRegister, useSendOtp } from '@/features/auth/auth-api';
 import { otpFormSchema } from '@/features/auth/auth-forms';
+import { AuthShell } from '@/features/auth/auth-shell';
 import { FormError, FormField } from '@/features/auth/form-field';
 import { formatPhone, pendingFlow } from '@/features/auth/pending-flow';
 import { errorMessage } from '@/lib/api/errors';
@@ -18,7 +19,7 @@ export default function VerifyOtpPage() {
   const register = useRegister('/onboarding');
   const resend = useSendOtp();
   const [resendIn, setResendIn] = useState<number>(RATE_LIMITS.otpSendCooldownSec);
-  const form = useForm({ resolver: zodResolver(otpFormSchema) });
+  const form = useForm({ mode: 'onTouched', resolver: zodResolver(otpFormSchema) });
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -49,69 +50,65 @@ export default function VerifyOtpPage() {
   const error = register.error ?? resend.error;
 
   return (
-    <div className="w-full min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full space-y-3">
-        <div className="bg-white border border-[#E5E7EB] rounded-2xl w-full p-8 shadow-sm space-y-6 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#2E3192] flex items-center justify-center mx-auto">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
+    <AuthShell
+      heroTitle="Verify your number"
+      heroSubtitle="One quick confirmation step keeps your Supporters account and referrals secure."
+      formTitle="Verify Your Contact"
+      formSubtitle={
+        signup
+          ? `We sent a 6-digit confirmation code to ${formatPhone(signup.phone)}`
+          : 'Your sign-up details were cleared. Start again to get a new code.'
+      }
+      footer={
+        <div className="flex items-center justify-between pt-3 border-t border-border">
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            onClick={handleResend}
+            disabled={!signup || resendIn > 0 || resend.isPending}
+            className="px-0"
+          >
+            <RotateCcw />
+            {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend Code'}
+          </Button>
 
-          <div>
-            <h1 className="text-xl font-black text-[#111111]">Verify Your Contact</h1>
-            <p className="text-xs text-[#667085] mt-1">
-              {signup ? (
-                <>
-                  We sent a 6-digit confirmation code to{' '}
-                  <strong>{formatPhone(signup.phone)}</strong>
-                </>
-              ) : (
-                'Your sign-up details were cleared. Start again to get a new code.'
-              )}
-            </p>
-          </div>
-
-          {signup && (
-            <form onSubmit={handleVerify} noValidate className="space-y-6 text-left">
-              <FormField
-                label="Confirmation code"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                maxLength={6}
-                autoFocus
-                className="h-12 text-center text-lg font-bold tracking-widest"
-                error={form.formState.errors.otp?.message}
-                {...form.register('otp')}
-              />
-              <FormError message={error ? errorMessage(error) : null} />
-              <Button type="submit" size="lg" className="w-full" disabled={register.isPending}>
-                {register.isPending ? 'Verifying...' : 'Confirm & Proceed'}
-                <ArrowRight />
-              </Button>
-            </form>
-          )}
-
-          <div className="pt-2 flex items-center justify-between text-xs text-[#667085] border-t border-[#E5E7EB]">
-            <Button
-              type="button"
-              variant="link"
-              size="sm"
-              onClick={handleResend}
-              disabled={!signup || resendIn > 0 || resend.isPending}
-            >
-              <RotateCcw />
-              {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend Code'}
-            </Button>
-
-            <Link
-              href="/register"
-              className="flex items-center gap-1 font-semibold hover:text-[#111111]"
-            >
-              <Edit2 className="w-3.5 h-3.5" />
-              <span>{signup ? 'Change Number' : 'Start again'}</span>
-            </Link>
-          </div>
+          <Link
+            href={signup ? '/register?edit=phone' : '/register'}
+            className="inline-flex items-center gap-1 font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <Edit2 className="w-3.5 h-3.5" />
+            <span>{signup ? 'Change Number' : 'Start again'}</span>
+          </Link>
         </div>
-      </div>
-    </div>
+      }
+    >
+      {signup && (
+        <form onSubmit={handleVerify} noValidate className="space-y-5">
+          <FormField
+            label="Confirmation code"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            placeholder="000000"
+            maxLength={6}
+            autoFocus
+            leadingIcon={<ShieldCheck />}
+            className="h-12 text-center text-lg font-bold tracking-widest"
+            error={form.formState.errors.otp?.message}
+            {...form.register('otp')}
+          />
+          <FormError message={error ? errorMessage(error) : null} />
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full rounded-full shadow-xs"
+            disabled={register.isPending}
+          >
+            {register.isPending ? 'Verifying...' : 'Confirm & Proceed'}
+            <ArrowRight />
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   );
 }

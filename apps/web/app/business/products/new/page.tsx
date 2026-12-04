@@ -20,7 +20,7 @@ async function NewProduct() {
       <ListingForm
         kind="products"
         listingId={null}
-        initialValues={EMPTY_PRODUCT_FORM}
+        initialValues={{ ...EMPTY_PRODUCT_FORM, categoryId: business.category.id }}
         categories={categories}
         states={states}
         limit={toListingLimit(business)}

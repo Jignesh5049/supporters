@@ -9,8 +9,13 @@ export const metadata: Metadata = { title: 'Wallet', robots: { index: false } };
 async function Wallet() {
   await requireSession('/wallet');
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-12">
-      <h1 className="text-title font-bold text-foreground">Wallet</h1>
+    <div className="mx-auto max-w-5xl space-y-6 pb-12">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Wallet</h1>
+        <p className="text-sm text-muted-foreground">
+          Manage your earnings, track your balance and withdraw your money.
+        </p>
+      </header>
       <WalletScreen />
     </div>
   );

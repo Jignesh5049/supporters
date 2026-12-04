@@ -5,9 +5,19 @@ import { Badge } from '@supporters/ui-web/components/badge';
 import { Button } from '@supporters/ui-web/components/button';
 import { Skeleton } from '@supporters/ui-web/components/skeleton';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight, Receipt, Wallet } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarClock,
+  Info,
+  Receipt,
+  TrendingUp,
+  Wallet,
+  Zap,
+} from 'lucide-react';
 import Link from 'next/link';
 import { EmptyPanel } from '@/components/catalog/empty-panel';
+import { WalletIllustration } from '@/components/common/Illustrations';
 import { errorMessage } from '@/lib/api/errors';
 import { ledgerQueryOptions, walletQueryOptions, withdrawalsQueryOptions } from './wallet-api';
 import {
@@ -34,8 +44,11 @@ export function WalletScreen() {
   if (wallet.isPending) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-52 w-full rounded-3xl" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Skeleton className="h-28 w-full rounded-2xl" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -54,59 +67,109 @@ export function WalletScreen() {
 
   return (
     <div className="space-y-6">
+      {/* Vivid Royal-Blue Balance Hero */}
       <section
         aria-labelledby="wallet-balance-heading"
-        className="space-y-4 rounded-3xl bg-primary p-6 text-primary-foreground"
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#3B82F6] p-6 sm:p-8 text-white shadow-sm"
       >
-        <div className="flex items-center gap-2 text-caption font-semibold uppercase opacity-80">
-          <Wallet className="size-4" aria-hidden />
-          <h2 id="wallet-balance-heading">Available to withdraw</h2>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-xs font-medium text-blue-100">
+              <Wallet className="size-4" aria-hidden />
+              <h2 id="wallet-balance-heading">Available to withdraw</h2>
+            </div>
+
+            <p className="font-mono text-4xl sm:text-5xl font-semibold tabular-nums tracking-tight">
+              {formatRupees(balance.amountPaise)}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                asChild
+                className="rounded-full bg-white text-primary hover:bg-blue-50 font-bold shadow-sm px-5 h-10"
+              >
+                <Link href="/wallet/withdraw">
+                  <Zap className="size-4" aria-hidden />
+                  Withdraw Money
+                </Link>
+              </Button>
+              <a
+                href="#withdrawals-heading"
+                className="inline-flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 px-5 h-10 text-sm font-semibold text-white backdrop-blur-xs transition-colors"
+              >
+                View History
+              </a>
+            </div>
+
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-blue-100">
+              <Info className="size-3.5 shrink-0" aria-hidden />
+              <span>
+                Minimum withdrawal: {formatRupees(minWithdrawal.amountPaise)}
+                {!canWithdraw ? ' · ' : ''}
+              </span>
+              <Link
+                href="/referral"
+                className="font-semibold text-white underline underline-offset-2"
+              >
+                Earn more with referrals
+              </Link>
+            </p>
+          </div>
+
+          <div className="hidden sm:flex shrink-0 items-center justify-center">
+            <WalletIllustration />
+          </div>
         </div>
-        <p className="font-mono text-display font-black">{formatRupees(balance.amountPaise)}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button asChild variant="secondary">
-            <Link href="/wallet/withdraw">Withdraw money</Link>
-          </Button>
-          <Link href="/referral" className="text-body-sm font-semibold underline">
-            Earn more
-          </Link>
-        </div>
-        {!canWithdraw && (
-          <p className="text-caption opacity-80">
-            You can withdraw from {formatRupees(minWithdrawal.amountPaise)}.
-          </p>
-        )}
       </section>
 
-      <dl className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <dt className="text-caption text-muted-foreground">Earned so far</dt>
-          <dd className="text-title font-black text-foreground">
-            {formatRupees(lifetimeEarned.amountPaise)}
-          </dd>
+      {/* 2-Column Stat Cards */}
+      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs flex items-center gap-3.5">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <TrendingUp className="size-5" aria-hidden />
+          </span>
+          <div>
+            <dt className="text-xs font-medium text-muted-foreground">Total Earned</dt>
+            <dd className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+              {formatRupees(lifetimeEarned.amountPaise)}
+            </dd>
+          </div>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <dt className="text-caption text-muted-foreground">Being withdrawn</dt>
-          <dd className="text-title font-black text-foreground">
-            {formatRupees(reserved.amountPaise)}
-          </dd>
+
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-xs flex items-center gap-3.5">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+            <CalendarClock className="size-5" aria-hidden />
+          </span>
+          <div>
+            <dt className="text-xs font-medium text-muted-foreground">Pending Withdrawal</dt>
+            <dd className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+              {formatRupees(reserved.amountPaise)}
+            </dd>
+          </div>
         </div>
       </dl>
 
+      {/* Withdrawal History */}
       <section aria-labelledby="withdrawals-heading" className="space-y-3">
-        <h2 id="withdrawals-heading" className="text-body font-bold text-foreground">
-          Withdrawals
+        <h2 id="withdrawals-heading" className="text-lg font-bold text-foreground">
+          Withdrawal History
         </h2>
         {withdrawals.isError ? (
           <p role="alert" className="text-body-sm text-destructive">
             {errorMessage(withdrawals.error)}
           </p>
         ) : withdrawalRows.length === 0 ? (
-          <p className="text-body-sm text-muted-foreground">
-            {withdrawals.isPending ? 'Loading...' : 'You have not withdrawn anything yet.'}
-          </p>
+          <EmptyPanel
+            icon={Receipt}
+            title="No withdrawal history yet"
+            description={
+              withdrawals.isPending
+                ? 'Loading your withdrawal history...'
+                : "Once you withdraw your earnings, they'll appear here."
+            }
+          />
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-2.5">
             {withdrawalRows.map((withdrawal) => (
               <WithdrawalRow key={withdrawal.id} withdrawal={withdrawal} />
             ))}
@@ -124,9 +187,10 @@ export function WalletScreen() {
         )}
       </section>
 
+      {/* Ledger History */}
       <section aria-labelledby="ledger-heading" className="space-y-3">
-        <h2 id="ledger-heading" className="text-body font-bold text-foreground">
-          History
+        <h2 id="ledger-heading" className="text-lg font-bold text-foreground">
+          Transaction History
         </h2>
         {ledger.isError ? (
           <p role="alert" className="text-body-sm text-destructive">
@@ -139,7 +203,7 @@ export function WalletScreen() {
             description="Referral rewards and withdrawals show up here."
           />
         ) : (
-          <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+          <ul className="divide-y divide-border rounded-3xl border border-border bg-card shadow-xs">
             {entries.map((entry) => (
               <LedgerRow key={entry.id} entry={entry} />
             ))}
@@ -162,7 +226,7 @@ export function WalletScreen() {
 
 function WithdrawalRow({ withdrawal }: { withdrawal: Withdrawal }) {
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+    <li className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
       <div className="space-y-1">
         <p className="text-body-sm font-bold text-foreground">
           {formatRupees(withdrawal.amount.amountPaise)} to{' '}
@@ -189,7 +253,7 @@ function LedgerRow({ entry }: { entry: LedgerEntry }) {
     <li className="flex items-center justify-between gap-4 p-4">
       <div className="flex items-center gap-3">
         <span
-          className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${isCredit ? 'bg-success/15 text-success' : 'bg-muted text-foreground'}`}
+          className={`flex size-10 shrink-0 items-center justify-center rounded-2xl ${isCredit ? 'bg-success-soft text-success' : 'bg-muted text-foreground'}`}
         >
           <Icon className="size-5" aria-hidden />
         </span>
@@ -199,7 +263,7 @@ function LedgerRow({ entry }: { entry: LedgerEntry }) {
         </div>
       </div>
       <p
-        className={`font-mono text-body font-black ${isCredit ? 'text-success' : 'text-foreground'}`}
+        className={`font-mono text-body font-semibold tabular-nums ${isCredit ? 'text-success' : 'text-foreground'}`}
       >
         <span className="sr-only">{isCredit ? 'Credit ' : 'Debit '}</span>
         {isCredit ? '+' : '−'}

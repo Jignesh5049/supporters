@@ -100,6 +100,7 @@ export function RequirementForm({ categories, states }: RequirementFormProps) {
           <Textarea
             {...control}
             rows={5}
+            placeholder="Describe what you need, quality specs, packaging, and target delivery date"
             maxLength={TEXT_LIMITS.requirement.max}
             value={values.description}
             onChange={(event) => set('description', event.target.value)}
@@ -135,6 +136,7 @@ export function RequirementForm({ categories, states }: RequirementFormProps) {
             <Input
               {...control}
               inputMode="numeric"
+              placeholder="e.g. 200"
               value={values.quantity}
               onChange={(event) => set('quantity', event.target.value)}
             />

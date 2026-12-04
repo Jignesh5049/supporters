@@ -316,6 +316,7 @@ function EnquiryForm({
           <Textarea
             {...control}
             rows={4}
+            placeholder="Share your requirements, delivery timeline, or ask for a price quote"
             maxLength={TEXT_LIMITS.enquiryMessage.max}
             value={values.message}
             onChange={(event) => set('message', event.target.value)}

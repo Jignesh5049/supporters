@@ -51,7 +51,7 @@ export function ContactActions({
     <div className={layout === 'row' ? 'flex flex-wrap items-center gap-2' : 'space-y-2.5'}>
       <Button
         type="button"
-        className={layout === 'stack' ? 'w-full' : undefined}
+        className={layout === 'stack' ? 'w-full h-10 rounded-xl shadow-xs' : 'rounded-xl shadow-xs'}
         onClick={() => openEnquiryModal({ title: subject, businessName, businessId, listing })}
       >
         <Send aria-hidden />
@@ -60,7 +60,7 @@ export function ContactActions({
       <Button
         type="button"
         variant="outline"
-        className={layout === 'stack' ? 'w-full' : undefined}
+        className={layout === 'stack' ? 'w-full h-10 rounded-xl bg-muted/50' : 'rounded-xl'}
         disabled={openChat.isPending}
         onClick={handleMessage}
       >
@@ -69,8 +69,8 @@ export function ContactActions({
       </Button>
       <Button
         type="button"
-        variant="ghost"
-        className={layout === 'stack' ? 'w-full' : undefined}
+        variant="outline"
+        className={layout === 'stack' ? 'w-full h-10 rounded-xl bg-card' : 'rounded-xl'}
         onClick={() => setShareOpen(true)}
       >
         <Share2 aria-hidden />

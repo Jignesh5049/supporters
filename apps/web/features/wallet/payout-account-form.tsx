@@ -138,6 +138,7 @@ function PayoutAccountForm({
 
       <FormField
         label="Name on the account"
+        placeholder="e.g. Ramesh Patel"
         autoComplete="name"
         value={values.holderName}
         onChange={(event) => set('holderName', event.target.value)}
@@ -159,6 +160,7 @@ function PayoutAccountForm({
           <FormField
             label="Account number"
             inputMode="numeric"
+            placeholder="Enter bank account number"
             autoComplete="off"
             value={values.accountNumber}
             onChange={(event) => set('accountNumber', event.target.value)}
@@ -167,6 +169,7 @@ function PayoutAccountForm({
           <FormField
             label="Confirm account number"
             inputMode="numeric"
+            placeholder="Re-enter bank account number"
             autoComplete="off"
             value={values.confirmAccountNumber}
             onChange={(event) => set('confirmAccountNumber', event.target.value)}
@@ -174,6 +177,7 @@ function PayoutAccountForm({
           />
           <FormField
             label="IFSC"
+            placeholder="e.g. HDFC0001234"
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}

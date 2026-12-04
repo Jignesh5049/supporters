@@ -37,15 +37,18 @@ export function ListingCard(props: ListingCardProps) {
   const image = listing.images[0];
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xs transition-shadow hover:shadow-sm">
-      <Link href={href} className="relative block aspect-4/3 w-full overflow-hidden bg-muted">
+    <article className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-xs transition-shadow hover:shadow-sm">
+      <Link
+        href={href}
+        className="relative block aspect-4/3 w-full overflow-hidden bg-gradient-to-br from-[#F3F6FD] to-[#E6EEFF]"
+      >
         {image ? (
           <Image
             src={image.url}
             alt={listing.title}
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className="object-cover"
             // Listing media is re-encoded and resized by the API's media pipeline.
             unoptimized
           />
@@ -90,8 +93,8 @@ export function ListingCard(props: ListingCardProps) {
           <p
             className={
               price === ASK_FOR_PRICE
-                ? 'text-body-sm font-semibold text-highlight'
-                : 'text-body font-black text-primary'
+                ? 'text-body-sm font-semibold text-foreground'
+                : 'font-mono text-body font-semibold tabular-nums text-primary'
             }
           >
             {price}

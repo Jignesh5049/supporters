@@ -15,6 +15,7 @@ export function toHubBusiness(business: MyBusiness): HubBusiness {
     state: business.state.name,
     logoUrl: business.logo?.url ?? null,
     isVerified: business.isVerified,
+    isPremium: business.isPremium,
   };
 }
 
