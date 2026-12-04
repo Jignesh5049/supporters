@@ -114,9 +114,12 @@ export const feedItemSchema = postSchema.extend({
 });
 export type FeedItem = z.infer<typeof feedItemSchema>;
 
+const booleanQuerySchema = z.enum(['true', 'false']).transform((value) => value === 'true');
+
 /** Guests pick a city (default All India); signed-in users get their own feed. 20 per page. */
 export const feedQuerySchema = paginationQuerySchema.extend({
   city: z.uuid().optional(),
+  includeSeen: booleanQuerySchema.optional(),
 });
 export type FeedQuery = z.infer<typeof feedQuerySchema>;
 

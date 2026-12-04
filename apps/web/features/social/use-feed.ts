@@ -55,15 +55,19 @@ export function cursorListOptions<T>(
   });
 }
 
-export const feedQueryOptions = (city: string | null, initialPage?: Page<FeedItem>) =>
+export const feedQueryOptions = (
+  city: string | null,
+  initialPage?: Page<FeedItem>,
+  includeSeen = false,
+) =>
   cursorListOptions(
-    socialKeys.feed(city),
-    (cursor) => socialApi.feed(cursor, city ?? undefined),
-    initialPage,
+    socialKeys.feed(city, includeSeen),
+    (cursor) => socialApi.feed(cursor, city ?? undefined, includeSeen),
+    includeSeen ? undefined : initialPage,
   );
 
-export function useFeed(city: string | null, initialPage: Page<FeedItem>) {
-  return useInfiniteQuery(feedQueryOptions(city, initialPage));
+export function useFeed(city: string | null, initialPage: Page<FeedItem>, includeSeen = false) {
+  return useInfiniteQuery(feedQueryOptions(city, initialPage, includeSeen));
 }
 
 /**

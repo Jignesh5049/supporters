@@ -5,7 +5,7 @@ import type {
   ListingResult,
 } from '@supporters/shared';
 import type { LucideIcon } from 'lucide-react';
-import { MapPin, Sparkles, Star, TrendingUp } from 'lucide-react';
+import { MapPin, Sparkles, Star, Store, TrendingUp } from 'lucide-react';
 import Link from 'next/link';
 import { BusinessResultCard, ListingResultCard } from './result-cards';
 import { searchHref } from './search-params';
@@ -18,7 +18,7 @@ interface DiscoverSectionsProps {
 
 /** The Discover page below the search box: categories, then each section that has items. */
 export function DiscoverSections({ discover, categories, isSignedIn }: DiscoverSectionsProps) {
-  const { trending, featured, nearYou, suggested } = discover;
+  const { trending, featured, nearYou, suggested, businesses } = discover;
   return (
     <div className="space-y-10">
       {categories.length > 0 && (
@@ -66,6 +66,13 @@ export function DiscoverSections({ discover, categories, isSignedIn }: DiscoverS
           moreHref={searchHref({ city: nearYou.city.id, state: nearYou.city.stateCode })}
         />
       )}
+      <BusinessSection
+        icon={Store}
+        title="All businesses"
+        description="Explore businesses on Supporters"
+        businesses={businesses}
+        moreHref={searchHref({ type: 'business' })}
+      />
     </div>
   );
 }

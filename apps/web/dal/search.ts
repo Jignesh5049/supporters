@@ -9,6 +9,7 @@ const EMPTY: DiscoverResponse = {
   featured: [],
   nearYou: { city: null, data: [] },
   suggested: [],
+  businesses: [],
 };
 
 /**

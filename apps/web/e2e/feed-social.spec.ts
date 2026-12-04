@@ -23,8 +23,6 @@ test('an owner posts; another user sees it, likes, comments, follows and saves',
   await page.getByRole('link', { name: 'New post' }).click();
   await expect(page).toHaveURL('/business/posts/new');
   await page.getByLabel('Text').fill(body);
-  await page.getByRole('button', { name: 'Save post' }).click();
-  await expect(page.getByText('Add at least one image or a video to publish')).toBeVisible();
   await page
     .getByRole('group', { name: 'Images' })
     .locator('input[type=file]')

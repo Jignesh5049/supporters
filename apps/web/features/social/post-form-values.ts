@@ -82,11 +82,11 @@ function issuesFrom(error: { issues: readonly { path: PropertyKey[]; message: st
   }));
 }
 
-/** Rules the schema leaves to the form: a published post needs media and a valid end date. */
+/** Rules the schema leaves to the form: a published post needs text or media, and a valid end date. */
 function extraIssues(values: PostFormValues, mediaIds: string[]): FormIssue[] {
   const issues: FormIssue[] = [];
-  if (values.status === 'published' && mediaIds.length === 0) {
-    issues.push({ path: 'mediaIds', message: 'Add at least one image or a video to publish' });
+  if (values.status === 'published' && values.body.trim().length === 0 && mediaIds.length === 0) {
+    issues.push({ path: 'body', message: 'Add text or media to publish' });
   }
   if (values.offerEndsAt && localToIso(values.offerEndsAt) === null) {
     issues.push({ path: 'offerEndsAt', message: 'Enter a valid end date' });
