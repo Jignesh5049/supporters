@@ -71,6 +71,36 @@ describe('PATCH /v1/me', () => {
     const guest = await call(ctx, 'PATCH', '/v1/me', { body: { name: 'Ravi Kumar' } });
     expect(guest.statusCode).toBe(401);
   });
+
+  it('updates and clears dateOfBirth, and rejects under-18 or invalid birth dates', async () => {
+    const me = await registerMobile(ctx);
+    const now = new Date();
+    const seventeenYearsAgo = new Date(
+      Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()),
+    )
+      .toISOString()
+      .slice(0, 10);
+
+    expect(
+      (await call(ctx, 'PATCH', '/v1/me', { as: me, body: { dateOfBirth: seventeenYearsAgo } }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (await call(ctx, 'PATCH', '/v1/me', { as: me, body: { dateOfBirth: '2000-02-30' } }))
+        .statusCode,
+    ).toBe(400);
+
+    const saved = await call(ctx, 'PATCH', '/v1/me', {
+      as: me,
+      body: { dateOfBirth: '1995-06-15' },
+    });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json()).toMatchObject({ dateOfBirth: '1995-06-15' });
+
+    const cleared = await call(ctx, 'PATCH', '/v1/me', { as: me, body: { dateOfBirth: null } });
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json()).toMatchObject({ dateOfBirth: null });
+  });
 });
 
 describe('PUT /v1/me/interests', () => {

@@ -126,6 +126,35 @@ describe('POST /v1/auth/register', () => {
       expiresIn: 900,
     });
   });
+
+  it('persists an 18+ dateOfBirth and rejects under-18 birth dates', async () => {
+    const phone = nextPhone();
+    await sendOtp(ctx.app, phone);
+    const code = ctx.sms.lastCode(phone);
+    const now = new Date();
+    const seventeenYearsAgo = new Date(
+      Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()),
+    )
+      .toISOString()
+      .slice(0, 10);
+
+    const underage = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: registerBody(phone, code, { dateOfBirth: seventeenYearsAgo }),
+    });
+    expect(underage.statusCode).toBe(400);
+
+    const adult = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: registerBody(phone, code, { dateOfBirth: '1995-06-15' }),
+    });
+    expect(adult.statusCode).toBe(201);
+    expect(adult.json<{ user: { dateOfBirth: string | null } }>().user.dateOfBirth).toBe(
+      '1995-06-15',
+    );
+  });
 });
 
 describe('POST /v1/auth/otp/send', () => {

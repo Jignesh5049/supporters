@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { passwordSchema, personNameSchema } from './auth';
+import { dateOfBirthSchema, passwordSchema, personNameSchema } from './auth';
 
 // The signed-in user's own account: profile edits, sessions, password, interests.
 
@@ -11,10 +11,15 @@ export const updateMeSchema = z
   .strictObject({
     name: personNameSchema.optional(),
     cityId: z.uuid().nullable().optional(),
+    dateOfBirth: dateOfBirthSchema.nullable().optional(),
   })
-  .refine((value) => value.name !== undefined || value.cityId !== undefined, {
-    message: 'Send at least one field to change',
-  });
+  .refine(
+    (value) =>
+      value.name !== undefined || value.cityId !== undefined || value.dateOfBirth !== undefined,
+    {
+      message: 'Send at least one field to change',
+    },
+  );
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
 
 export const SessionPlatform = { Android: 'android', Ios: 'ios', Web: 'web' } as const;

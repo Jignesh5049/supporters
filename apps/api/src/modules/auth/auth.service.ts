@@ -117,6 +117,9 @@ export class AuthService {
           data: {
             name: input.name,
             phone: input.phone,
+            ...(input.dateOfBirth
+              ? { dateOfBirth: new Date(`${input.dateOfBirth}T00:00:00.000Z`) }
+              : {}),
             passwordHash,
             consents: { create: { policyVersion: input.policyVersion, ip: meta.ip } },
           },

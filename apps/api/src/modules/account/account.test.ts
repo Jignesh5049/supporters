@@ -338,6 +338,10 @@ describe('the erasure job', () => {
     });
 
     // Money: a small balance, a payout account, and a ledger that must stay.
+    await prisma.user.update({
+      where: { id: owner.user.id },
+      data: { dateOfBirth: new Date('1995-06-15T00:00:00.000Z') },
+    });
     await fund(owner.user.id, 40_00);
     await putAccount(ctx, owner);
     await call(ctx, 'POST', '/v1/me/business/posts', { as: owner, body: {} }); // noise, ignored
@@ -350,13 +354,14 @@ describe('the erasure job', () => {
     const pending = await prisma.accountDeletion.findFirstOrThrow();
     expect(await erasure().erase(pending.id)).toBe(true);
 
-    // The user row stays, anonymised: no name, number, email or password.
+    // The user row stays, anonymised: no name, number, email, date of birth or password.
     const user = await prisma.user.findUniqueOrThrow({ where: { id: owner.user.id } });
     expect(user).toMatchObject({
       status: 'deleted',
       name: 'Deleted user',
       phone: `deleted:${owner.user.id}`,
       email: null,
+      dateOfBirth: null,
       passwordHash: 'erased',
       cityId: null,
     });
@@ -487,6 +492,10 @@ describe('data export', () => {
 
   it("builds a JSON file with the user's data and no secrets, and signs a short-lived link", async () => {
     const user = await asReady();
+    await prisma.user.update({
+      where: { id: user.user.id },
+      data: { dateOfBirth: new Date('1995-06-15T00:00:00.000Z') },
+    });
     const queued = await call(ctx, 'POST', '/v1/me/export', { as: user });
     expect(queued.statusCode).toBe(202);
     expect(queued.json<{ status: string; downloadUrl: string | null }>()).toMatchObject({
@@ -509,7 +518,11 @@ describe('data export', () => {
       business: { profile: { name: string }; products: unknown[] };
       wallet: { ledger: unknown[]; payoutAccounts: { maskedDestination: string }[] };
     };
-    expect(data.account).toMatchObject({ id: user.user.id, phone: user.phone });
+    expect(data.account).toMatchObject({
+      id: user.user.id,
+      phone: user.phone,
+      dateOfBirth: '1995-06-15',
+    });
     expect(data.business.profile.name).toBe('Asha Traders');
     expect(data.business.products).toHaveLength(1);
     expect(data.wallet.ledger).toHaveLength(1);

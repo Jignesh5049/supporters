@@ -145,6 +145,7 @@ const SENSITIVE_FIELDS = [
   'csrfToken',
   'phone',
   'email',
+  'dateOfBirth',
   'identifier',
   'accountNumber',
   'ifsc',
