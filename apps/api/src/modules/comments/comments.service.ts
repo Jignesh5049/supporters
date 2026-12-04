@@ -78,7 +78,9 @@ export class CommentsService {
 
     const row = await this.prisma.$transaction(async (tx) => {
       if (input.parentId) {
-        const [chain] = await tx.$queryRaw<{ chainLength: number; allLive: boolean | null }[]>`
+        const ancestors = await tx.$queryRaw<
+          { id: string; hops: number; deletedAt: Date | null; hiddenAt: Date | null }[]
+        >`
           WITH RECURSIVE ancestors AS (
             SELECT id, parent_id, deleted_at, hidden_at, 0 AS hops
             FROM comments
@@ -89,16 +91,39 @@ export class CommentsService {
             JOIN ancestors a ON c.id = a.parent_id
             WHERE a.hops <= ${COMMENT_LIMITS.maxDepth}
           )
-          SELECT
-            count(*)::int AS "chainLength",
-            bool_and(deleted_at IS NULL AND hidden_at IS NULL) AS "allLive"
+          SELECT id, hops, deleted_at AS "deletedAt", hidden_at AS "hiddenAt"
           FROM ancestors
+          ORDER BY hops DESC
         `;
-        if (!chain || chain.chainLength === 0 || !chain.allLive) {
+        if (
+          ancestors.length === 0 ||
+          ancestors.some((row) => row.deletedAt !== null || row.hiddenAt !== null)
+        ) {
           throw invalidField('body.parentId', 'Unknown comment');
         }
-        if (chain.chainLength > COMMENT_LIMITS.maxDepth) {
+        if (ancestors.length > COMMENT_LIMITS.maxDepth) {
           throw invalidField('body.parentId', 'Maximum reply depth reached');
+        }
+
+        // Lock strict ancestors top-down (FOR SHARE blocks concurrent hide/delete without
+        // blocking parallel replies) and re-check visibility inside the transaction.
+        const strictAncestorIds = ancestors.slice(0, -1).map((row) => row.id);
+        if (strictAncestorIds.length > 0) {
+          const lockedAncestors = await tx.$queryRaw<
+            { id: string; deletedAt: Date | null; hiddenAt: Date | null }[]
+          >`
+            SELECT c.id, c.deleted_at AS "deletedAt", c.hidden_at AS "hiddenAt"
+            FROM comments c
+            JOIN unnest(${strictAncestorIds}::uuid[]) WITH ORDINALITY AS u(id, ord) ON c.id = u.id
+            ORDER BY u.ord
+            FOR SHARE OF c
+          `;
+          if (
+            lockedAncestors.length !== strictAncestorIds.length ||
+            lockedAncestors.some((row) => row.deletedAt !== null || row.hiddenAt !== null)
+          ) {
+            throw invalidField('body.parentId', 'Unknown comment');
+          }
         }
 
         // Locks the direct parent, and fails if it was deleted or hidden concurrently.
@@ -135,18 +160,40 @@ export class CommentsService {
     if (!isAuthor && !isPostOwner) throw forbidden();
 
     await this.prisma.$transaction(async (tx) => {
+      // Lock top-down (parent -> target root -> subtree) to match `create` and linearize
+      // concurrent replies that may commit right before the subtree snapshot is taken.
+      if (comment.parentId !== null) {
+        await tx.$queryRaw`
+          SELECT id FROM comments WHERE id = ${comment.parentId}::uuid FOR NO KEY UPDATE
+        `;
+      }
+      const lockedRoot = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM comments WHERE id = ${id}::uuid AND deleted_at IS NULL FOR NO KEY UPDATE
+      `;
+      if (lockedRoot.length === 0) return;
+
       const now = new Date();
-      const deleted = await tx.$queryRaw<{ id: string }[]>`
+      const subtree = await tx.$queryRaw<{ id: string }[]>`
         WITH RECURSIVE subtree AS (
-          SELECT id FROM comments WHERE id = ${id}::uuid AND deleted_at IS NULL
+          SELECT id, 0 AS depth FROM comments WHERE id = ${id}::uuid AND deleted_at IS NULL
           UNION ALL
-          SELECT c.id FROM comments c
+          SELECT c.id, s.depth + 1 FROM comments c
           JOIN subtree s ON c.parent_id = s.id
           WHERE c.deleted_at IS NULL
         )
+        SELECT c.id
+        FROM comments c
+        JOIN subtree s ON c.id = s.id
+        ORDER BY s.depth ASC, c.id ASC
+        FOR NO KEY UPDATE OF c
+      `;
+      const subtreeIds = subtree.map((row) => row.id);
+      if (subtreeIds.length === 0) return;
+
+      const deleted = await tx.$queryRaw<{ id: string }[]>`
         UPDATE comments
         SET deleted_at = ${now}
-        WHERE id IN (SELECT id FROM subtree) AND deleted_at IS NULL
+        WHERE id = ANY(${subtreeIds}::uuid[]) AND deleted_at IS NULL
         RETURNING id
       `;
       if (deleted.length === 0) return;

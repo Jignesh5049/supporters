@@ -40,6 +40,34 @@ const comment = (as: MobileSession, body: object, id = postId) =>
 const commentCount = async () =>
   (await prisma.post.findUniqueOrThrow({ where: { id: postId } })).commentCount;
 
+function deferred<T = void>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+async function backendPid(tx: Pick<typeof prisma, '$queryRaw'>) {
+  const [row] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid()::int AS pid`;
+  if (!row) throw new Error('Failed to read pg_backend_pid()');
+  return row.pid;
+}
+
+async function waitForBlockedBy(blockerPid: number, isDone: () => boolean, timeoutMs = 5_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!isDone() && Date.now() < deadline) {
+    const [row] = await prisma.$queryRaw<{ blocked: boolean }[]>`
+      SELECT EXISTS (
+        SELECT 1 FROM pg_stat_activity WHERE ${blockerPid}::int = ANY(pg_blocking_pids(pid))
+      ) AS blocked
+    `;
+    if (row?.blocked) return;
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
+  if (!isDone()) throw new Error(`Timed out waiting for lock held by backend pid ${blockerPid}`);
+}
+
 describe('comments: authorization matrix', () => {
   it('lets guests read but not write', async () => {
     await comment(author, { body: 'Nice' });
@@ -165,6 +193,102 @@ describe('comments: nested threads', () => {
     expect((await call(ctx, 'DELETE', `/v1/comments/${top}`, { as: author })).statusCode).toBe(204);
     expect(await commentCount()).toBe(0);
     expect(await prisma.comment.count({ where: { postId, deletedAt: null } })).toBe(0);
+  });
+
+  it('rejects a reply when an ancestor is hidden concurrently', async () => {
+    const top = (await comment(author, { body: 'Top' })).json<{ id: string }>().id;
+    const child = (await comment(owner, { body: 'Child', parentId: top })).json<{ id: string }>()
+      .id;
+
+    const locked = deferred<number>();
+    const release = deferred();
+    const holderTx = prisma.$transaction(
+      async (tx) => {
+        const pid = await backendPid(tx);
+        await tx.$executeRaw`UPDATE comments SET hidden_at = now() WHERE id = ${top}::uuid`;
+        locked.resolve(pid);
+        await release.promise;
+      },
+      { timeout: 10_000 },
+    );
+
+    const blockerPid = await locked.promise;
+    let replyDone = false;
+    const replyPromise = comment(stranger, { body: 'Racy reply', parentId: child }).finally(() => {
+      replyDone = true;
+    });
+    try {
+      await Promise.race([waitForBlockedBy(blockerPid, () => replyDone), replyPromise]);
+    } finally {
+      release.resolve();
+    }
+
+    const [, replyRes] = await Promise.all([holderTx, replyPromise]);
+    expect(replyRes.statusCode).toBe(400);
+    expect(replyRes.json().errors[0]).toMatchObject({
+      path: 'body.parentId',
+      message: 'Unknown comment',
+    });
+    expect(await prisma.comment.count({ where: { parentId: child } })).toBe(0);
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: child } })).replyCount).toBe(0);
+    expect(await commentCount()).toBe(2);
+  });
+
+  it('rejects a reply when an ancestor is soft-deleted concurrently', async () => {
+    const top = (await comment(author, { body: 'Top' })).json<{ id: string }>().id;
+    const child = (await comment(owner, { body: 'Child', parentId: top })).json<{ id: string }>()
+      .id;
+
+    const locked = deferred<number>();
+    const release = deferred();
+    const holderTx = prisma.$transaction(
+      async (tx) => {
+        const pid = await backendPid(tx);
+        // Lock and soft-delete only `top` first so `replyPromise` can only block on the ancestor.
+        await tx.$executeRaw`UPDATE comments SET deleted_at = now() WHERE id = ${top}::uuid`;
+        locked.resolve(pid);
+        await release.promise;
+        await tx.$executeRaw`UPDATE comments SET deleted_at = now() WHERE id = ${child}::uuid`;
+      },
+      { timeout: 10_000 },
+    );
+
+    const blockerPid = await locked.promise;
+    let replyDone = false;
+    const replyPromise = comment(stranger, { body: 'Racy reply', parentId: child }).finally(() => {
+      replyDone = true;
+    });
+    try {
+      await Promise.race([waitForBlockedBy(blockerPid, () => replyDone), replyPromise]);
+    } finally {
+      release.resolve();
+    }
+
+    const [, replyRes] = await Promise.all([holderTx, replyPromise]);
+    expect(replyRes.statusCode).toBe(400);
+    expect(replyRes.json().errors[0]).toMatchObject({
+      path: 'body.parentId',
+      message: 'Unknown comment',
+    });
+    expect(await prisma.comment.count({ where: { parentId: child } })).toBe(0);
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: child } })).replyCount).toBe(0);
+    expect(await prisma.comment.count({ where: { postId, deletedAt: null } })).toBe(0);
+  });
+
+  it('never leaves a live reply under a deleted ancestor when delete and reply race', async () => {
+    const top = (await comment(author, { body: 'Top' })).json<{ id: string }>().id;
+    const mid = (await comment(owner, { body: 'Mid', parentId: top })).json<{ id: string }>().id;
+    const leaf = (await comment(author, { body: 'Leaf', parentId: mid })).json<{ id: string }>().id;
+
+    const [delRes, replyRes] = await Promise.all([
+      call(ctx, 'DELETE', `/v1/comments/${top}`, { as: author }),
+      comment(stranger, { body: 'Concurrent reply', parentId: leaf }),
+    ]);
+
+    expect(delRes.statusCode).toBe(204);
+    expect([400, 201]).toContain(replyRes.statusCode);
+    expect(await prisma.comment.count({ where: { postId, deletedAt: null } })).toBe(0);
+    expect(await commentCount()).toBe(0);
   });
 });
 

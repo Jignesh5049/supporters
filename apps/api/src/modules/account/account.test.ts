@@ -460,6 +460,49 @@ describe('the erasure job', () => {
     const login = await mobileLogin(user.phone);
     expect(login.statusCode).toBe(401);
   });
+
+  it('recounts reply_count across nested comment depths when erasing a user', async () => {
+    const bystander = await signUpOwner(ctx, refs, { name: 'Thread Owner' });
+    const post = await prisma.post.create({
+      data: {
+        businessId: bystander.business.id,
+        type: 'update',
+        body: 'thread root',
+        status: 'published',
+        publishedAt: new Date(),
+      },
+    });
+    const erasedUser = await registerMobile(ctx);
+    const postComment = (
+      as: Awaited<ReturnType<typeof registerMobile>>,
+      body: string,
+      parentId?: string,
+    ) => call(ctx, 'POST', `/v1/posts/${post.id}/comments`, { as, body: { body, parentId } });
+
+    const top = (await postComment(bystander.session, 'Top')).json<{ id: string }>().id;
+    const mid = (await postComment(bystander.session, 'Mid', top)).json<{ id: string }>().id;
+    const leaf = (await postComment(erasedUser, 'Leaf by erased', mid)).json<{ id: string }>().id;
+    const midByErased = (await postComment(erasedUser, 'Mid by erased', top)).json<{ id: string }>()
+      .id;
+    const cascadedLeaf = (await postComment(bystander.session, 'Cascaded leaf', midByErased)).json<{
+      id: string;
+    }>().id;
+
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: top } })).replyCount).toBe(2);
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: mid } })).replyCount).toBe(1);
+    expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).commentCount).toBe(5);
+
+    expect((await requestDelete(erasedUser, { password: PASSWORD })).statusCode).toBe(202);
+    await endGrace(erasedUser.user.id);
+    expect(await erasure().runDue()).toBe(1);
+
+    expect(await prisma.comment.findUnique({ where: { id: leaf } })).toBeNull();
+    expect(await prisma.comment.findUnique({ where: { id: midByErased } })).toBeNull();
+    expect(await prisma.comment.findUnique({ where: { id: cascadedLeaf } })).toBeNull();
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: top } })).replyCount).toBe(1);
+    expect((await prisma.comment.findUniqueOrThrow({ where: { id: mid } })).replyCount).toBe(0);
+    expect((await prisma.post.findUniqueOrThrow({ where: { id: post.id } })).commentCount).toBe(2);
+  });
 });
 
 describe('data export', () => {
