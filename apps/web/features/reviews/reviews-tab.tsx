@@ -19,10 +19,10 @@ import { Textarea } from '@supporters/ui-web/components/textarea';
 import { cn } from '@supporters/ui-web/lib/utils';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2, MessageSquareReply, Star } from 'lucide-react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { EmptyPanel } from '@/components/catalog/empty-panel';
+import { useApp } from '@/context/AppContext';
 import { notify } from '@/lib/notify';
 import { Field } from '@/features/business/field';
 import { flattenPages } from '@/features/social/use-feed';
@@ -53,7 +53,8 @@ interface ReviewsTabProps {
 }
 
 /** The Reviews tab of a business page (product spec, Reviews and ratings). */
-export function ReviewsTab({ businessId, initialPage, mode, returnTo }: ReviewsTabProps) {
+export function ReviewsTab({ businessId, initialPage, mode }: ReviewsTabProps) {
+  const { openAuthModal } = useApp();
   const query = useInfiniteQuery(reviewsQueryOptions(businessId, initialPage));
   const reviews = flattenPages(query.data);
   const rating = query.data?.pages[0]?.rating ?? initialPage.rating;
@@ -81,12 +82,13 @@ export function ReviewsTab({ businessId, initialPage, mode, returnTo }: ReviewsT
       {mode === 'viewer' && <MyReviewPanel businessId={businessId} />}
       {mode === 'guest' && (
         <p className="text-body-sm text-muted-foreground">
-          <Link
-            href={`/login?next=${encodeURIComponent(returnTo)}`}
+          <button
+            type="button"
+            onClick={() => openAuthModal({ view: 'login' })}
             className="font-semibold text-primary underline"
           >
             Sign in
-          </Link>{' '}
+          </button>{' '}
           to review a business you have traded with.
         </p>
       )}

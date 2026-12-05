@@ -9,6 +9,7 @@ import {
   registerSchema,
   resetPasswordSchema,
   sendOtpSchema,
+  verifyOtpSchema,
 } from '@supporters/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -82,6 +83,15 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       return reply
         .status(202)
         .send({ expiresIn: OTP.ttlSec, resendAfter: RATE_LIMITS.otpSendCooldownSec });
+    },
+  );
+
+  app.post(
+    '/auth/otp/verify',
+    { schema: { body: verifyOtpSchema, response: { 200: z.object({ verified: z.literal(true) }) } } },
+    async (request, reply) => {
+      await auth.verifyOtp(request.body);
+      return reply.send({ verified: true });
     },
   );
 

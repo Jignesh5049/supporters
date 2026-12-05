@@ -14,6 +14,27 @@ import { toE164 } from './pending-flow';
 const typedPhone = z.string().transform(toE164).pipe(phoneSchema);
 const mismatch = { path: ['confirmPassword'], message: 'Passwords do not match' };
 
+const optionalReferralCode = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined))
+  .pipe(referralCodeSchema.optional());
+
+export const registerStep1Schema = registerSchema
+  .pick({ name: true })
+  .extend({ phone: typedPhone });
+
+export const registerStep2Schema = registerSchema
+  .pick({ password: true })
+  .extend({ confirmPassword: z.string() })
+  .refine((value) => value.password === value.confirmPassword, mismatch);
+
+export const registerStep3Schema = z.object({
+  dateOfBirth: dateOfBirthSchema,
+  referralCode: optionalReferralCode,
+});
+
 export const registerFormSchema = registerSchema
   .pick({ name: true, password: true })
   .extend({
@@ -21,12 +42,7 @@ export const registerFormSchema = registerSchema
     dateOfBirth: dateOfBirthSchema,
     confirmPassword: z.string(),
     /** Optional; blank is no code. Checked with the API's own rule. */
-    referralCode: z
-      .string()
-      .trim()
-      .optional()
-      .transform((value) => (value ? value : undefined))
-      .pipe(referralCodeSchema.optional()),
+    referralCode: optionalReferralCode,
   })
   .refine((value) => value.password === value.confirmPassword, mismatch);
 

@@ -5,6 +5,7 @@ import {
   type CategoryTree,
   type CreateBusinessInput,
   type Media,
+  type MyBusiness,
   type State,
   type UpdateBusinessInput,
   BUSINESS_LIMITS,
@@ -18,8 +19,9 @@ import { Label } from '@supporters/ui-web/components/label';
 import { NativeSelect, NativeSelectOption } from '@supporters/ui-web/components/native-select';
 import { Textarea } from '@supporters/ui-web/components/textarea';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Controller, type Resolver, useForm, useWatch } from 'react-hook-form';
 import { FormError } from '@/features/auth/form-field';
 import { notify } from '@/lib/notify';
@@ -36,6 +38,7 @@ import {
 import { Field, FormSection } from './field';
 import { FORM_PARSE_OPTIONS, firstError } from './form-errors';
 import { ImageUploader } from './image-uploader';
+import { BUSINESS_STEPS, type BusinessStepId, stepForBusinessField } from './business-steps';
 import { useHydrated } from './use-hydrated';
 
 type Mode = 'create' | 'update';
@@ -48,6 +51,10 @@ interface BusinessFormProps {
   initialValues?: BusinessFormValues;
   initialLogo?: Media | null;
   initialCover?: Media | null;
+  onCreated?: (business: MyBusiness) => void;
+  onCancel?: () => void;
+  /** Renders each section as a separate wizard step (used in BusinessOnboardingModal). */
+  stepped?: boolean;
 }
 
 const SOCIAL_FIELDS = [
@@ -58,6 +65,34 @@ const SOCIAL_FIELDS = [
   ['x', 'X'],
 ] as const;
 
+function firstInvalidFieldPath(tree: Record<string, unknown>, prefix = ''): string | null {
+  for (const [key, value] of Object.entries(tree)) {
+    if (!value || typeof value !== 'object') continue;
+    const path = prefix ? `${prefix}.${key}` : key;
+    if ('message' in value || 'type' in value) return path;
+    const nested = firstInvalidFieldPath(value as Record<string, unknown>, path);
+    if (nested) return nested;
+  }
+  return null;
+}
+
+function BusinessStepSection({
+  stepped,
+  isActive,
+  title,
+  children,
+}: {
+  stepped: boolean;
+  isActive: boolean;
+  title: string;
+  children: ReactNode;
+}) {
+  if (!stepped) {
+    return <FormSection title={title}>{children}</FormSection>;
+  }
+  return <div className={isActive ? 'space-y-4' : 'hidden'}>{children}</div>;
+}
+
 /** Create (onboarding) and edit (Business Hub) for the owner's business page. */
 export function BusinessForm({
   mode,
@@ -66,9 +101,13 @@ export function BusinessForm({
   initialValues = EMPTY_BUSINESS_FORM,
   initialLogo = null,
   initialCover = null,
+  onCreated,
+  onCancel,
+  stepped = false,
 }: BusinessFormProps) {
   const router = useRouter();
   const isHydrated = useHydrated();
+  const [step, setStep] = useState<BusinessStepId>(1);
   const [formError, setFormError] = useState<string | null>(null);
   const [logo, setLogo] = useState<Media[]>(initialLogo ? [initialLogo] : []);
   const [cover, setCover] = useState<Media[]>(initialCover ? [initialCover] : []);
@@ -83,7 +122,7 @@ export function BusinessForm({
     >,
     defaultValues: initialValues,
   });
-  const { register, handleSubmit, setValue, setError, control, formState } = form;
+  const { register, handleSubmit, setValue, setError, trigger, control, formState } = form;
   const errors = formState.errors;
 
   const categoryId = useWatch({ control, name: 'categoryId' });
@@ -106,7 +145,11 @@ export function BusinessForm({
     onSuccess: (business) => {
       if (mode === 'create') {
         notify('Your business page is live. Add your first product.', 'success');
-        router.push('/business/products');
+        if (onCreated) {
+          onCreated(business);
+        } else {
+          router.push('/business/products');
+        }
       } else {
         notify('Business details saved.', 'success');
         form.reset({ ...form.getValues() });
@@ -119,6 +162,9 @@ export function BusinessForm({
       for (const field of fields) {
         setError(field.name as keyof BusinessFormValues, { message: field.message });
       }
+      if (stepped && fields[0]) {
+        setStep(stepForBusinessField(fields[0].name));
+      }
       setFormError(errorMessage(error));
     },
   });
@@ -128,10 +174,54 @@ export function BusinessForm({
     setValue(field, images[0]?.id ?? null, { shouldDirty: true });
   }
 
-  const onSubmit = handleSubmit((body) => {
+  async function validateStep(stepId: BusinessStepId): Promise<boolean> {
+    const def = BUSINESS_STEPS.find((item) => item.id === stepId);
+    if (!def) return true;
+    return trigger(def.fields as unknown as Parameters<typeof trigger>[0]);
+  }
+
+  async function handleNext() {
+    if (!(await validateStep(step))) return;
     setFormError(null);
-    save.mutate(body);
-  });
+    setStep((current) => Math.min(4, current + 1) as BusinessStepId);
+  }
+
+  async function handleStepJump(target: BusinessStepId) {
+    if (target === step) return;
+    setFormError(null);
+    if (target < step) {
+      setStep(target);
+      return;
+    }
+    for (let current = step; current < target; current = (current + 1) as BusinessStepId) {
+      if (!(await validateStep(current))) {
+        setStep(current);
+        return;
+      }
+    }
+    setStep(target);
+  }
+
+  const submitForm = handleSubmit(
+    (body) => {
+      setFormError(null);
+      save.mutate(body);
+    },
+    (invalidErrors) => {
+      if (!stepped) return;
+      const path = firstInvalidFieldPath(invalidErrors as Record<string, unknown>);
+      if (path) setStep(stepForBusinessField(path));
+    },
+  );
+
+  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (stepped && step < 4) {
+      event.preventDefault();
+      void handleNext();
+      return;
+    }
+    void submitForm(event);
+  };
 
   const text = (name: keyof BusinessFormValues | `socials.${string}`) =>
     firstError(
@@ -144,9 +234,48 @@ export function BusinessForm({
     );
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-6">
-      <FormSection title="Basics">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} noValidate className={stepped ? 'space-y-3.5' : 'space-y-6'}>
+      {stepped && (
+        <div className="space-y-2 border-b border-border pb-3">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+            {BUSINESS_STEPS.map((s) => {
+              const isCurrent = s.id === step;
+              const isDone = s.id < step;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => void handleStepJump(s.id)}
+                  className={`rounded-xl border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                    isCurrent
+                      ? 'border-primary bg-primary-soft font-semibold text-primary'
+                      : isDone
+                        ? 'border-primary/30 bg-primary-soft/40 font-medium text-foreground hover:bg-primary-soft/60'
+                        : 'border-border bg-card text-muted-foreground hover:bg-muted/40'
+                  }`}
+                >
+                  <span className="block truncate">
+                    {s.id}. {s.title}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+            {BUSINESS_STEPS.map((s) => (
+              <span
+                key={s.id}
+                className={`h-1 rounded-full transition-colors ${
+                  s.id <= step ? 'bg-primary' : 'bg-muted'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <BusinessStepSection stepped={stepped} isActive={step === 1} title="Basics">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${stepped ? 'gap-3' : 'gap-4'}`}>
           <Field label="Business name" error={text('name')} className="space-y-1.5 sm:col-span-2">
             {(control) => (
               <Input
@@ -251,7 +380,7 @@ export function BusinessForm({
               <Textarea
                 {...control}
                 {...register('about')}
-                rows={4}
+                rows={stepped ? 2 : 4}
                 placeholder="Tell buyers what you make, supply, or specialise in"
                 maxLength={BUSINESS_LIMITS.about.max}
               />
@@ -281,9 +410,9 @@ export function BusinessForm({
             )}
           </Field>
         </div>
-      </FormSection>
+      </BusinessStepSection>
 
-      <FormSection title="Logo and cover">
+      <BusinessStepSection stepped={stepped} isActive={step === 2} title="Logo and cover">
         <div className="flex flex-wrap gap-8">
           <ImageUploader
             label="Logo"
@@ -303,10 +432,10 @@ export function BusinessForm({
             error={text('coverMediaId')}
           />
         </div>
-      </FormSection>
+      </BusinessStepSection>
 
-      <FormSection title="Contact and address">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <BusinessStepSection stepped={stepped} isActive={step === 3} title="Contact and address">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${stepped ? 'gap-3' : 'gap-4'}`}>
           <Field label="Contact person (optional)" error={text('contactPerson')}>
             {(control) => (
               <Input
@@ -376,37 +505,45 @@ export function BusinessForm({
               />
             )}
           </Field>
-          <Field label="PIN code (optional)" error={text('pincode')}>
-            {(control) => (
-              <Input
-                {...control}
-                {...register('pincode')}
-                inputMode="numeric"
-                autoComplete="postal-code"
-                placeholder="e.g. 395003"
-              />
-            )}
-          </Field>
-          <Field label="Map link (optional)" error={text('mapUrl')}>
-            {(control) => (
-              <Input {...control} {...register('mapUrl')} type="url" placeholder="https://" />
-            )}
-          </Field>
-          <Field label="GSTIN (optional)" error={text('gstin')}>
-            {(control) => (
-              <Input
-                {...control}
-                {...register('gstin')}
-                autoCapitalize="characters"
-                placeholder="e.g. 24AAACG1234F1Z5"
-              />
-            )}
-          </Field>
+          <div
+            className={
+              stepped
+                ? 'grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-3'
+                : 'contents'
+            }
+          >
+            <Field label="PIN code (optional)" error={text('pincode')}>
+              {(control) => (
+                <Input
+                  {...control}
+                  {...register('pincode')}
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  placeholder="e.g. 395003"
+                />
+              )}
+            </Field>
+            <Field label="Map link (optional)" error={text('mapUrl')}>
+              {(control) => (
+                <Input {...control} {...register('mapUrl')} type="url" placeholder="https://" />
+              )}
+            </Field>
+            <Field label="GSTIN (optional)" error={text('gstin')}>
+              {(control) => (
+                <Input
+                  {...control}
+                  {...register('gstin')}
+                  autoCapitalize="characters"
+                  placeholder="e.g. 24AAACG1234F1Z5"
+                />
+              )}
+            </Field>
+          </div>
         </div>
-      </FormSection>
+      </BusinessStepSection>
 
-      <FormSection title="Social links (optional)">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <BusinessStepSection stepped={stepped} isActive={step === 4} title="Social links (optional)">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${stepped ? 'gap-3' : 'gap-4'}`}>
           {SOCIAL_FIELDS.map(([key, label]) => (
             <Field key={key} label={label} error={text(`socials.${key}`)}>
               {(control) => (
@@ -420,14 +557,85 @@ export function BusinessForm({
             </Field>
           ))}
         </div>
-      </FormSection>
+      </BusinessStepSection>
 
-      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <FormError message={formError} />
-        <Button type="submit" disabled={!isHydrated || save.isPending}>
-          {save.isPending ? 'Saving…' : mode === 'create' ? 'Create business page' : 'Save changes'}
-        </Button>
-      </div>
+      {stepped ? (
+        <div className="space-y-2 border-t border-border pt-3">
+          <FormError message={formError} />
+          <div className="flex items-center justify-between gap-2.5">
+            {step === 1 ? (
+              onCancel ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="rounded-full px-5"
+                  onClick={onCancel}
+                  disabled={save.isPending}
+                >
+                  Cancel
+                </Button>
+              ) : (
+                <span />
+              )
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full px-5"
+                onClick={() => {
+                  setFormError(null);
+                  setStep((current) => Math.max(1, current - 1) as BusinessStepId);
+                }}
+                disabled={save.isPending}
+              >
+                <ArrowLeft />
+                Back
+              </Button>
+            )}
+            {step < 4 ? (
+              <Button
+                type="button"
+                className="rounded-full px-6 shadow-xs"
+                onClick={() => void handleNext()}
+                disabled={!isHydrated}
+              >
+                Continue
+                <ArrowRight />
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                className="rounded-full px-6 shadow-xs"
+                disabled={!isHydrated || save.isPending}
+              >
+                {save.isPending ? 'Saving…' : 'Create business page'}
+              </Button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
+          <FormError message={formError} />
+          {onCancel && (
+            <Button
+              type="button"
+              variant="ghost"
+              className="rounded-full px-5"
+              onClick={onCancel}
+              disabled={save.isPending}
+            >
+              Cancel
+            </Button>
+          )}
+          <Button
+            type="submit"
+            className="rounded-full px-6 shadow-xs"
+            disabled={!isHydrated || save.isPending}
+          >
+            {save.isPending ? 'Saving…' : mode === 'create' ? 'Create business page' : 'Save changes'}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

@@ -8,6 +8,8 @@ import { QueryProvider } from '@/components/providers/query-provider';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 import { Toaster } from '@supporters/ui-web/components/sonner';
 import { EnquiryModal } from '@/components/common/EnquiryModal';
+import { AuthModal } from '@/features/auth/auth-modal';
+import { BusinessOnboardingModal } from '@/features/business/business-onboarding-modal';
 
 export const metadata: Metadata = {
   title: {
@@ -100,6 +102,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Suspense>
             <Toaster position="bottom-right" richColors closeButton />
             <EnquiryModal />
+            <AuthModal />
+            <BusinessOnboardingModal />
           </AppProvider>
         </QueryProvider>
       </body>
