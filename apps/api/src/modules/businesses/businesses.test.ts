@@ -263,6 +263,64 @@ describe('GET /v1/businesses/:slug', () => {
   });
 });
 
+describe('DELETE /v1/me/business', () => {
+  it('rejects guests and owners without a business page', async () => {
+    expect((await call(ctx, 'DELETE', '/v1/me/business')).statusCode).toBe(401);
+    const session = await registerMobile(ctx);
+    expect((await call(ctx, 'DELETE', '/v1/me/business', { as: session })).statusCode).toBe(404);
+  });
+
+  it('deletes the business page, cleans up saves/outbox/audit, and lets the user create another', async () => {
+    const { session, business } = await signUpOwner(ctx, refs);
+    await call(ctx, 'PUT', `/v1/saves/business/${business.id}`, { as: session });
+
+    const deleted = await call(ctx, 'DELETE', '/v1/me/business', { as: session });
+    expect(deleted.statusCode).toBe(204);
+
+    expect((await call(ctx, 'GET', '/v1/me/business', { as: session })).statusCode).toBe(404);
+    expect((await call(ctx, 'GET', `/v1/businesses/${business.slug}`)).statusCode).toBe(404);
+    expect(
+      await prisma.save.count({ where: { targetType: 'business', targetId: business.id } }),
+    ).toBe(0);
+    expect(
+      await prisma.outboxEvent.findFirst({
+        where: { type: 'search.sync', payload: { path: ['id'], equals: business.id } },
+      }),
+    ).not.toBeNull();
+    expect(
+      await prisma.auditLog.findFirst({
+        where: { action: 'business.deleted', targetId: business.id },
+      }),
+    ).not.toBeNull();
+
+    const recreated = await call(ctx, 'POST', '/v1/me/business', {
+      as: session,
+      body: businessBody(refs, { name: 'Reborn Traders' }),
+    });
+    expect(recreated.statusCode).toBe(201);
+  });
+
+  it('refuses deletion when the business has an active renewing Premium subscription', async () => {
+    const { session, business } = await signUpOwner(ctx, refs);
+    await prisma.subscription.create({
+      data: {
+        businessId: business.id,
+        createdByUserId: session.user.id,
+        providerSubscriptionId: 'sub_test_active',
+        status: 'active',
+        cancelAtPeriodEnd: false,
+        amountPaise: 99_900,
+        idempotencyKey: 'idem-delete-test',
+        requestHash: 'hash',
+      },
+    });
+
+    const response = await call(ctx, 'DELETE', '/v1/me/business', { as: session });
+    expect(response.statusCode).toBe(409);
+    expect(problemCode(response)).toBe('INVALID_STATE');
+  });
+});
+
 describe('slugify', () => {
   it('makes URL-safe slugs and falls back for non-Latin names', () => {
     expect(slugify('  Shrée Gaṇesh & Sons  ')).toBe('shree-ganesh-and-sons');

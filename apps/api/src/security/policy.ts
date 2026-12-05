@@ -77,6 +77,7 @@ export const POLICY = {
     'DELETE /v1/blocks/:userId',
     'DELETE /v1/comments/:id',
     'DELETE /v1/follows/:businessId',
+    'DELETE /v1/me/business',
     'DELETE /v1/me/business/posts/:id',
     'DELETE /v1/me/business/products/:id',
     'DELETE /v1/me/business/services/:id',
