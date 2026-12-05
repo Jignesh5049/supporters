@@ -1,9 +1,10 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Settings } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageSkeleton } from '@/components/catalog/page-skeleton';
 import { requireMyBusiness } from '@/dal/my-business';
+import { DeleteBusinessCard } from '@/features/business/delete-business-card';
 import { HubHeader } from '@/features/business/hub-header';
 import { toHubBusiness } from '@/features/business/hub-mappers';
 import { ContactVisibility } from '@/features/settings/contact-visibility';
@@ -22,34 +23,42 @@ async function BusinessSettings() {
   return (
     <div className="space-y-6 pb-12">
       <HubHeader business={toHubBusiness(business)} />
-      <h1 className="text-title font-bold text-foreground">Page settings</h1>
+      <header className="flex items-center gap-3.5">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+          <Settings className="size-5" aria-hidden />
+        </span>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Page settings</h1>
+          <p className="text-sm text-muted-foreground">
+            Manage public contact visibility, billing shortcuts, and page deletion
+          </p>
+        </div>
+      </header>
 
-      <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
-        <h2 className="text-body font-bold text-foreground">Visibility</h2>
+      <section className="space-y-3 rounded-3xl border border-border bg-card p-6 shadow-xs">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">Visibility</h2>
         <ContactVisibility
           business={{ name: business.name, isContactPublic: business.isContactPublic }}
         />
       </section>
 
-      <section className="space-y-2 rounded-2xl border border-border bg-card p-5">
-        <h2 className="text-body font-bold text-foreground">More</h2>
-        {LINKS.map(({ href, label }) => (
-          <Link
-            key={href}
-            href={href}
-            className="flex items-center justify-between rounded-xl border border-border px-3 py-2.5 text-body-sm font-medium text-foreground hover:bg-muted"
-          >
-            {label}
-            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-          </Link>
-        ))}
+      <section className="space-y-3 rounded-3xl border border-border bg-card p-6 shadow-xs">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">More</h2>
+        <div className="space-y-2">
+          {LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex items-center justify-between rounded-2xl border border-border/80 px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-primary/30 hover:bg-primary-soft/30"
+            >
+              {label}
+              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+            </Link>
+          ))}
+        </div>
       </section>
 
-      {/*
-        TODO(web-real-data): "Deactivate page" and "Delete page" need API routes that do not exist
-        (the business can only be created, updated and verified). The earlier mock buttons did
-        nothing, so they are gone rather than faked.
-      */}
+      <DeleteBusinessCard businessName={business.name} />
     </div>
   );
 }
