@@ -84,7 +84,10 @@ export function CreateScreen() {
   if (myBusiness.isPending) return <SafeAreaView edges={[]} className="bg-background flex-1" />;
   if (myBusiness.error instanceof ApiError && myBusiness.error.code === ApiErrorCode.NotFound) {
     return (
-      <SafeAreaView edges={[]} className="bg-background flex-1 items-center justify-center gap-3 p-8">
+      <SafeAreaView
+        edges={[]}
+        className="bg-background flex-1 items-center justify-center gap-3 p-8"
+      >
         <Text className="text-center text-base font-semibold">Only business pages can post</Text>
         <Text variant="muted" className="text-center">
           Create your business page to share updates, products and offers.

@@ -92,7 +92,9 @@ export function ProfileScreen() {
               posts={myPosts}
               postActions={postActions}
               products={myProducts}
-              onOpenProduct={(productId) => router.push(`/product/${encodeURIComponent(productId)}`)}
+              onOpenProduct={(productId) =>
+                router.push(`/product/${encodeURIComponent(productId)}`)
+              }
               onEditProfile={openEdit}
             />
           </ScrollView>

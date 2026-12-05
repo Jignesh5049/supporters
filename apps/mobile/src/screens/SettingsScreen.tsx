@@ -75,154 +75,156 @@ export function SettingsScreen() {
     <RequireSession title="Settings" description="Sign in to manage your account and settings.">
       <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={goBack} style={styles.backBtn} accessibilityLabel="Go back">
-            <ArrowLeft size={20} color={colors.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Settings & Preferences</Text>
-        </View>
-
-        <View style={styles.content}>
-          <Text style={styles.sectionHeader}>ACCOUNT & PROFILE</Text>
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <View>
-                <Text style={styles.rowTitle}>Registered Name</Text>
-                <Text style={styles.rowSub}>{me?.name}</Text>
-              </View>
-            </View>
-            <View style={styles.rowDivider} />
-            <View style={styles.row}>
-              <View>
-                <Text style={styles.rowTitle}>Email</Text>
-                <Text style={styles.rowSub}>{me?.email ?? 'Not added'}</Text>
-              </View>
-            </View>
-            <View style={styles.rowDivider} />
-            <View style={styles.row}>
-              <View>
-                <Text style={styles.rowTitle}>Mobile number</Text>
-                <Text style={styles.rowSub}>{me?.phone}</Text>
-              </View>
-            </View>
+          <View style={styles.header}>
+            <TouchableOpacity onPress={goBack} style={styles.backBtn} accessibilityLabel="Go back">
+              <ArrowLeft size={20} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Settings & Preferences</Text>
           </View>
 
-          <Text style={styles.sectionHeader}>NOTIFICATIONS & ALERTS</Text>
-          <View style={styles.card}>
-            <TouchableOpacity
-              style={styles.row}
-              onPress={() => router.push('/account/notifications')}
-              accessibilityRole="button"
-            >
-              <View style={styles.toggleTextCol}>
-                <Text style={styles.rowTitle}>Notification settings</Text>
-                <Text style={styles.rowSub}>Choose what is sent by push and email</Text>
+          <View style={styles.content}>
+            <Text style={styles.sectionHeader}>ACCOUNT & PROFILE</Text>
+            <View style={styles.card}>
+              <View style={styles.row}>
+                <View>
+                  <Text style={styles.rowTitle}>Registered Name</Text>
+                  <Text style={styles.rowSub}>{me?.name}</Text>
+                </View>
               </View>
-              <Bell size={16} color="#667085" />
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.sectionHeader}>PRIVACY</Text>
-          <View style={styles.card}>
-            <View style={styles.toggleRow}>
-              <View style={styles.toggleTextCol}>
-                <Text style={styles.rowTitle}>Show Number on Catalog</Text>
-                <Text style={styles.rowSub}>
-                  {showPhoneOnCatalog
-                    ? 'Buyers can see your business contact number on your storefront'
-                    : 'Your business contact number is hidden from your storefront'}
-                </Text>
+              <View style={styles.rowDivider} />
+              <View style={styles.row}>
+                <View>
+                  <Text style={styles.rowTitle}>Email</Text>
+                  <Text style={styles.rowSub}>{me?.email ?? 'Not added'}</Text>
+                </View>
               </View>
-              <Switch
-                value={showPhoneOnCatalog}
-                disabled={!business || updateBusiness.isPending}
-                onValueChange={handleToggleShowPhone}
-                trackColor={{ false: '#D1D5DB', true: colors.primary }}
-              />
+              <View style={styles.rowDivider} />
+              <View style={styles.row}>
+                <View>
+                  <Text style={styles.rowTitle}>Mobile number</Text>
+                  <Text style={styles.rowSub}>{me?.phone}</Text>
+                </View>
+              </View>
             </View>
-            <View style={styles.rowDivider} />
-            <TouchableOpacity
-              style={styles.row}
-              onPress={() => router.push('/account/sessions')}
-              accessibilityRole="button"
-            >
-              <View style={styles.toggleTextCol}>
-                <Text style={styles.rowTitle}>Active sessions</Text>
-                <Text style={styles.rowSub}>See and sign out the devices you are signed in on</Text>
-              </View>
-              <ChevronRight size={16} color="#667085" />
-            </TouchableOpacity>
-            <View style={styles.rowDivider} />
-            <TouchableOpacity
-              style={styles.row}
-              onPress={() => router.push('/account/password')}
-              accessibilityRole="button"
-            >
-              <View style={styles.toggleTextCol}>
-                <Text style={styles.rowTitle}>Change password</Text>
-                <Text style={styles.rowSub}>Signs you out on your other devices</Text>
-              </View>
-              <ChevronRight size={16} color="#667085" />
-            </TouchableOpacity>
-            <View style={styles.rowDivider} />
-            <TouchableOpacity
-              style={styles.row}
-              onPress={() => router.push('/account/export')}
-              accessibilityRole="button"
-            >
-              <View style={styles.toggleTextCol}>
-                <Text style={styles.rowTitle}>Download my data</Text>
-                <Text style={styles.rowSub}>Get a copy of the data we hold about you</Text>
-              </View>
-              <Download size={16} color="#667085" />
-            </TouchableOpacity>
-          </View>
 
-          <Text style={styles.sectionHeader}>SUPPORT & ABOUT</Text>
-          <View style={styles.card}>
-            <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.help)}>
-              <Text style={styles.rowTitle}>Help & Support</Text>
-              <ExternalLink size={16} color="#667085" />
-            </TouchableOpacity>
-            <View style={styles.rowDivider} />
-            <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.terms)}>
-              <Text style={styles.rowTitle}>Terms of Service</Text>
-              <ExternalLink size={16} color="#667085" />
-            </TouchableOpacity>
-            <View style={styles.rowDivider} />
-            <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.privacy)}>
-              <Text style={styles.rowTitle}>Privacy Policy</Text>
-              <ExternalLink size={16} color="#667085" />
-            </TouchableOpacity>
-            <View style={styles.rowDivider} />
-            <View style={styles.row}>
-              <Text style={styles.rowTitle}>App Version</Text>
-              <Text style={styles.rowSub}>v{Constants.expoConfig?.version ?? '0.0.0'}</Text>
+            <Text style={styles.sectionHeader}>NOTIFICATIONS & ALERTS</Text>
+            <View style={styles.card}>
+              <TouchableOpacity
+                style={styles.row}
+                onPress={() => router.push('/account/notifications')}
+                accessibilityRole="button"
+              >
+                <View style={styles.toggleTextCol}>
+                  <Text style={styles.rowTitle}>Notification settings</Text>
+                  <Text style={styles.rowSub}>Choose what is sent by push and email</Text>
+                </View>
+                <Bell size={16} color="#667085" />
+              </TouchableOpacity>
             </View>
-          </View>
 
-          <Text style={styles.sectionHeader}>DANGER ZONE</Text>
-          <View style={styles.card}>
-            <TouchableOpacity
-              style={styles.deleteRow}
-              onPress={() => router.push('/account/delete')}
-              accessibilityRole="button"
-            >
-              <View style={{ flex: 1, paddingRight: 8 }}>
-                <Text style={styles.deleteTitle}>Delete Account</Text>
-                <Text style={styles.rowSub}>
-                  Erase your account, business profile and catalog after a cooling-off period
-                </Text>
+            <Text style={styles.sectionHeader}>PRIVACY</Text>
+            <View style={styles.card}>
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleTextCol}>
+                  <Text style={styles.rowTitle}>Show Number on Catalog</Text>
+                  <Text style={styles.rowSub}>
+                    {showPhoneOnCatalog
+                      ? 'Buyers can see your business contact number on your storefront'
+                      : 'Your business contact number is hidden from your storefront'}
+                  </Text>
+                </View>
+                <Switch
+                  value={showPhoneOnCatalog}
+                  disabled={!business || updateBusiness.isPending}
+                  onValueChange={handleToggleShowPhone}
+                  trackColor={{ false: '#D1D5DB', true: colors.primary }}
+                />
               </View>
-              <Trash2 size={16} color={colors.danger} />
+              <View style={styles.rowDivider} />
+              <TouchableOpacity
+                style={styles.row}
+                onPress={() => router.push('/account/sessions')}
+                accessibilityRole="button"
+              >
+                <View style={styles.toggleTextCol}>
+                  <Text style={styles.rowTitle}>Active sessions</Text>
+                  <Text style={styles.rowSub}>
+                    See and sign out the devices you are signed in on
+                  </Text>
+                </View>
+                <ChevronRight size={16} color="#667085" />
+              </TouchableOpacity>
+              <View style={styles.rowDivider} />
+              <TouchableOpacity
+                style={styles.row}
+                onPress={() => router.push('/account/password')}
+                accessibilityRole="button"
+              >
+                <View style={styles.toggleTextCol}>
+                  <Text style={styles.rowTitle}>Change password</Text>
+                  <Text style={styles.rowSub}>Signs you out on your other devices</Text>
+                </View>
+                <ChevronRight size={16} color="#667085" />
+              </TouchableOpacity>
+              <View style={styles.rowDivider} />
+              <TouchableOpacity
+                style={styles.row}
+                onPress={() => router.push('/account/export')}
+                accessibilityRole="button"
+              >
+                <View style={styles.toggleTextCol}>
+                  <Text style={styles.rowTitle}>Download my data</Text>
+                  <Text style={styles.rowSub}>Get a copy of the data we hold about you</Text>
+                </View>
+                <Download size={16} color="#667085" />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.sectionHeader}>SUPPORT & ABOUT</Text>
+            <View style={styles.card}>
+              <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.help)}>
+                <Text style={styles.rowTitle}>Help & Support</Text>
+                <ExternalLink size={16} color="#667085" />
+              </TouchableOpacity>
+              <View style={styles.rowDivider} />
+              <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.terms)}>
+                <Text style={styles.rowTitle}>Terms of Service</Text>
+                <ExternalLink size={16} color="#667085" />
+              </TouchableOpacity>
+              <View style={styles.rowDivider} />
+              <TouchableOpacity style={styles.row} onPress={() => openLink(LEGAL_LINKS.privacy)}>
+                <Text style={styles.rowTitle}>Privacy Policy</Text>
+                <ExternalLink size={16} color="#667085" />
+              </TouchableOpacity>
+              <View style={styles.rowDivider} />
+              <View style={styles.row}>
+                <Text style={styles.rowTitle}>App Version</Text>
+                <Text style={styles.rowSub}>v{Constants.expoConfig?.version ?? '0.0.0'}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.sectionHeader}>DANGER ZONE</Text>
+            <View style={styles.card}>
+              <TouchableOpacity
+                style={styles.deleteRow}
+                onPress={() => router.push('/account/delete')}
+                accessibilityRole="button"
+              >
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={styles.deleteTitle}>Delete Account</Text>
+                  <Text style={styles.rowSub}>
+                    Erase your account, business profile and catalog after a cooling-off period
+                  </Text>
+                </View>
+                <Trash2 size={16} color={colors.danger} />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+              <LogOut size={16} color={colors.textSecondary} />
+              <Text style={styles.logoutText}>Sign Out of Supporters</Text>
             </TouchableOpacity>
           </View>
-
-          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-            <LogOut size={16} color={colors.textSecondary} />
-            <Text style={styles.logoutText}>Sign Out of Supporters</Text>
-          </TouchableOpacity>
-        </View>
         </ScrollView>
       </SafeAreaView>
     </RequireSession>

@@ -133,121 +133,123 @@ export function WithdrawalScreen() {
         style={styles.screen}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-      <View style={styles.topBar}>
-        <TouchableOpacity
-          onPress={() => navigate('wallet')}
-          style={styles.iconBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <ArrowLeft size={20} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.title} accessibilityRole="header">
-          Withdraw money
-        </Text>
-        <View style={styles.iconBtn} />
-      </View>
+        <View style={styles.topBar}>
+          <TouchableOpacity
+            onPress={() => navigate('wallet')}
+            style={styles.iconBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <ArrowLeft size={20} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.title} accessibilityRole="header">
+            Withdraw money
+          </Text>
+          <View style={styles.iconBtn} />
+        </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {step === 'done' ? (
-          <View style={styles.card}>
-            <CheckCircle2 size={44} color={colors.success} />
-            <Text style={styles.cardTitle}>Withdrawal requested</Text>
-            <Text style={styles.note}>
-              We approve requests within 3 working days and then pay out. You will get a
-              notification at each step.
-            </Text>
-            <PrimaryButton label="Back to wallet" onPress={() => navigate('wallet')} />
-          </View>
-        ) : (
-          <>
-            <PayoutAccountCard account={payout} />
-
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {step === 'done' ? (
             <View style={styles.card}>
-              <Text style={styles.cardTitle} accessibilityRole="header">
-                Withdraw
-              </Text>
+              <CheckCircle2 size={44} color={colors.success} />
+              <Text style={styles.cardTitle}>Withdrawal requested</Text>
               <Text style={styles.note}>
-                Available {formatRupees(balance.amountPaise)}. Minimum{' '}
-                {formatRupees(minWithdrawal.amountPaise)}, one request at a time. We pay any fees.
+                We approve requests within 3 working days and then pay out. You will get a
+                notification at each step.
               </Text>
-              {!payout && <Text style={styles.note}>Add your payout details above first.</Text>}
-              {payout?.validationStatus === 'pending' && (
-                <Text style={styles.note}>Your payout details are being verified by the bank.</Text>
-              )}
-              {payout?.validationStatus === 'failed' && (
-                <Text style={styles.error} accessibilityRole="alert">
-                  The bank could not verify these details. Change them above and try again.
-                </Text>
-              )}
-              {blockedUntil && (
-                <Text style={styles.notice}>
-                  You changed your payout details recently. Withdrawals open again on{' '}
-                  {formatDateTime(blockedUntil)} ({WALLET.payoutDetailsCooldownHours}-hour safety
-                  pause).
-                </Text>
-              )}
-
-              {step === 'form' && (
-                <>
-                  <Field
-                    label="Amount in rupees"
-                    value={amountText}
-                    editable={isReady}
-                    keyboardType="decimal-pad"
-                    placeholder={`${minWithdrawal.amountPaise / 100}`}
-                    error={amountError}
-                    onChangeText={(text) => {
-                      setAmountText(text);
-                      idempotencyKey.current = null;
-                    }}
-                  />
-                  <PrimaryButton label="Review" onPress={handleReview} disabled={!isReady} />
-                </>
-              )}
-
-              {step === 'review' && payout && paise !== null && (
-                <>
-                  <View style={styles.summary}>
-                    <SummaryRow label="Amount" value={formatRupees(paise)} />
-                    <SummaryRow label="To" value={payout.maskedDestination} />
-                    <SummaryRow label="Name" value={payout.holderName} />
-                  </View>
-                  <Text style={styles.note}>
-                    You will be asked to confirm with your fingerprint, face or device passcode.
-                  </Text>
-                  {withdraw.isError && !wasCancelled && (
-                    <Text style={styles.error} accessibilityRole="alert">
-                      {withdrawalMessage(withdraw.error)}
-                    </Text>
-                  )}
-                  {wasCancelled && (
-                    <Text style={styles.note} accessibilityRole="alert">
-                      Not confirmed, so nothing was sent.
-                    </Text>
-                  )}
-                  <PrimaryButton
-                    label={withdraw.isPending ? 'Sending...' : 'Confirm withdrawal'}
-                    onPress={handleConfirm}
-                    disabled={withdraw.isPending}
-                  />
-                  <TouchableOpacity
-                    onPress={() => {
-                      withdraw.reset();
-                      setStep('form');
-                    }}
-                    disabled={withdraw.isPending}
-                    style={styles.linkBtn}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.linkBtnText}>Edit amount</Text>
-                  </TouchableOpacity>
-                </>
-              )}
+              <PrimaryButton label="Back to wallet" onPress={() => navigate('wallet')} />
             </View>
-          </>
-        )}
-      </ScrollView>
+          ) : (
+            <>
+              <PayoutAccountCard account={payout} />
+
+              <View style={styles.card}>
+                <Text style={styles.cardTitle} accessibilityRole="header">
+                  Withdraw
+                </Text>
+                <Text style={styles.note}>
+                  Available {formatRupees(balance.amountPaise)}. Minimum{' '}
+                  {formatRupees(minWithdrawal.amountPaise)}, one request at a time. We pay any fees.
+                </Text>
+                {!payout && <Text style={styles.note}>Add your payout details above first.</Text>}
+                {payout?.validationStatus === 'pending' && (
+                  <Text style={styles.note}>
+                    Your payout details are being verified by the bank.
+                  </Text>
+                )}
+                {payout?.validationStatus === 'failed' && (
+                  <Text style={styles.error} accessibilityRole="alert">
+                    The bank could not verify these details. Change them above and try again.
+                  </Text>
+                )}
+                {blockedUntil && (
+                  <Text style={styles.notice}>
+                    You changed your payout details recently. Withdrawals open again on{' '}
+                    {formatDateTime(blockedUntil)} ({WALLET.payoutDetailsCooldownHours}-hour safety
+                    pause).
+                  </Text>
+                )}
+
+                {step === 'form' && (
+                  <>
+                    <Field
+                      label="Amount in rupees"
+                      value={amountText}
+                      editable={isReady}
+                      keyboardType="decimal-pad"
+                      placeholder={`${minWithdrawal.amountPaise / 100}`}
+                      error={amountError}
+                      onChangeText={(text) => {
+                        setAmountText(text);
+                        idempotencyKey.current = null;
+                      }}
+                    />
+                    <PrimaryButton label="Review" onPress={handleReview} disabled={!isReady} />
+                  </>
+                )}
+
+                {step === 'review' && payout && paise !== null && (
+                  <>
+                    <View style={styles.summary}>
+                      <SummaryRow label="Amount" value={formatRupees(paise)} />
+                      <SummaryRow label="To" value={payout.maskedDestination} />
+                      <SummaryRow label="Name" value={payout.holderName} />
+                    </View>
+                    <Text style={styles.note}>
+                      You will be asked to confirm with your fingerprint, face or device passcode.
+                    </Text>
+                    {withdraw.isError && !wasCancelled && (
+                      <Text style={styles.error} accessibilityRole="alert">
+                        {withdrawalMessage(withdraw.error)}
+                      </Text>
+                    )}
+                    {wasCancelled && (
+                      <Text style={styles.note} accessibilityRole="alert">
+                        Not confirmed, so nothing was sent.
+                      </Text>
+                    )}
+                    <PrimaryButton
+                      label={withdraw.isPending ? 'Sending...' : 'Confirm withdrawal'}
+                      onPress={handleConfirm}
+                      disabled={withdraw.isPending}
+                    />
+                    <TouchableOpacity
+                      onPress={() => {
+                        withdraw.reset();
+                        setStep('form');
+                      }}
+                      disabled={withdraw.isPending}
+                      style={styles.linkBtn}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.linkBtnText}>Edit amount</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
+              </View>
+            </>
+          )}
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

@@ -55,9 +55,7 @@ describe('encrypted-storage', () => {
 
   it('uses in-memory storage on web without touching native storage or MMKV', async () => {
     Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
-    jest
-      .spyOn(TurboModuleRegistry, 'get')
-      .mockReturnValue({ install: () => undefined } as never);
+    jest.spyOn(TurboModuleRegistry, 'get').mockReturnValue({ install: () => undefined } as never);
 
     const store = await getEncryptedStorage();
     store.set('k', 'v');
@@ -69,9 +67,7 @@ describe('encrypted-storage', () => {
 
   it('opens AES-256 encrypted MMKV with a SecureStore key when NitroModules is present', async () => {
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
-    jest
-      .spyOn(TurboModuleRegistry, 'get')
-      .mockReturnValue({ install: () => undefined } as never);
+    jest.spyOn(TurboModuleRegistry, 'get').mockReturnValue({ install: () => undefined } as never);
 
     const data = new Map<string, string>();
     const clearAll = jest.fn(() => data.clear());
@@ -107,9 +103,7 @@ describe('encrypted-storage', () => {
 
   it('degrades gracefully to in-memory storage if opening MMKV throws', async () => {
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
-    jest
-      .spyOn(TurboModuleRegistry, 'get')
-      .mockReturnValue({ install: () => undefined } as never);
+    jest.spyOn(TurboModuleRegistry, 'get').mockReturnValue({ install: () => undefined } as never);
     mockCreateMMKV.mockImplementation(() => {
       throw new Error('NitroModules failed');
     });
