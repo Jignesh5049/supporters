@@ -51,22 +51,24 @@ export default function RegisterPage() {
     }
   }, [form]);
 
-  const handleSubmit = form.handleSubmit(async ({ name, phone, dateOfBirth, password, referralCode }) => {
-    // A failure is shown from `sendOtp.error`.
-    const isSent = await sendOtp.mutateAsync({ purpose: OtpPurpose.Signup, phone }).then(
-      () => true,
-      () => false,
-    );
-    if (!isSent) return;
-    pendingFlow.setSignup({
-      name,
-      phone,
-      dateOfBirth,
-      password,
-      ...(referralCode ? { referralCode } : {}),
-    });
-    router.push('/verify');
-  });
+  const handleSubmit = form.handleSubmit(
+    async ({ name, phone, dateOfBirth, password, referralCode }) => {
+      // A failure is shown from `sendOtp.error`.
+      const isSent = await sendOtp.mutateAsync({ purpose: OtpPurpose.Signup, phone }).then(
+        () => true,
+        () => false,
+      );
+      if (!isSent) return;
+      pendingFlow.setSignup({
+        name,
+        phone,
+        dateOfBirth,
+        password,
+        ...(referralCode ? { referralCode } : {}),
+      });
+      router.push('/verify');
+    },
+  );
 
   return (
     <AuthShell
