@@ -13,6 +13,7 @@ export const toMe = (user: User): Me => ({
   phone: user.phone,
   email: user.email,
   emailVerified: user.emailVerifiedAt !== null,
+  dateOfBirth: user.dateOfBirth ? user.dateOfBirth.toISOString().slice(0, 10) : null,
   role: user.role,
   cityId: user.cityId,
   createdAt: user.createdAt.toISOString(),
@@ -44,6 +45,13 @@ export class UsersService {
       data: {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.cityId !== undefined ? { cityId: input.cityId } : {}),
+        ...(input.dateOfBirth !== undefined
+          ? {
+              dateOfBirth: input.dateOfBirth
+                ? new Date(`${input.dateOfBirth}T00:00:00.000Z`)
+                : null,
+            }
+          : {}),
       },
     });
     return count === 1 ? this.getMe(userId) : null;

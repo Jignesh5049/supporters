@@ -66,8 +66,7 @@ const postLimitReached = (limit: number) =>
   new AppError(409, ErrorCode.PostLimitReached, 'Weekly post limit reached', {
     detail: `The free plan allows ${limit} posts in any 7 days. Try again later or upgrade to Premium.`,
   });
-const needsMedia = () =>
-  invalidField('body.mediaIds', 'Add at least one image or a video to publish');
+const needsContent = () => invalidField('body.body', 'Add text or media to publish');
 const mediaInUse = () => invalidField('body.mediaIds', 'A file is already used by another post');
 
 const isVideo = (upload: Pick<Upload, 'contentType'>) => upload.contentType.startsWith('video/');
@@ -153,7 +152,9 @@ export class PostsService {
     await this.assertAttachment(business.id, input);
     const uploads = await this.readyMedia(userId, input.mediaIds);
     const isPublishing = input.status === 'published';
-    if (isPublishing && uploads.length === 0) throw needsMedia();
+    if (isPublishing && input.body.trim().length === 0 && uploads.length === 0) {
+      throw needsContent();
+    }
 
     return this.write(business, isPublishing, uploads, (tx) =>
       tx.post.create({
@@ -212,7 +213,8 @@ export class PostsService {
       const mediaCount = uploads
         ? uploads.length
         : await this.prisma.postMedia.count({ where: { postId: id } });
-      if (mediaCount === 0) throw needsMedia();
+      const nextBody = (input.body ?? current.body).trim();
+      if (nextBody.length === 0 && mediaCount === 0) throw needsContent();
     }
 
     return this.write(business, isPublishing, uploads, (tx) =>

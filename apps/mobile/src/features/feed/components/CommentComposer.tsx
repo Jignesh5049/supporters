@@ -48,8 +48,8 @@ export function CommentComposer({
       <View className="flex-row items-center gap-2">
         <Input
           className="flex-1"
-          placeholder="Add a comment"
-          accessibilityLabel="Add a comment"
+          placeholder={replyingTo ? 'Write a reply' : 'Add a comment'}
+          accessibilityLabel={replyingTo ? 'Write a reply' : 'Add a comment'}
           value={body}
           onChangeText={setBody}
           maxLength={TEXT_LIMITS.comment.max}

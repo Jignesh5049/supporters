@@ -12,10 +12,12 @@ import type { InfiniteData, QueryClient } from '@tanstack/react-query';
  */
 export const socialKeys = {
   all: ['social'] as const,
-  feed: (city: string | null) => ['social', 'feed', city] as const,
+  feed: (city: string | null, includeSeen = false) =>
+    ['social', 'feed', city, includeSeen ? 'older' : 'fresh'] as const,
   post: (id: string) => ['social', 'post', id] as const,
   businessPosts: (businessId: string) => ['social', 'business-posts', businessId] as const,
   saves: (type: SaveTargetType | null) => ['social', 'saves', type] as const,
+  postComments: (postId: string) => ['comments', postId] as const,
   comments: (postId: string, parentId: string | null) => ['comments', postId, parentId] as const,
   follow: (businessId: string) => ['follow', businessId] as const,
   following: ['following'] as const,

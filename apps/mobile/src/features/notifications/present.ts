@@ -27,8 +27,9 @@ export function notificationHref(target: Notification['target']): string | null 
     case NotificationTargetType.Wallet:
       path = '/wallet';
       break;
+    // The page slug is sent for business targets; without it (page gone) the owner hub is the fallback.
     case NotificationTargetType.Business:
-      path = '/hub';
+      path = target.slug ? `/business/${pathSegment(target.slug)}` : '/hub';
       break;
     case NotificationTargetType.Account:
       path = '/settings';

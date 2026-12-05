@@ -29,6 +29,7 @@ interface Discover {
   featured: { id: string; kind: string }[];
   nearYou: { city: { id: string } | null; data: { id: string }[] };
   suggested: { id: string }[];
+  businesses: { id: string }[];
 }
 
 const discover = async (as?: MobileSession, query = '') => {
@@ -184,5 +185,19 @@ describe('GET /v1/discover', () => {
     const response = await call(ctx, 'GET', '/v1/discover?city=nope');
     expect(response.statusCode).toBe(400);
     expect((await call(ctx, 'GET', '/v1/discover?sort=x')).statusCode).toBe(400);
+  });
+
+  it('lists indexable businesses newest-first in businesses and excludes suspended owners', async () => {
+    const older = await signUpOwner(ctx, refs, { name: 'Older Co' });
+    const newer = await signUpOwner(ctx, refs, { name: 'Newer Co' });
+    const suspended = await signUpOwner(ctx, refs, { name: 'Suspended Co' });
+    await prisma.user.update({
+      where: { id: suspended.session.user.id },
+      data: { status: 'suspended' },
+    });
+
+    const result = await discover();
+    expect(ids(result.businesses)).toEqual([newer.business.id, older.business.id]);
+    expect(ids(result.businesses)).not.toContain(suspended.business.id);
   });
 });

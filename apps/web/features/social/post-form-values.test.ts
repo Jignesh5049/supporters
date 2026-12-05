@@ -39,11 +39,14 @@ describe('toCreateInput', () => {
     });
   });
 
-  it('requires media to publish, but not for a draft', () => {
-    const published = toCreateInput({ ...valid, media: [] });
-    expect(published).toMatchObject({ ok: false });
-    expect(!published.ok && published.issues[0]?.path).toBe('mediaIds');
-    expect(toCreateInput({ ...valid, media: [], status: 'draft' }).ok).toBe(true);
+  it('allows text-only or media-only published posts, and requires content to publish', () => {
+    expect(toCreateInput({ ...valid, media: [] }).ok).toBe(true);
+    expect(toCreateInput({ ...valid, body: '' }).ok).toBe(true);
+
+    const emptyPublished = toCreateInput({ ...valid, body: '   ', media: [] });
+    expect(emptyPublished).toMatchObject({ ok: false });
+    expect(!emptyPublished.ok && emptyPublished.issues[0]?.path).toBe('body');
+    expect(toCreateInput({ ...valid, body: '', media: [], status: 'draft' }).ok).toBe(true);
   });
 
   it('requires an offer tag on offers and drops offer fields on other types', () => {

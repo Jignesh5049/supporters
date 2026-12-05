@@ -51,7 +51,7 @@ export default function RegisterPage() {
     }
   }, [form]);
 
-  const handleSubmit = form.handleSubmit(async ({ name, phone, password, referralCode }) => {
+  const handleSubmit = form.handleSubmit(async ({ name, phone, dateOfBirth, password, referralCode }) => {
     // A failure is shown from `sendOtp.error`.
     const isSent = await sendOtp.mutateAsync({ purpose: OtpPurpose.Signup, phone }).then(
       () => true,
@@ -61,6 +61,7 @@ export default function RegisterPage() {
     pendingFlow.setSignup({
       name,
       phone,
+      dateOfBirth,
       password,
       ...(referralCode ? { referralCode } : {}),
     });
@@ -100,6 +101,15 @@ export default function RegisterPage() {
           leadingIcon={<Phone />}
           error={errors.phone?.message}
           {...form.register('phone')}
+        />
+        <FormField
+          label="Date of birth"
+          type="date"
+          autoComplete="bday"
+          placeholder="YYYY-MM-DD"
+          max={new Date().toISOString().slice(0, 10)}
+          error={errors.dateOfBirth?.message}
+          {...form.register('dateOfBirth')}
         />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <FormField

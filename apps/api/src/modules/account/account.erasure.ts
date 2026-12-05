@@ -21,9 +21,9 @@ const UPLOAD_DELETE_BATCH = 20;
  * sessions, search documents (through the outbox), and payout destinations.
  *
  * What stays, reduced to the minimum: the `users` row (name "Deleted user", a placeholder phone,
- * no email) and the business row as an empty shell, because the append-only wallet ledger,
- * payments, invoices, withdrawals and audit log point at them and must be kept for 8 years; and
- * chat messages, which remain in the other person's conversation under "Deleted user".
+ * no email, no date of birth) and the business row as an empty shell, because the append-only
+ * wallet ledger, payments, invoices, withdrawals and audit log point at them and must be kept for
+ * 8 years; and chat messages, which remain in the other person's conversation under "Deleted user".
  */
 export class AccountErasure {
   constructor(
@@ -181,6 +181,7 @@ export class AccountErasure {
         phone: `deleted:${userId}`,
         email: null,
         emailVerifiedAt: null,
+        dateOfBirth: null,
         // Not an argon2 hash, so no password can ever match it.
         passwordHash: 'erased',
         cityId: null,
@@ -304,10 +305,13 @@ export class AccountErasure {
 
     // Counters other people see are recomputed from what is left.
     await this.recountPosts(tx, [...likedPosts, ...commented, ...savedPosts]);
-    await tx.$executeRaw`
-      UPDATE comments c SET reply_count = (
-        SELECT count(*) FROM comments r WHERE r.parent_id = c.id AND r.deleted_at IS NULL)
-      WHERE c.parent_id IS NULL AND c.post_id = ANY(${commented}::uuid[])`;
+    const commentedPosts = [...new Set(commented)];
+    if (commentedPosts.length > 0) {
+      await tx.$executeRaw`
+        UPDATE comments c SET reply_count = (
+          SELECT count(*) FROM comments r WHERE r.parent_id = c.id AND r.deleted_at IS NULL)
+        WHERE c.post_id = ANY(${commentedPosts}::uuid[])`;
+    }
     if (followed.length > 0) {
       await tx.$executeRaw`
         UPDATE businesses b SET follower_count = (SELECT count(*) FROM follows f WHERE f.business_id = b.id)

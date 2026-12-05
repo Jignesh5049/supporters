@@ -1,6 +1,12 @@
 'use client';
 
-import { type Comment, type Page, TEXT_LIMITS, createCommentSchema } from '@supporters/shared';
+import {
+  COMMENT_LIMITS,
+  type Comment,
+  type Page,
+  TEXT_LIMITS,
+  createCommentSchema,
+} from '@supporters/shared';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +24,7 @@ import { Button } from '@supporters/ui-web/components/button';
 import { Label } from '@supporters/ui-web/components/label';
 import { Textarea } from '@supporters/ui-web/components/textarea';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageSquare, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, MessageSquare, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type FormEvent, useId, useState } from 'react';
@@ -33,8 +39,8 @@ import {
   adjustReplyCount,
   canDeleteComment,
   prependComment,
+  purgeCommentSubtree,
   removeComment,
-  removedByDelete,
 } from './comment-cache';
 import { socialKeys, updatePostEverywhere } from './post-cache';
 import { countLabel, formatPostTime } from './post-mappers';
@@ -61,7 +67,7 @@ const commentsOptions = (postId: string, parentId: string | null, initialPage?: 
     initialPage,
   );
 
-/** Comments on a post: one level of replies, newest first. */
+/** Comments on a post: nested threads up to `COMMENT_LIMITS.maxDepth` levels, newest first. */
 export function Comments({ postId, initialPage, viewer }: CommentsProps) {
   const pathname = usePathname();
   const comments = useInfiniteQuery(commentsOptions(postId, null, initialPage));
@@ -91,7 +97,7 @@ export function Comments({ postId, initialPage, viewer }: CommentsProps) {
         <ul className="space-y-3">
           {items.map((comment) => (
             <li key={comment.id}>
-              <CommentItem comment={comment} viewer={viewer} />
+              <CommentItem comment={comment} viewer={viewer} depth={0} />
             </li>
           ))}
         </ul>
@@ -111,91 +117,157 @@ export function Comments({ postId, initialPage, viewer }: CommentsProps) {
   );
 }
 
-function CommentItem({ comment, viewer }: { comment: Comment; viewer: CommentViewer }) {
+function CommentItem({
+  comment,
+  viewer,
+  depth = 0,
+}: {
+  comment: Comment;
+  viewer: CommentViewer;
+  depth?: number;
+}) {
   const [isReplying, setReplying] = useState(false);
   const [showReplies, setShowReplies] = useState(false);
-  const isTopLevel = comment.parentId === null;
+  const canReply = viewer.userId !== null && depth < COMMENT_LIMITS.maxDepth;
 
   return (
-    <article
-      aria-label={`Comment by ${comment.author.name}`}
-      className="flex gap-3 rounded-xl border border-border bg-card p-3.5"
-    >
-      <Avatar className="size-8">
-        <AvatarFallback className="bg-primary-soft text-caption font-bold text-primary">
-          {initials(comment.author.name)}
-        </AvatarFallback>
-      </Avatar>
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="flex flex-wrap items-center gap-2 text-caption">
-          <span className="font-bold text-foreground">{comment.author.name}</span>
-          {comment.isByBusiness && <Badge variant="secondary">Business</Badge>}
-          <time dateTime={comment.createdAt} className="text-muted-foreground">
-            {formatPostTime(comment.createdAt)}
-          </time>
-        </p>
-        <p className="text-body-sm break-words whitespace-pre-line text-foreground">
-          {comment.body}
-        </p>
-        <div className="flex flex-wrap items-center gap-1">
-          {isTopLevel && viewer.userId && (
-            <Button type="button" variant="ghost" size="xs" onClick={() => setReplying((v) => !v)}>
-              <MessageSquare aria-hidden />
-              Reply
-            </Button>
-          )}
-          {isTopLevel && comment.replyCount > 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              aria-expanded={showReplies}
-              onClick={() => setShowReplies((v) => !v)}
-            >
-              {showReplies
-                ? 'Hide replies'
-                : `View ${countLabel(comment.replyCount, 'reply', 'replies')}`}
-            </Button>
-          )}
-          {canDeleteComment(comment, viewer) && <DeleteComment comment={comment} />}
-          {viewer.userId && viewer.userId !== comment.author.id && (
-            <ReportButton targetType="comment" targetId={comment.id} size="xs" />
+    <div className={depth === 0 ? 'rounded-xl border border-border bg-card p-3.5' : ''}>
+      <article aria-label={`Comment by ${comment.author.name}`} className="flex gap-3">
+        <Avatar className={depth === 0 ? 'size-8' : 'size-7'}>
+          <AvatarFallback className="bg-primary-soft text-caption font-bold text-primary">
+            {initials(comment.author.name)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <p className="flex flex-wrap items-center gap-2 text-caption">
+            <span className="font-bold text-foreground">{comment.author.name}</span>
+            {comment.isByBusiness && <Badge variant="secondary">Business</Badge>}
+            <time dateTime={comment.createdAt} className="text-muted-foreground">
+              {formatPostTime(comment.createdAt)}
+            </time>
+          </p>
+          <p className="text-body-sm break-words whitespace-pre-line text-foreground">
+            {comment.body}
+          </p>
+          <div className="flex flex-wrap items-center gap-1">
+            {canReply && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setReplying((v) => !v)}
+              >
+                <MessageSquare aria-hidden />
+                Reply
+              </Button>
+            )}
+            {comment.replyCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                aria-expanded={showReplies}
+                onClick={() => setShowReplies((v) => !v)}
+              >
+                {showReplies ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+                {showReplies
+                  ? 'Hide replies'
+                  : `View ${countLabel(comment.replyCount, 'reply', 'replies')}`}
+              </Button>
+            )}
+            {canDeleteComment(comment, viewer) && <DeleteComment comment={comment} />}
+            {viewer.userId && viewer.userId !== comment.author.id && (
+              <ReportButton targetType="comment" targetId={comment.id} size="xs" />
+            )}
+          </div>
+          {isReplying && (
+            <CommentComposer
+              postId={comment.postId}
+              parentId={comment.id}
+              replyingToName={comment.author.name}
+              onCancel={() => setReplying(false)}
+              onDone={() => {
+                setReplying(false);
+                setShowReplies(true);
+              }}
+            />
           )}
         </div>
-        {isReplying && (
-          <CommentComposer
-            postId={comment.postId}
-            parentId={comment.id}
-            onDone={() => {
-              setReplying(false);
-              setShowReplies(true);
-            }}
-          />
-        )}
-        {isTopLevel && showReplies && <Replies parent={comment} viewer={viewer} />}
-      </div>
-    </article>
+      </article>
+      {showReplies && comment.replyCount > 0 && (
+        <Replies
+          parent={comment}
+          depth={depth + 1}
+          viewer={viewer}
+          onCollapse={() => setShowReplies(false)}
+        />
+      )}
+    </div>
   );
 }
 
-function Replies({ parent, viewer }: { parent: Comment; viewer: CommentViewer }) {
+function Replies({
+  parent,
+  depth,
+  viewer,
+  onCollapse,
+}: {
+  parent: Comment;
+  depth: number;
+  viewer: CommentViewer;
+  onCollapse: () => void;
+}) {
   const replies = useInfiniteQuery(commentsOptions(parent.postId, parent.id));
   const items = flattenPages(replies.data);
-  if (replies.isPending) return <p className="text-caption text-muted-foreground">Loading…</p>;
+  const marginClass = depth === 1 ? 'ml-3.5' : depth <= 3 ? 'ml-3' : 'ml-2';
+
   return (
-    <div className="space-y-2 pt-1">
-      <ul className="space-y-2">
-        {items.map((reply) => (
-          <li key={reply.id}>
-            <CommentItem comment={reply} viewer={viewer} />
-          </li>
-        ))}
-      </ul>
-      {replies.hasNextPage && (
-        <Button type="button" variant="ghost" size="xs" onClick={() => replies.fetchNextPage()}>
-          Show more replies
-        </Button>
-      )}
+    <div className={`mt-3 flex gap-3 ${marginClass}`}>
+      <button
+        type="button"
+        onClick={onCollapse}
+        aria-label={`Collapse replies to ${parent.author.name}`}
+        title="Collapse thread"
+        className="group flex w-4 shrink-0 justify-center py-0.5 focus-visible:outline-none"
+      >
+        <span
+          aria-hidden
+          className="block h-full w-0.5 rounded-full bg-border transition-colors group-hover:bg-primary/60 group-focus-visible:bg-primary"
+        />
+      </button>
+      <div className="min-w-0 flex-1 space-y-3">
+        {replies.isPending ? (
+          <p className="text-caption text-muted-foreground">Loading replies…</p>
+        ) : replies.isError ? (
+          <div className="flex items-center gap-2 text-caption text-destructive">
+            <span>{errorMessage(replies.error)}</span>
+            <Button type="button" variant="ghost" size="xs" onClick={() => replies.refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <>
+            <ul className="space-y-3">
+              {items.map((reply) => (
+                <li key={reply.id}>
+                  <CommentItem comment={reply} viewer={viewer} depth={depth} />
+                </li>
+              ))}
+            </ul>
+            {replies.hasNextPage && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                disabled={replies.isFetchingNextPage}
+                onClick={() => replies.fetchNextPage()}
+              >
+                {replies.isFetchingNextPage ? 'Loading…' : 'Show more replies'}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -203,10 +275,14 @@ function Replies({ parent, viewer }: { parent: Comment; viewer: CommentViewer })
 function CommentComposer({
   postId,
   parentId,
+  replyingToName,
+  onCancel,
   onDone,
 }: {
   postId: string;
   parentId: string | null;
+  replyingToName?: string;
+  onCancel?: () => void;
   onDone?: () => void;
 }) {
   const client = useQueryClient();
@@ -222,7 +298,7 @@ function CommentComposer({
         prependComment(data, comment),
       );
       if (parentId) {
-        client.setQueryData<CommentPages>(socialKeys.comments(postId, null), (data) =>
+        client.setQueriesData<CommentPages>({ queryKey: socialKeys.postComments(postId) }, (data) =>
           adjustReplyCount(data, parentId, 1),
         );
       }
@@ -250,6 +326,11 @@ function CommentComposer({
   const label = parentId ? 'Write a reply' : 'Write a comment';
   return (
     <form onSubmit={handleSubmit} className="space-y-2" noValidate>
+      {replyingToName && (
+        <p className="text-caption text-muted-foreground">
+          Replying to <span className="font-medium text-foreground">{replyingToName}</span>
+        </p>
+      )}
       <Label htmlFor={id} className="sr-only">
         {label}
       </Label>
@@ -264,9 +345,16 @@ function CommentComposer({
       />
       <div className="flex items-center justify-between gap-3">
         <FormError message={error} />
-        <Button type="submit" size="sm" disabled={create.isPending} className="ml-auto">
-          {create.isPending ? 'Posting…' : parentId ? 'Reply' : 'Comment'}
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          {onCancel && (
+            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
+          <Button type="submit" size="sm" disabled={create.isPending}>
+            {create.isPending ? 'Posting…' : parentId ? 'Reply' : 'Comment'}
+          </Button>
+        </div>
       </div>
     </form>
   );
@@ -282,14 +370,19 @@ function DeleteComment({ comment }: { comment: Comment }) {
         (data) => removeComment(data, comment.id),
       );
       if (comment.parentId) {
-        client.setQueryData<CommentPages>(socialKeys.comments(comment.postId, null), (data) =>
-          adjustReplyCount(data, comment.parentId as string, -1),
+        client.setQueriesData<CommentPages>(
+          { queryKey: socialKeys.postComments(comment.postId) },
+          (data) => adjustReplyCount(data, comment.parentId as string, -1),
         );
       }
+      const removed = purgeCommentSubtree(client, comment);
       updatePostEverywhere(client, comment.postId, (post) => ({
         ...post,
-        commentCount: Math.max(0, post.commentCount - removedByDelete(comment)),
+        commentCount: Math.max(0, post.commentCount - removed),
       }));
+      if (comment.replyCount > 0) {
+        void client.invalidateQueries({ queryKey: socialKeys.post(comment.postId) });
+      }
       notify('Comment deleted.', 'success');
     },
     onError: (error) => notify(errorMessage(error), 'error'),
@@ -307,7 +400,7 @@ function DeleteComment({ comment }: { comment: Comment }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this comment?</AlertDialogTitle>
           <AlertDialogDescription>
-            {comment.parentId === null && comment.replyCount > 0
+            {comment.replyCount > 0
               ? 'Its replies are deleted too. This can’t be undone.'
               : 'This can’t be undone.'}
           </AlertDialogDescription>

@@ -141,6 +141,30 @@ export function SettingsScreen() {
             <View style={styles.rowDivider} />
             <TouchableOpacity
               style={styles.row}
+              onPress={() => router.push('/account/sessions')}
+              accessibilityRole="button"
+            >
+              <View style={styles.toggleTextCol}>
+                <Text style={styles.rowTitle}>Active sessions</Text>
+                <Text style={styles.rowSub}>See and sign out the devices you are signed in on</Text>
+              </View>
+              <ChevronRight size={16} color="#667085" />
+            </TouchableOpacity>
+            <View style={styles.rowDivider} />
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => router.push('/account/password')}
+              accessibilityRole="button"
+            >
+              <View style={styles.toggleTextCol}>
+                <Text style={styles.rowTitle}>Change password</Text>
+                <Text style={styles.rowSub}>Signs you out on your other devices</Text>
+              </View>
+              <ChevronRight size={16} color="#667085" />
+            </TouchableOpacity>
+            <View style={styles.rowDivider} />
+            <TouchableOpacity
+              style={styles.row}
               onPress={() => router.push('/account/export')}
               accessibilityRole="button"
             >

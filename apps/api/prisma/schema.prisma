@@ -54,6 +54,7 @@ model User {
   email           String?    @unique(map: "uq_users_email")
   emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
   name            String
+  dateOfBirth     DateTime?  @map("date_of_birth") @db.Date
   passwordHash    String     @map("password_hash")
   role            UserRole   @default(user)
   status          UserStatus @default(active)
@@ -606,14 +607,14 @@ model PostMedia {
   @@map("post_media")
 }
 
-/// One level of replies: a reply's parent must be a top-level comment (checked by the API).
+/// Nested comment threads up to COMMENT_LIMITS.maxDepth levels (checked by the API).
 model Comment {
   id         String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   postId     String    @map("post_id") @db.Uuid
   userId     String    @map("user_id") @db.Uuid
   parentId   String?   @map("parent_id") @db.Uuid
   body       String
-  /// Live replies; top-level comments only.
+  /// Direct live replies on any comment.
   replyCount Int       @default(0) @map("reply_count")
   /// Hidden by moderation; gone from public reads.
   hiddenAt   DateTime? @map("hidden_at") @db.Timestamptz(6)

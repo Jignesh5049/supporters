@@ -156,6 +156,11 @@ export function PostForm({ postId, initialValues, listings, limit }: PostFormPro
               <Textarea
                 {...control}
                 rows={6}
+                placeholder={
+                  isOffer
+                    ? 'Share deal details, minimum order or promo conditions'
+                    : 'Share a product launch, stock update, or factory milestone'
+                }
                 value={values.body}
                 maxLength={TEXT_LIMITS.postBody.max}
                 onChange={(event) => set('body', event.target.value)}
@@ -168,6 +173,7 @@ export function PostForm({ postId, initialValues, listings, limit }: PostFormPro
                 {(control) => (
                   <Input
                     {...control}
+                    placeholder="e.g. 20% off bulk orders"
                     value={values.offerTag}
                     maxLength={TEXT_LIMITS.offerTag.max}
                     onChange={(event) => set('offerTag', event.target.value)}
@@ -200,7 +206,7 @@ export function PostForm({ postId, initialValues, listings, limit }: PostFormPro
           <>
             <ImageUploader
               label="Images"
-              hint={`Up to ${MEDIA_LIMITS.imagesPerPost.max}. A published post needs at least one image or a video.`}
+              hint={`Optional. Up to ${MEDIA_LIMITS.imagesPerPost.max} images, or add one video below.`}
               purpose="post"
               max={MEDIA_LIMITS.imagesPerPost.max}
               value={values.media}

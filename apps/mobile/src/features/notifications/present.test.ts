@@ -39,6 +39,13 @@ describe('notificationHref', () => {
     );
   });
 
+  it('opens a business by slug, or the owner hub without one', () => {
+    expect(
+      notificationHref({ type: NotificationTargetType.Business, id: ID, slug: 'asha-traders' }),
+    ).toBe('/business/asha-traders');
+    expect(notificationHref({ type: NotificationTargetType.Business, id: ID })).toBe('/hub');
+  });
+
   it('has no destination for a post without an id', () => {
     expect(notificationHref({ type: NotificationTargetType.Post, id: null })).toBeNull();
   });
