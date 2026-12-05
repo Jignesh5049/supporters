@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { randomUUID } from 'expo-crypto';
 import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react-native';
 import { WALLET, type PayoutAccount } from '@supporters/shared';
@@ -71,18 +72,18 @@ export function WithdrawalScreen() {
 
   if (wallet.isPending || account.isPending) {
     return (
-      <View style={styles.center}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.center}>
         <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
-      </View>
+      </SafeAreaView>
     );
   }
   if (wallet.isError || account.isError) {
     return (
-      <View style={styles.center}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.center}>
         <Text style={styles.error} accessibilityRole="alert">
           {messageForError(wallet.error ?? account.error)}
         </Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -127,10 +128,11 @@ export function WithdrawalScreen() {
   const wasCancelled = withdraw.error instanceof ConfirmationCancelledError;
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       <View style={styles.topBar}>
         <TouchableOpacity
           onPress={() => navigate('wallet')}
@@ -246,7 +248,8 @@ export function WithdrawalScreen() {
           </>
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

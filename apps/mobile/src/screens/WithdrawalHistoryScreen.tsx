@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Plus } from 'lucide-react-native';
 import type { Withdrawal } from '@supporters/shared';
 import { navigate } from '../lib/navigation/app-navigation';
@@ -23,7 +24,7 @@ export function WithdrawalHistoryScreen() {
   const rows = query.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
       <View style={styles.topBar}>
         <TouchableOpacity
           onPress={() => navigate('wallet')}
@@ -74,7 +75,7 @@ export function WithdrawalHistoryScreen() {
           </TouchableOpacity>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

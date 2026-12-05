@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, Switch, ScrollView, StyleSheet, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import {
   ArrowLeft,
@@ -72,7 +73,8 @@ export function SettingsScreen() {
 
   return (
     <RequireSession title="Settings" description="Sign in to manage your account and settings.">
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
+        <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <TouchableOpacity onPress={goBack} style={styles.backBtn} accessibilityLabel="Go back">
             <ArrowLeft size={20} color={colors.textPrimary} />
@@ -221,7 +223,8 @@ export function SettingsScreen() {
             <Text style={styles.logoutText}>Sign Out of Supporters</Text>
           </TouchableOpacity>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </SafeAreaView>
     </RequireSession>
   );
 }
