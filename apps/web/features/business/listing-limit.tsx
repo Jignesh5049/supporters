@@ -23,9 +23,11 @@ export function ListingLimitNotice({ limit }: { limit: ListingLimit }) {
   return (
     <div
       role="status"
-      className="flex items-start gap-2.5 rounded-xl border border-border bg-warning-soft p-3 text-body-sm text-foreground"
+      className="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning-soft/80 p-4 text-sm text-foreground"
     >
-      <Info className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning">
+        <Info className="size-4" aria-hidden />
+      </span>
       <p>
         You have published {limit.published} of {limit.limit} listings, the free plan limit for
         products and services combined. Save new listings as drafts, unpublish or archive one, or

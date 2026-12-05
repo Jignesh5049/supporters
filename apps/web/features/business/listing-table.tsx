@@ -52,39 +52,39 @@ export function ListingTable({ kind, rows }: { kind: ListingKind; rows: ListingR
   });
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto rounded-2xl border border-border/80">
       <table className="w-full text-left text-caption">
         <thead>
-          <tr className="border-b border-border text-xs font-medium text-muted-foreground">
-            <th scope="col" className="pb-3">
+          <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
+            <th scope="col" className="px-4 py-3">
               {kind === 'products' ? 'Product' : 'Service'}
             </th>
-            <th scope="col" className="pb-3">
+            <th scope="col" className="px-4 py-3">
               Category
             </th>
-            <th scope="col" className="pb-3">
+            <th scope="col" className="px-4 py-3">
               Price
             </th>
-            <th scope="col" className="pb-3">
+            <th scope="col" className="px-4 py-3">
               Status
             </th>
-            <th scope="col" className="pb-3 text-right">
+            <th scope="col" className="px-4 py-3 text-right">
               Actions
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="divide-y divide-border/70">
           {rows.map((row) => (
-            <tr key={row.id} className="hover:bg-muted">
-              <td className="py-3.5 font-bold text-foreground">
+            <tr key={row.id} className="transition-colors hover:bg-primary-soft/20">
+              <td className="px-4 py-3.5 font-semibold text-foreground">
                 <div className="flex items-center gap-3">
-                  <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-muted-foreground">
+                  <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/50 text-muted-foreground">
                     {row.imageUrl ? (
                       <Image
                         src={row.imageUrl}
                         alt=""
                         fill
-                        sizes="40px"
+                        sizes="44px"
                         className="object-cover"
                         unoptimized
                       />
@@ -95,23 +95,38 @@ export function ListingTable({ kind, rows }: { kind: ListingKind; rows: ListingR
                   <span className="line-clamp-1 max-w-xs">{row.title}</span>
                 </div>
               </td>
-              <td className="py-3.5 text-muted-foreground">{row.category}</td>
-              <td className="py-3.5 font-bold text-primary">{row.priceText}</td>
-              <td className="py-3.5">
-                <Badge variant={row.status === 'published' ? 'default' : 'secondary'}>
+              <td className="px-4 py-3.5 text-muted-foreground">{row.category}</td>
+              <td className="px-4 py-3.5 font-mono font-semibold tabular-nums text-primary">
+                {row.priceText}
+              </td>
+              <td className="px-4 py-3.5">
+                <Badge
+                  variant={row.status === 'published' ? 'default' : 'secondary'}
+                  className="rounded-full"
+                >
                   {STATUS_LABELS[row.status]}
                 </Badge>
               </td>
-              <td className="py-3.5">
+              <td className="px-4 py-3.5">
                 <div className="flex items-center justify-end gap-1">
                   {row.status === 'published' && (
-                    <Button asChild variant="ghost" size="icon-sm">
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="icon-sm"
+                      className="rounded-full hover:bg-primary-soft/60"
+                    >
                       <Link href={row.publicHref} aria-label={`View ${row.title} public page`}>
                         <ExternalLink />
                       </Link>
                     </Button>
                   )}
-                  <Button asChild variant="ghost" size="icon-sm">
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon-sm"
+                    className="rounded-full hover:bg-primary-soft/60"
+                  >
                     <Link
                       href={`/business/${kind}/${row.id}/edit`}
                       aria-label={`Edit ${row.title}`}
@@ -124,7 +139,7 @@ export function ListingTable({ kind, rows }: { kind: ListingKind; rows: ListingR
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="text-destructive"
+                        className="rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
                         aria-label={`Delete ${row.title}`}
                         disabled={remove.isPending}
                       >
@@ -140,9 +155,9 @@ export function ListingTable({ kind, rows }: { kind: ListingKind; rows: ListingR
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>Keep it</AlertDialogCancel>
+                        <AlertDialogCancel className="rounded-full">Keep it</AlertDialogCancel>
                         <AlertDialogAction
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           onClick={() => remove.mutate(row.id)}
                         >
                           Delete
