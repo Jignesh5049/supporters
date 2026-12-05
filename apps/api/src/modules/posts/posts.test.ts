@@ -235,10 +235,13 @@ describe('posts: validation', () => {
     expect((await create({ type: 'update', mediaIds: eleven })).statusCode).toBe(400);
   });
 
-  it('needs media to publish', async () => {
-    const response = await create({ type: 'update', body: 'Text only', status: 'published' });
-    expect(response.statusCode).toBe(400);
-    expect(response.json().errors[0].path).toBe('body.mediaIds');
+  it('allows text-only publishes, and requires text or media to publish', async () => {
+    const textOnly = await create({ type: 'update', body: 'Text only', status: 'published' });
+    expect(textOnly.statusCode).toBe(201);
+
+    const empty = await create({ type: 'update', body: '   ', status: 'published' });
+    expect(empty.statusCode).toBe(400);
+    expect(empty.json().errors[0].path).toBe('body.body');
   });
 
   it('refuses a file already used by another post', async () => {

@@ -26,5 +26,6 @@ export const discoverResponseSchema = z.object({
   featured: z.array(listingResultSchema),
   nearYou: z.object({ city: citySchema.nullable(), data: z.array(businessCardSchema) }),
   suggested: z.array(businessCardSchema),
+  businesses: z.array(businessCardSchema).default([]),
 });
 export type DiscoverResponse = z.infer<typeof discoverResponseSchema>;

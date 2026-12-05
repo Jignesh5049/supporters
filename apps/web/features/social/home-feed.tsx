@@ -3,8 +3,9 @@
 import type { FeedItem, Page } from '@supporters/shared';
 import { Button } from '@supporters/ui-web/components/button';
 import { Skeleton } from '@supporters/ui-web/components/skeleton';
-import { Sparkles, UserPlus } from 'lucide-react';
+import { CheckCircle2, History, Sparkles, UserPlus } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { EmptyPanel } from '@/components/catalog/empty-panel';
 import { PostCard } from './post-card';
 import { withSignUpPrompts } from './post-mappers';
@@ -20,7 +21,8 @@ interface HomeFeedProps {
 
 /** The home feed: the server-rendered first page, then infinite scroll on the cursor. */
 export function HomeFeed({ initialPage, isSignedIn, city }: HomeFeedProps) {
-  const feed = useFeed(city, initialPage);
+  const [showOlder, setShowOlder] = useState(false);
+  const feed = useFeed(city, initialPage, showOlder);
   const posts = flattenPages(feed.data);
   const observeSeen = useFeedSeen(isSignedIn);
   const sentinel = useLoadMoreSentinel(
@@ -28,7 +30,39 @@ export function HomeFeed({ initialPage, isSignedIn, city }: HomeFeedProps) {
     feed.hasNextPage && !feed.isFetchingNextPage && !feed.isFetchNextPageError,
   );
 
+  if (showOlder && feed.isPending) {
+    return <FeedSkeleton />;
+  }
+
   if (posts.length === 0) {
+    if (isSignedIn && !showOlder) {
+      return (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-border bg-card p-8 text-center shadow-xs sm:p-10">
+          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <CheckCircle2 className="size-7" aria-hidden />
+          </span>
+          <h2 className="text-base font-bold text-foreground">You&apos;ve seen everything</h2>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            You&apos;re all caught up on new posts. Browse older posts or discover more businesses.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              className="rounded-full px-5"
+              onClick={() => setShowOlder(true)}
+            >
+              <History className="size-4" aria-hidden />
+              See older posts
+            </Button>
+            <Button asChild variant="outline" size="sm" className="rounded-full px-5">
+              <Link href="/discover">Discover businesses</Link>
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <EmptyPanel
         icon={Sparkles}
@@ -39,7 +73,7 @@ export function HomeFeed({ initialPage, isSignedIn, city }: HomeFeedProps) {
             : 'Updates from businesses on Supporters will show here.'
         }
         action={
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" className="rounded-full px-5">
             <Link href="/discover">Discover businesses</Link>
           </Button>
         }
@@ -78,9 +112,36 @@ export function HomeFeed({ initialPage, isSignedIn, city }: HomeFeedProps) {
         </div>
       )}
       {!feed.hasNextPage && (
-        <p className="py-4 text-center text-caption text-muted-foreground">
-          You&rsquo;re all caught up.
-        </p>
+        <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-border bg-card p-6 text-center shadow-xs">
+          <span className="flex size-11 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            <CheckCircle2 className="size-5" aria-hidden />
+          </span>
+          <div className="space-y-1">
+            <p className="text-sm font-bold text-foreground">You&apos;ve seen everything</p>
+            <p className="text-xs text-muted-foreground">
+              {isSignedIn && !showOlder
+                ? "You're all caught up on new posts."
+                : isSignedIn
+                  ? "You've reached the end of older posts."
+                  : "You're all caught up."}
+            </p>
+          </div>
+          {isSignedIn && !showOlder ? (
+            <Button
+              type="button"
+              size="sm"
+              className="rounded-full px-5"
+              onClick={() => setShowOlder(true)}
+            >
+              <History className="size-4" aria-hidden />
+              See older posts
+            </Button>
+          ) : (
+            <Button asChild variant="outline" size="sm" className="rounded-full px-5">
+              <Link href="/discover">Discover businesses</Link>
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -89,7 +150,7 @@ export function HomeFeed({ initialPage, isSignedIn, city }: HomeFeedProps) {
 /** Shown to guests after every 10 posts (product spec, Home feed for guests). */
 function SignUpPrompt() {
   return (
-    <aside className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-border bg-primary-soft p-4 sm:flex-row sm:items-center">
+    <aside className="flex flex-col items-start justify-between gap-3 rounded-3xl border border-border bg-primary-soft p-4 sm:flex-row sm:items-center">
       <div className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
           <UserPlus className="size-5" aria-hidden />
@@ -102,10 +163,10 @@ function SignUpPrompt() {
         </div>
       </div>
       <div className="flex gap-2">
-        <Button asChild size="sm">
+        <Button asChild size="sm" className="rounded-full px-4">
           <Link href="/register">Sign up free</Link>
         </Button>
-        <Button asChild size="sm" variant="outline">
+        <Button asChild size="sm" variant="outline" className="rounded-full px-4 bg-card">
           <Link href="/login">Sign in</Link>
         </Button>
       </div>
@@ -115,7 +176,7 @@ function SignUpPrompt() {
 
 export function FeedSkeleton() {
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card p-5" aria-hidden>
+    <div className="space-y-3 rounded-3xl border border-border bg-card p-5" aria-hidden>
       <div className="flex items-center gap-3">
         <Skeleton className="size-10 rounded-xl" />
         <div className="space-y-2">

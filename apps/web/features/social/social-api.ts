@@ -43,8 +43,16 @@ const followingPage = pageSchema(followingItemSchema);
 const followerPage = pageSchema(followerItemSchema);
 
 export const socialApi = {
-  feed: async (cursor?: string, city?: string): Promise<Page<FeedItem>> =>
-    feedPage.parse(await api.request(withQuery('/v1/feed', { cursor, city }))),
+  feed: async (cursor?: string, city?: string, includeSeen?: boolean): Promise<Page<FeedItem>> =>
+    feedPage.parse(
+      await api.request(
+        withQuery('/v1/feed', {
+          cursor,
+          city,
+          includeSeen: includeSeen ? 'true' : undefined,
+        }),
+      ),
+    ),
 
   post: async (postId: string): Promise<Post> =>
     postSchema.parse(await api.request(`/v1/posts/${postId}`)),

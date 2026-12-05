@@ -117,6 +117,21 @@ describe('feed: signed in', () => {
     expect(ids.slice(0, 2)).toEqual(posts.followed);
   });
 
+  it('includes seen posts and all-India fill when includeSeen=true', async () => {
+    const { viewer, posts } = await world();
+    const [seenCity = ''] = posts.city;
+    await call(ctx, 'POST', '/v1/feed/seen', {
+      as: viewer,
+      body: { postIds: [seenCity, ...posts.state] },
+    });
+    const items = await readAll('/v1/feed?includeSeen=true', viewer);
+    const ids = items.map((item) => item.id);
+    expect(ids).toContain(seenCity);
+    for (const id of posts.state) expect(ids).toContain(id);
+    for (const id of posts.otherState) expect(ids).toContain(id);
+    expect(items.some((item) => item.source === 'all_india')).toBe(true);
+  });
+
   it('falls back to All India in the interest categories without a city', async () => {
     const { viewer, posts } = await world();
     await prisma.user.update({ where: { id: viewer.user.id }, data: { cityId: null } });

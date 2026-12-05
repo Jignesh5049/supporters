@@ -59,7 +59,9 @@ export class FeedService {
   ) {}
 
   async feed(viewerId: string | null, query: FeedQuery): Promise<Page<FeedItem>> {
-    const stages = viewerId ? await this.userStages(viewerId) : await this.guestStages(query.city);
+    const stages = viewerId
+      ? await this.userStages(viewerId, query.includeSeen ?? false)
+      : await this.guestStages(query.city);
     const start = decodeFeedCursor(query.cursor);
     if (start && start.stage >= stages.length) throw invalidField('query.cursor', 'Invalid cursor');
 
@@ -110,7 +112,7 @@ export class FeedService {
     });
   }
 
-  private async userStages(userId: string): Promise<Stage[]> {
+  private async userStages(userId: string, includeSeen = false): Promise<Stage[]> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
@@ -131,7 +133,7 @@ export class FeedService {
         ? { OR: [{ categoryId: { in: categoryIds } }, { subcategoryId: { in: categoryIds } }] }
         : {};
     const fill = (business: Prisma.BusinessWhereInput): Prisma.PostWhereInput => ({
-      seenBy: { none: { userId } },
+      ...(includeSeen ? {} : { seenBy: { none: { userId } } }),
       business: { AND: [{ followers: { none: { userId } } }, inInterests, business] },
     });
 
@@ -145,6 +147,9 @@ export class FeedService {
         source: 'state',
         where: fill({ stateId: user.city.stateId, cityId: { not: user.cityId } }),
       },
+      ...(includeSeen
+        ? [{ source: 'all_india' as const, where: fill({ stateId: { not: user.city.stateId } }) }]
+        : []),
     ];
   }
 

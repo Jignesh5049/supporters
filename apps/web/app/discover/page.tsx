@@ -45,7 +45,8 @@ async function Sections({
     discover.trending.length +
       discover.featured.length +
       discover.nearYou.data.length +
-      discover.suggested.length ===
+      discover.suggested.length +
+      discover.businesses.length ===
     0;
   return (
     <>

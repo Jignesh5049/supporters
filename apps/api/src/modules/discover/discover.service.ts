@@ -41,13 +41,14 @@ export class DiscoverService {
     const viewer = userId ? await this.viewer(userId) : null;
     const cityId = query.city ?? viewer?.cityId ?? null;
     const exclude = viewer?.businessId ? [viewer.businessId] : [];
-    const [trending, featured, nearYou, suggested] = await Promise.all([
+    const [trending, featured, nearYou, suggested, businesses] = await Promise.all([
       this.trending(exclude),
       this.featured(exclude),
       this.nearYou(cityId, exclude),
       viewer ? this.suggested(viewer, exclude) : Promise.resolve([]),
+      this.allBusinesses(),
     ]);
-    return { trending, featured, nearYou, suggested };
+    return { trending, featured, nearYou, suggested, businesses };
   }
 
   /**
@@ -134,6 +135,16 @@ export class DiscoverService {
       },
       exclude,
     );
+  }
+
+  private async allBusinesses(): Promise<BusinessCard[]> {
+    const rows = await this.prisma.business.findMany({
+      where: INDEXABLE.business,
+      include: businessCardInclude,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 24,
+    });
+    return rows.map((row) => this.cards.toBusinessCard(row));
   }
 
   private async popular(where: Prisma.BusinessWhereInput, exclude: string[]) {
