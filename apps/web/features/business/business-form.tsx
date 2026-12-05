@@ -506,11 +506,7 @@ export function BusinessForm({
             )}
           </Field>
           <div
-            className={
-              stepped
-                ? 'grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-3'
-                : 'contents'
-            }
+            className={stepped ? 'grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-3' : 'contents'}
           >
             <Field label="PIN code (optional)" error={text('pincode')}>
               {(control) => (
@@ -632,7 +628,11 @@ export function BusinessForm({
             className="rounded-full px-6 shadow-xs"
             disabled={!isHydrated || save.isPending}
           >
-            {save.isPending ? 'Saving…' : mode === 'create' ? 'Create business page' : 'Save changes'}
+            {save.isPending
+              ? 'Saving…'
+              : mode === 'create'
+                ? 'Create business page'
+                : 'Save changes'}
           </Button>
         </div>
       )}

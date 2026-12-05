@@ -108,7 +108,11 @@ async function Feed({ searchParams }: { searchParams: PageProps<'/'>['searchPara
                 </>
               ) : (
                 <>
-                  <OpenAuthModalButton view="login" size="sm" className="rounded-full px-4 shadow-xs">
+                  <OpenAuthModalButton
+                    view="login"
+                    size="sm"
+                    className="rounded-full px-4 shadow-xs"
+                  >
                     Sign in
                     <ArrowRight aria-hidden />
                   </OpenAuthModalButton>

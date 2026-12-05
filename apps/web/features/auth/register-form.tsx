@@ -149,9 +149,7 @@ export function RegisterForm({
         placeholder="From a friend's invite"
         leadingIcon={<Gift />}
         error={
-          errors.referralCode?.message
-            ? 'Enter the 8-character code, or leave it empty'
-            : undefined
+          errors.referralCode?.message ? 'Enter the 8-character code, or leave it empty' : undefined
         }
         {...form.register('referralCode')}
       />

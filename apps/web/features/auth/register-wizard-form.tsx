@@ -21,12 +21,7 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import {
-  type AuthUser,
-  useRegister,
-  useSendOtp,
-  useVerifyOtp,
-} from '@/features/auth/auth-api';
+import { type AuthUser, useRegister, useSendOtp, useVerifyOtp } from '@/features/auth/auth-api';
 import {
   otpFormSchema,
   registerStep1Schema,
@@ -74,9 +69,7 @@ export function RegisterWizardForm({
   const [resendIn, setResendIn] = useState<number>(RATE_LIMITS.otpSendCooldownSec);
   const [draft, setDraft] = useState<WizardDraft>(() => {
     const urlRef =
-      typeof window !== 'undefined'
-        ? new URLSearchParams(window.location.search).get('ref')
-        : null;
+      typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('ref') : null;
     return {
       name: '',
       phone: '',

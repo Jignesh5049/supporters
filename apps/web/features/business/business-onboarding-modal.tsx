@@ -50,15 +50,13 @@ function BusinessOnboardingBody({ onClose }: { onClose: () => void }) {
   const categories = useQuery({
     queryKey: ['reference', 'categories'],
     staleTime: HOUR_MS,
-    queryFn: async () =>
-      categoriesResponseSchema.parse(await api.request('/v1/categories')).data,
+    queryFn: async () => categoriesResponseSchema.parse(await api.request('/v1/categories')).data,
   });
 
   const states = useQuery({
     queryKey: ['places', 'states'],
     staleTime: HOUR_MS,
-    queryFn: async () =>
-      statesResponseSchema.parse(await api.request('/v1/places/states')).data,
+    queryFn: async () => statesResponseSchema.parse(await api.request('/v1/places/states')).data,
   });
 
   function handleCreated(business: MyBusiness) {
@@ -83,15 +81,15 @@ function BusinessOnboardingBody({ onClose }: { onClose: () => void }) {
           <Button asChild className="flex-1 sm:flex-initial" onClick={onClose}>
             <Link href="/business/products">Add first product</Link>
           </Button>
+          <Button asChild variant="outline" className="flex-1 sm:flex-initial" onClick={onClose}>
+            <Link href="/business/manage">Business Hub</Link>
+          </Button>
           <Button
-            asChild
-            variant="outline"
+            type="button"
+            variant="ghost"
             className="flex-1 sm:flex-initial"
             onClick={onClose}
           >
-            <Link href="/business/manage">Business Hub</Link>
-          </Button>
-          <Button type="button" variant="ghost" className="flex-1 sm:flex-initial" onClick={onClose}>
             Done
           </Button>
         </div>

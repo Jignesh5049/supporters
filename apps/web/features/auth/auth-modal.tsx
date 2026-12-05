@@ -23,17 +23,22 @@ import { api } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { notify } from '@/lib/notify';
 
-function headerCopy(view: AuthModalView, welcomeName?: string): { title: string; subtitle: string } {
+function headerCopy(
+  view: AuthModalView,
+  welcomeName?: string,
+): { title: string; subtitle: string } {
   switch (view) {
     case 'login':
       return {
         title: 'Sign In to Supporters',
-        subtitle: 'Access your account to manage earnings, track referrals, and connect with businesses.',
+        subtitle:
+          'Access your account to manage earnings, track referrals, and connect with businesses.',
       };
     case 'register':
       return {
         title: 'Join Supporters',
-        subtitle: 'Set up your account in seconds to explore products, services, and B2B opportunities.',
+        subtitle:
+          'Set up your account in seconds to explore products, services, and B2B opportunities.',
       };
     case 'verify':
       return {

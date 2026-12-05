@@ -1,10 +1,5 @@
 export type AuthModalView =
-  | 'login'
-  | 'register'
-  | 'verify'
-  | 'forgot-password'
-  | 'reset-password'
-  | 'welcome';
+  'login' | 'register' | 'verify' | 'forgot-password' | 'reset-password' | 'welcome';
 
 export type AuthFollowUp = 'none' | 'onboard-business';
 

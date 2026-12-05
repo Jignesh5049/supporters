@@ -88,7 +88,9 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.post(
     '/auth/otp/verify',
-    { schema: { body: verifyOtpSchema, response: { 200: z.object({ verified: z.literal(true) }) } } },
+    {
+      schema: { body: verifyOtpSchema, response: { 200: z.object({ verified: z.literal(true) }) } },
+    },
     async (request, reply) => {
       await auth.verifyOtp(request.body);
       return reply.send({ verified: true });
