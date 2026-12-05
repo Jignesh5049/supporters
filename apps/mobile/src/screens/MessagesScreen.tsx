@@ -117,7 +117,9 @@ export function MessagesScreen() {
           </View>
           {tab === 'chats' && conversations.length > 0 ? (
             <View className="bg-primary-soft rounded-full px-2.5 py-1">
-              <Text className="text-primary text-xs font-semibold">{conversations.length} chats</Text>
+              <Text className="text-primary text-xs font-semibold">
+                {conversations.length} chats
+              </Text>
             </View>
           ) : null}
         </View>
