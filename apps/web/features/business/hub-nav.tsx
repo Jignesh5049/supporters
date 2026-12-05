@@ -17,6 +17,6 @@ export function BusinessNavHeader() {
     queryFn: async () => myBusinessSchema.parse(await api.request('/v1/me/business')),
     staleTime: 60_000,
   });
-  if (!data) return <Skeleton className="h-24 w-full rounded-2xl" aria-busy="true" />;
+  if (!data) return <Skeleton className="h-32 w-full rounded-3xl" aria-busy="true" />;
   return <HubHeader business={toHubBusiness(data)} />;
 }

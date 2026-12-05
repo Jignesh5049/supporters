@@ -110,16 +110,21 @@ function StatusNote({
   children: React.ReactNode;
 }) {
   const styles = {
-    success: 'border-success bg-success-soft text-success',
-    info: 'border-primary bg-primary-soft text-primary',
-    warning: 'border-warning bg-warning-soft text-warning',
+    success: 'border-success/30 bg-success-soft text-success',
+    info: 'border-primary/25 bg-primary-soft text-primary',
+    warning: 'border-warning/30 bg-warning-soft text-warning',
   };
   return (
-    <div role="status" className={`flex gap-3 rounded-2xl border p-4 ${styles[tone]}`}>
-      <span className="[&_svg]:size-5">{icon}</span>
+    <div
+      role="status"
+      className={`flex items-start gap-3.5 rounded-2xl border p-4.5 ${styles[tone]}`}
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card/85 shadow-2xs [&_svg]:size-5">
+        {icon}
+      </span>
       <div className="space-y-1">
-        <p className="text-body-sm font-bold">{title}</p>
-        <p className="text-body-sm text-foreground">{children}</p>
+        <p className="text-sm font-semibold">{title}</p>
+        <p className="text-sm text-foreground">{children}</p>
       </div>
     </div>
   );
@@ -201,6 +206,7 @@ function RequestForm() {
           id={ids.certificate}
           type="file"
           accept={ACCEPT}
+          className="cursor-pointer file:mr-3 file:rounded-full file:border-0 file:bg-primary-soft file:px-3.5 file:py-1 file:text-xs file:font-semibold file:text-primary hover:file:bg-primary/15"
           onChange={(event) => setDraft({ ...draft, certificate: event.target.files?.[0] ?? null })}
         />
       </div>
@@ -211,17 +217,22 @@ function RequestForm() {
           type="file"
           accept={ACCEPT}
           multiple
+          className="cursor-pointer file:mr-3 file:rounded-full file:border-0 file:bg-primary-soft file:px-3.5 file:py-1 file:text-xs file:font-semibold file:text-primary hover:file:bg-primary/15"
           onChange={(event) =>
             setDraft({ ...draft, ownerIds: Array.from(event.target.files ?? []) })
           }
         />
       </div>
       <FormError message={problem ?? (submit.error ? submitErrorMessage(submit.error) : null)} />
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={submit.isPending}>
+      <div className="flex items-center gap-3 pt-1">
+        <Button type="submit" className="rounded-full px-6 shadow-xs" disabled={submit.isPending}>
           {submit.isPending ? 'Sending...' : 'Send for verification'}
         </Button>
-        {submit.isPending && <Badge variant="secondary">Uploading files</Badge>}
+        {submit.isPending && (
+          <Badge variant="secondary" className="rounded-full">
+            Uploading files
+          </Badge>
+        )}
       </div>
     </form>
   );

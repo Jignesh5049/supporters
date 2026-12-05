@@ -4,6 +4,7 @@ import { Button } from '@supporters/ui-web/components/button';
 import {
   BadgeCheck,
   BarChart3,
+  ChevronRight,
   Crown,
   FileQuestion,
   FileText,
@@ -43,7 +44,12 @@ const SECTIONS = [
     icon: FileQuestion,
   },
   { href: '/business/analytics', label: 'Analytics', hint: 'Views and leads', icon: BarChart3 },
-  { href: '/business/settings', label: 'Page settings', hint: 'Visibility', icon: Settings },
+  {
+    href: '/business/settings',
+    label: 'Page settings',
+    hint: 'Visibility & delete page',
+    icon: Settings,
+  },
 ] as const;
 
 async function Hub() {
@@ -62,12 +68,15 @@ async function Hub() {
     <div className="space-y-6 pb-12">
       <HubHeader business={toHubBusiness(business)} />
 
-      <dl className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <FollowersDialog
           businessId={business.id}
           businessName={business.name}
           trigger={
-            <button type="button" className="text-left transition hover:opacity-90">
+            <button
+              type="button"
+              className="w-full rounded-3xl text-left transition [&>div]:transition-[border-color,background-color] hover:[&>div]:border-primary/30 hover:[&>div]:bg-primary-soft/20"
+            >
               <Stat
                 label="Followers"
                 value={business.followerCount.toLocaleString('en-IN')}
@@ -94,42 +103,55 @@ async function Hub() {
       <ListingLimitNotice limit={limit} />
 
       {business.profileCompletion < 100 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-primary-soft/50 p-4">
-          <p className="text-sm text-foreground">
-            A complete profile ranks better and gets more enquiries.
-          </p>
-          <Button asChild size="sm" className="rounded-full px-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-primary/15 bg-gradient-to-r from-[#EEF4FF] to-[#E2ECFF] p-5 shadow-xs">
+          <div className="flex items-center gap-3.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-card text-primary shadow-xs">
+              <Pencil className="size-4" aria-hidden />
+            </span>
+            <p className="text-sm font-medium text-foreground">
+              A complete profile ranks better and gets more enquiries.
+            </p>
+          </div>
+          <Button asChild size="sm" className="rounded-full px-5 shadow-xs">
             <Link href="/business/edit">Complete profile</Link>
           </Button>
         </div>
       )}
 
       {business.verificationStatus !== 'verified' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
-          <p className="text-sm text-muted-foreground">
-            Verification is free and adds a badge buyers trust.{' '}
-            <Badge variant="secondary">{VERIFICATION_LABELS[business.verificationStatus]}</Badge>
-          </p>
-          <Button asChild size="sm" variant="outline" className="rounded-full px-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-card p-5 shadow-xs">
+          <div className="flex items-center gap-3.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <BadgeCheck className="size-4" aria-hidden />
+            </span>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span>Verification is free and adds a badge buyers trust.</span>
+              <Badge variant="secondary" className="rounded-full">
+                {VERIFICATION_LABELS[business.verificationStatus]}
+              </Badge>
+            </p>
+          </div>
+          <Button asChild size="sm" variant="outline" className="rounded-full px-5">
             <Link href="/business/verification">Verification</Link>
           </Button>
         </div>
       )}
 
-      <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map(({ href, label, hint, icon: Icon }) => (
           <li key={href}>
             <Link
               href={href}
-              className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-xs transition-[border-color,background-color] hover:border-primary/30 hover:bg-primary-soft/30"
+              className="flex items-center gap-3.5 rounded-3xl border border-border bg-card p-5 shadow-xs transition-[border-color,background-color] hover:border-primary/30 hover:bg-primary-soft/30"
             >
-              <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
                 <Icon className="size-5" aria-hidden />
               </span>
-              <span>
-                <span className="block text-sm font-bold text-foreground">{label}</span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold text-foreground">{label}</span>
                 <span className="block text-xs text-muted-foreground">{hint}</span>
               </span>
+              <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden />
             </Link>
           </li>
         ))}
@@ -150,10 +172,10 @@ function Stat({
   icon: typeof Users;
 }) {
   return (
-    <div className="space-y-1.5 rounded-2xl border border-border bg-card p-4 shadow-xs">
-      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <span className="flex size-6 items-center justify-center rounded-lg bg-primary-soft text-primary">
-          <Icon className="size-3.5" aria-hidden />
+    <div className="space-y-2 rounded-3xl border border-border bg-card p-5 shadow-xs">
+      <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+        <span className="flex size-9 items-center justify-center rounded-xl bg-primary-soft text-primary">
+          <Icon className="size-4" aria-hidden />
         </span>
         {label}
       </dt>
