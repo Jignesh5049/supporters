@@ -15,6 +15,8 @@ export const createBusiness = (body: CreateBusinessInput) =>
 export const updateBusiness = (body: UpdateBusinessInput) =>
   api.request<MyBusiness>('/v1/me/business', { method: 'PATCH', body });
 
+export const deleteBusiness = () => api.request('/v1/me/business', { method: 'DELETE' });
+
 export type ListingKind = 'products' | 'services';
 
 /** Creates (no id) or updates a listing. The body was validated by the shared schema. */
