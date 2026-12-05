@@ -47,12 +47,16 @@ export function PostCard({ post, isSignedIn, variant = 'feed' }: PostCardProps) 
   return (
     <Card
       role="article"
-      className="gap-0 overflow-hidden py-0"
+      className="gap-0 overflow-hidden rounded-3xl border-border/90 py-0 shadow-xs transition-shadow hover:shadow-sm"
       aria-labelledby={`post-${post.id}-by`}
     >
       <header className="flex items-start gap-3 p-4 pb-3 sm:px-5">
         <Link href={view.business.href} tabIndex={-1} aria-hidden>
-          <BusinessLogo name={view.business.name} url={view.business.logoUrl} />
+          <BusinessLogo
+            name={view.business.name}
+            url={view.business.logoUrl}
+            isPremium={view.business.isPremium}
+          />
         </Link>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5">
@@ -248,7 +252,7 @@ function AttachmentCard({ view }: { view: PostView }) {
   const attachment = view.attachment;
   if (!attachment) return null;
   return (
-    <div className="m-4 flex flex-col justify-between gap-3 rounded-xl border border-border bg-muted p-3.5 sm:m-5 sm:flex-row sm:items-center">
+    <div className="m-4 flex flex-col justify-between gap-3 rounded-2xl border border-primary/10 bg-primary-soft/55 p-3.5 sm:m-5 sm:flex-row sm:items-center">
       <div className="flex min-w-0 items-center gap-3">
         {attachment.imageUrl && (
           <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border bg-card">
@@ -256,8 +260,12 @@ function AttachmentCard({ view }: { view: PostView }) {
           </div>
         )}
         <div className="min-w-0">
-          <p className="line-clamp-1 text-caption font-bold text-foreground">{attachment.title}</p>
-          <p className="text-caption font-extrabold text-primary">{attachment.priceText}</p>
+          <p className="line-clamp-1 text-caption font-semibold text-foreground">
+            {attachment.title}
+          </p>
+          <p className="font-mono text-caption font-semibold tabular-nums text-primary">
+            {attachment.priceText}
+          </p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">

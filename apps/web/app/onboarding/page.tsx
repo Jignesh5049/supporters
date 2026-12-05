@@ -15,8 +15,8 @@ async function Welcome() {
     <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-10 sm:px-6">
       <div className="space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
         <div className="space-y-1 text-center">
-          <p className="text-caption font-bold uppercase text-primary">Your account is ready</p>
-          <h1 className="text-title-lg font-black text-foreground">Welcome, {firstName}</h1>
+          <p className="text-xs font-medium text-primary">Your account is ready</p>
+          <h1 className="text-title-lg font-semibold text-foreground">Welcome, {firstName}</h1>
           <p className="text-body-sm text-muted-foreground">
             How would you like to start? You can always do both later.
           </p>

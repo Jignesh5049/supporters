@@ -9,13 +9,7 @@ export const metadata: Metadata = { title: 'Refer and earn', robots: { index: fa
 async function Referral() {
   await requireSession('/referral');
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-12">
-      <div>
-        <h1 className="text-title font-bold text-foreground">Refer and earn</h1>
-        <p className="text-body-sm text-muted-foreground">
-          Invite a business to Supporters. When they buy Premium, you earn.
-        </p>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-6 pb-12">
       <ReferralScreen />
     </div>
   );

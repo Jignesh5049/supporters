@@ -109,18 +109,18 @@ async function BusinessProfile({ params }: { params: Promise<{ slug: string }> }
                 <BusinessLogo
                   name={business.name}
                   url={business.logo?.url}
+                  isPremium={business.isPremium}
                   className="-mt-14 size-24 shrink-0 rounded-2xl bg-card shadow-md ring-4 ring-card sm:-mt-16"
                 />
                 <div className="space-y-1 pt-1 sm:pt-0 sm:pb-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-title-lg font-black text-foreground">{business.name}</h1>
+                    <h1 className="text-title-lg font-semibold text-foreground">{business.name}</h1>
                     {business.isVerified && (
                       <Badge className="bg-highlight-soft text-highlight">
                         <BadgeCheck aria-hidden />
                         Verified supplier
                       </Badge>
                     )}
-                    {business.isPremium && <Badge variant="secondary">Premium</Badge>}
                   </div>
                   <p className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
                     <span className="font-semibold text-primary">{business.category.name}</span>
@@ -172,10 +172,8 @@ async function BusinessProfile({ params }: { params: Promise<{ slug: string }> }
                     <Phone className="size-4" aria-hidden />
                   </span>
                   <div>
-                    <p className="text-caption font-bold tracking-wider text-success uppercase">
-                      Official contact number
-                    </p>
-                    <p className="text-body-sm font-extrabold text-foreground">
+                    <p className="text-xs font-medium text-success">Official contact number</p>
+                    <p className="font-mono text-body-sm font-semibold tabular-nums text-foreground">
                       {business.contactPhone}
                     </p>
                   </div>

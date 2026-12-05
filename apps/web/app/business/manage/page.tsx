@@ -21,6 +21,7 @@ import { requireMyBusiness } from '@/dal/my-business';
 import { HubHeader } from '@/features/business/hub-header';
 import { toHubBusiness, toListingLimit } from '@/features/business/hub-mappers';
 import { ListingLimitNotice, listingUsage } from '@/features/business/listing-limit';
+import { FollowersDialog } from '@/features/social/followers-dialog';
 
 export const metadata: Metadata = { title: 'Business Hub', robots: { index: false } };
 
@@ -61,11 +62,20 @@ async function Hub() {
     <div className="space-y-6 pb-12">
       <HubHeader business={toHubBusiness(business)} />
 
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat
-          label="Followers"
-          value={business.followerCount.toLocaleString('en-IN')}
-          icon={Users}
+      <dl className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <FollowersDialog
+          businessId={business.id}
+          businessName={business.name}
+          trigger={
+            <button type="button" className="text-left transition hover:opacity-90">
+              <Stat
+                label="Followers"
+                value={business.followerCount.toLocaleString('en-IN')}
+                hint="View list"
+                icon={Users}
+              />
+            </button>
+          }
         />
         <Stat label="Profile complete" value={`${business.profileCompletion}%`} icon={Pencil} />
         <Stat
@@ -84,41 +94,41 @@ async function Hub() {
       <ListingLimitNotice limit={limit} />
 
       {business.profileCompletion < 100 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
-          <p className="text-body-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/15 bg-primary-soft/50 p-4">
+          <p className="text-sm text-foreground">
             A complete profile ranks better and gets more enquiries.
           </p>
-          <Button asChild size="sm">
+          <Button asChild size="sm" className="rounded-full px-4">
             <Link href="/business/edit">Complete profile</Link>
           </Button>
         </div>
       )}
 
       {business.verificationStatus !== 'verified' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
-          <p className="text-body-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
+          <p className="text-sm text-muted-foreground">
             Verification is free and adds a badge buyers trust.{' '}
             <Badge variant="secondary">{VERIFICATION_LABELS[business.verificationStatus]}</Badge>
           </p>
-          <Button asChild size="sm" variant="outline">
+          <Button asChild size="sm" variant="outline" className="rounded-full px-4">
             <Link href="/business/verification">Verification</Link>
           </Button>
         </div>
       )}
 
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map(({ href, label, hint, icon: Icon }) => (
           <li key={href}>
             <Link
               href={href}
-              className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:bg-muted"
+              className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-4 shadow-xs transition-[border-color,background-color] hover:border-primary/30 hover:bg-primary-soft/30"
             >
-              <span className="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
+              <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary">
                 <Icon className="size-5" aria-hidden />
               </span>
               <span>
-                <span className="block text-body-sm font-bold text-foreground">{label}</span>
-                <span className="block text-caption text-muted-foreground">{hint}</span>
+                <span className="block text-sm font-bold text-foreground">{label}</span>
+                <span className="block text-xs text-muted-foreground">{hint}</span>
               </span>
             </Link>
           </li>
@@ -140,13 +150,15 @@ function Stat({
   icon: typeof Users;
 }) {
   return (
-    <div className="space-y-1 rounded-2xl border border-border bg-card p-4">
-      <dt className="flex items-center gap-1.5 text-caption text-muted-foreground">
-        <Icon className="size-3.5" aria-hidden />
+    <div className="space-y-1.5 rounded-2xl border border-border bg-card p-4 shadow-xs">
+      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="flex size-6 items-center justify-center rounded-lg bg-primary-soft text-primary">
+          <Icon className="size-3.5" aria-hidden />
+        </span>
         {label}
       </dt>
-      <dd className="text-title font-black text-foreground">{value}</dd>
-      {hint && <dd className="text-caption text-muted-foreground">{hint}</dd>}
+      <dd className="font-mono text-2xl font-semibold tabular-nums text-foreground">{value}</dd>
+      {hint && <dd className="text-xs text-muted-foreground">{hint}</dd>}
     </div>
   );
 }

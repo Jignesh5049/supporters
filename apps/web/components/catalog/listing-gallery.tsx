@@ -20,7 +20,7 @@ export function ListingGallery({ title, images, badge }: ListingGalleryProps) {
 
   return (
     <div className="space-y-4">
-      <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl border border-border bg-muted">
+      <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-[#F3F6FD] to-[#E6EEFF]">
         {current ? (
           <Image
             src={current.url}
@@ -32,11 +32,16 @@ export function ListingGallery({ title, images, badge }: ListingGalleryProps) {
             unoptimized
           />
         ) : (
-          <span className="flex h-full items-center justify-center text-muted-foreground">
-            <ImageOff className="size-10" aria-hidden />
+          <span className="flex h-full items-center justify-center text-primary/40">
+            <span className="flex size-16 items-center justify-center rounded-2xl bg-card/80 shadow-xs">
+              <ImageOff className="size-8" aria-hidden />
+            </span>
           </span>
         )}
-        <Badge variant="secondary" className="absolute top-3 left-3">
+        <Badge
+          variant="secondary"
+          className="absolute top-3 left-3 bg-card/90 text-foreground backdrop-blur-xs shadow-xs"
+        >
           {badge}
         </Badge>
       </div>
@@ -52,7 +57,7 @@ export function ListingGallery({ title, images, badge }: ListingGalleryProps) {
               aria-label={`Show image ${index + 1} of ${images.length}`}
               aria-current={index === selected ? 'true' : undefined}
               className={cn(
-                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 transition-all focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                'relative size-16 shrink-0 overflow-hidden rounded-xl border-2 transition-opacity focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                 index === selected
                   ? 'border-primary ring-2 ring-primary/20'
                   : 'border-border opacity-70 hover:opacity-100',

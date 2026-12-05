@@ -165,7 +165,9 @@ function QuoteRow({ quote }: { quote: Quote }) {
           )}
           <span className="text-caption text-muted-foreground">{quote.business.city.name}</span>
         </div>
-        <p className="text-title-sm font-black text-primary">{formatMoney(quote.price)}</p>
+        <p className="font-mono text-title-sm font-semibold tabular-nums text-primary">
+          {formatMoney(quote.price)}
+        </p>
         <p className="text-body-sm whitespace-pre-line text-muted-foreground">{quote.message}</p>
       </div>
       <Button asChild size="sm" variant="outline">

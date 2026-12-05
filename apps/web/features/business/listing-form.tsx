@@ -95,6 +95,7 @@ export function ListingForm({
 
   const schema = SCHEMAS[kind][listingId ? 'update' : 'create'];
   const { register, handleSubmit, control, setError, formState } = useForm<Values, unknown, Body>({
+    mode: 'onTouched',
     resolver: zodResolver(schema, FORM_PARSE_OPTIONS) as unknown as Resolver<Values, unknown, Body>,
     defaultValues: initialValues as Values,
   });
@@ -139,7 +140,16 @@ export function ListingForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Title" error={text('title')} className="space-y-1.5 sm:col-span-2">
             {(control) => (
-              <Input {...control} {...register('title')} maxLength={TEXT_LIMITS.listingTitle.max} />
+              <Input
+                {...control}
+                {...register('title')}
+                placeholder={
+                  isProduct
+                    ? 'e.g. Organic Cold-Pressed Groundnut Oil (1L)'
+                    : 'e.g. Custom Packaging & Label Printing'
+                }
+                maxLength={TEXT_LIMITS.listingTitle.max}
+              />
             )}
           </Field>
           <Field label="Category" error={text('categoryId')}>
@@ -194,6 +204,11 @@ export function ListingForm({
                 {...control}
                 {...register('description')}
                 rows={6}
+                placeholder={
+                  isProduct
+                    ? 'Describe quality, grades, packaging, and minimum order details'
+                    : 'Describe what is included, deliverables, and service coverage'
+                }
                 maxLength={TEXT_LIMITS.listingDescription.max}
               />
             )}
@@ -225,13 +240,25 @@ export function ListingForm({
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={isProduct ? 'Price (₹)' : 'Starting price (₹)'} error={text('price')}>
-            {(control) => <Input {...control} {...register('price')} inputMode="decimal" />}
+            {(control) => (
+              <Input
+                {...control}
+                {...register('price')}
+                inputMode="decimal"
+                placeholder="e.g. 450"
+              />
+            )}
           </Field>
           {isProduct ? (
             <>
               <Field label="Original price (₹, optional)" error={text('originalPrice')}>
                 {(control) => (
-                  <Input {...control} {...register('originalPrice')} inputMode="decimal" />
+                  <Input
+                    {...control}
+                    {...register('originalPrice')}
+                    inputMode="decimal"
+                    placeholder="e.g. 520"
+                  />
                 )}
               </Field>
               <Field label="Unit" error={text('unit')}>
@@ -247,7 +274,14 @@ export function ListingForm({
                 )}
               </Field>
               <Field label="Minimum order quantity (optional)" error={text('moq')}>
-                {(control) => <Input {...control} {...register('moq')} inputMode="numeric" />}
+                {(control) => (
+                  <Input
+                    {...control}
+                    {...register('moq')}
+                    inputMode="numeric"
+                    placeholder="e.g. 10"
+                  />
+                )}
               </Field>
               <Field label="Delivery time (optional)" error={text('deliveryTime')}>
                 {(control) => (
@@ -376,7 +410,14 @@ export function ListingForm({
             hint={`One per line, up to ${LISTING_LIMITS.serviceFeaturesMax}`}
             error={text('features')}
           >
-            {(control) => <Textarea {...control} {...register('features')} rows={5} />}
+            {(control) => (
+              <Textarea
+                {...control}
+                {...register('features')}
+                rows={5}
+                placeholder={'On-site inspection\nGST invoice included\n48-hour dispatch'}
+              />
+            )}
           </Field>
         </FormSection>
       )}

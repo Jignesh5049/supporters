@@ -15,6 +15,7 @@ export interface PostView {
     logoUrl: string | null;
     city: string;
     isVerified: boolean;
+    isPremium: boolean;
   };
   /** Shown as "Published 3 Nov, 4:05 pm" (India time, so server and browser agree). */
   publishedLabel: string | null;
@@ -73,6 +74,7 @@ export function toPostView(post: Post, now: Date = new Date()): PostView {
       logoUrl: post.business.logo?.url ?? null,
       city: post.business.city.name,
       isVerified: post.business.isVerified,
+      isPremium: post.business.isPremium,
     },
     publishedAt: post.publishedAt,
     publishedLabel: post.publishedAt ? formatPostTime(post.publishedAt) : null,

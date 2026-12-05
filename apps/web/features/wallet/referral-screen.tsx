@@ -5,9 +5,21 @@ import { Badge } from '@supporters/ui-web/components/badge';
 import { Button } from '@supporters/ui-web/components/button';
 import { Skeleton } from '@supporters/ui-web/components/skeleton';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Copy, Gift, Share2, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Copy,
+  Gem,
+  Info,
+  Link2,
+  Share2,
+  ShoppingCart,
+  Star,
+  Ticket,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { EmptyPanel } from '@/components/catalog/empty-panel';
+import { ReferralIllustration } from '@/components/common/Illustrations';
 import { notify } from '@/lib/notify';
 import { errorMessage } from '@/lib/api/errors';
 import { referralsQueryOptions } from './wallet-api';
@@ -32,8 +44,12 @@ export function ReferralScreen() {
   if (query.isPending) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-56 w-full rounded-3xl" />
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -49,7 +65,8 @@ export function ReferralScreen() {
   if (!first) return null;
   const { code, stats } = first;
   const referrals = query.data.pages.flatMap((page) => page.data);
-  const shareUrl = `${window.location.origin}/register?ref=${code}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const shareUrl = `${origin}/register?ref=${code}`;
   const shareText = `Join me on Supporters, the business network. Use my code ${code}: ${shareUrl}`;
 
   const handleCopy = async (text: string, done: string) => {
@@ -60,6 +77,7 @@ export function ReferralScreen() {
       notify('Could not copy. Select the text and copy it yourself.', 'error');
     }
   };
+
   const handleShare = async () => {
     if (typeof navigator.share !== 'function') {
       await handleCopy(shareText, 'Invite message copied');
@@ -74,90 +92,168 @@ export function ReferralScreen() {
 
   return (
     <div className="space-y-6">
+      {/* Ice-blue Hero Banner with Embedded White Code Box */}
       <section
         aria-labelledby="referral-code-heading"
-        className="space-y-4 rounded-3xl border border-border bg-card p-6"
+        className="relative overflow-hidden rounded-3xl border border-primary/10 bg-gradient-to-br from-[#EEF4FF] via-[#E4EEFF] to-[#D8E7FF] p-6 sm:p-8 shadow-xs"
       >
-        <div className="flex items-center gap-2 text-caption font-semibold uppercase text-muted-foreground">
-          <Gift className="size-4 text-primary" aria-hidden />
-          <h2 id="referral-code-heading">Your referral code</h2>
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className="space-y-5 flex-1">
+            <div className="space-y-1.5">
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+                Refer and earn
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Invite a business to Supporters. When they buy Premium, you earn.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-card border border-border/80 p-4 sm:p-5 shadow-sm space-y-3 max-w-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1.5">
+                  <span
+                    id="referral-code-heading"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary"
+                  >
+                    <Ticket className="size-3" aria-hidden />
+                    Your referral code
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <p
+                      className="font-mono text-2xl sm:text-3xl font-semibold tracking-normal text-foreground tabular-nums"
+                      aria-label={`Your referral code is ${code.split('').join(' ')}`}
+                    >
+                      {code}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(code, 'Code copied')}
+                      aria-label="Copy referral code"
+                      className="inline-flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground hover:bg-primary-soft hover:text-primary transition-colors"
+                    >
+                      <Copy className="size-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    onClick={() => void handleShare()}
+                    className="rounded-full px-5 shadow-xs"
+                  >
+                    <Share2 aria-hidden />
+                    Share invite
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void handleCopy(shareUrl, 'Invite link copied')}
+                    className="rounded-full bg-muted/70 border-border hover:bg-muted"
+                  >
+                    <Link2 aria-hidden />
+                    Copy link
+                  </Button>
+                </div>
+              </div>
+
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground pt-1 border-t border-border/60">
+                <Info className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                <span>
+                  Your friend enters the code when they sign up. It cannot be added to an account
+                  later.
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="hidden md:flex shrink-0 items-center justify-center">
+            <ReferralIllustration />
+          </div>
         </div>
-        <p
-          className="font-mono text-display font-black tracking-widest text-foreground"
-          aria-label={`Your referral code is ${code.split('').join(' ')}`}
-        >
-          {code}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={() => void handleCopy(code, 'Code copied')}>
-            <Copy aria-hidden /> Copy code
-          </Button>
-          <Button type="button" variant="outline" onClick={() => void handleShare()}>
-            <Share2 aria-hidden /> Share invite
-          </Button>
-        </div>
-        <p className="text-caption text-muted-foreground">
-          Your friend enters the code when they sign up. It cannot be added to an account later.
-        </p>
       </section>
 
+      {/* How you earn */}
       <section aria-labelledby="referral-rewards-heading" className="space-y-3">
-        <h2 id="referral-rewards-heading" className="text-body font-bold text-foreground">
+        <h2 id="referral-rewards-heading" className="text-lg font-bold text-foreground">
           How you earn
         </h2>
-        <ol className="grid gap-3 sm:grid-cols-3">
-          <li className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-caption text-muted-foreground">First successful referral</p>
-            <p className="text-title font-black text-foreground">
-              {formatRupees(REFERRAL.rewardsPaise[0])}
-            </p>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          <li className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-xs">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <ShoppingCart className="size-5" aria-hidden />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">First successful referral</p>
+              <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                {formatRupees(REFERRAL.rewardsPaise[0])}
+              </p>
+            </div>
           </li>
-          <li className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-caption text-muted-foreground">Second successful referral</p>
-            <p className="text-title font-black text-foreground">
-              {formatRupees(REFERRAL.rewardsPaise[1])}
-            </p>
+
+          <li className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-xs">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+              <Star className="size-5" aria-hidden />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">
+                Second successful referral
+              </p>
+              <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                {formatRupees(REFERRAL.rewardsPaise[1])}
+              </p>
+            </div>
           </li>
-          <li className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-caption text-muted-foreground">You have earned</p>
-            <p className="text-title font-black text-primary">
-              {formatRupees(stats.totalEarned.amountPaise)}
-            </p>
-            <p className="text-caption text-muted-foreground">
-              {stats.remainingToCap.amountPaise > 0
-                ? `${formatRupees(stats.remainingToCap.amountPaise)} left of your ${formatRupees(REFERRAL.lifetimeCapPaise)} limit`
-                : `You reached the ${formatRupees(REFERRAL.lifetimeCapPaise)} limit`}
-            </p>
+
+          <li className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-5 shadow-xs">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-success-soft text-success">
+              <Gem className="size-5" aria-hidden />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Total earned</p>
+              <p className="font-mono text-2xl font-semibold tabular-nums text-foreground">
+                {formatRupees(stats.totalEarned.amountPaise)}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {stats.remainingToCap.amountPaise > 0
+                  ? `${formatRupees(stats.remainingToCap.amountPaise)} left of ${formatRupees(REFERRAL.lifetimeCapPaise)} limit`
+                  : `Reached the ${formatRupees(REFERRAL.lifetimeCapPaise)} limit`}
+              </p>
+            </div>
           </li>
         </ol>
-        <p className="text-caption text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           A referral is successful when your friend&apos;s business buys Premium and{' '}
           {REFERRAL.pendingDays} days pass without a refund. The reward then goes to your{' '}
-          <Link href="/wallet" className="font-semibold text-primary underline">
+          <Link href="/wallet" className="font-semibold text-primary hover:underline">
             wallet
           </Link>
           .
         </p>
       </section>
 
+      {/* Your referrals */}
       <section aria-labelledby="referral-history-heading" className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="referral-history-heading" className="text-body font-bold text-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="referral-history-heading" className="text-lg font-bold text-foreground">
             Your referrals
           </h2>
-          <p className="text-caption text-muted-foreground">
-            {stats.successful} successful · {stats.pending} pending · {stats.ineligible} not
-            eligible
+          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <span>
+              {stats.successful} successful · {stats.pending} pending · {stats.ineligible} not
+              eligible
+            </span>
+            <ArrowRight className="size-3.5 text-primary" aria-hidden />
           </p>
         </div>
         {referrals.length === 0 ? (
           <EmptyPanel
             icon={Users}
             title="No referrals yet"
-            description="Share your code. Each friend who signs up with it appears here."
+            description="Share your referral code and start earning rewards!"
           />
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-2.5">
             {referrals.map((referral) => (
               <ReferralRow key={referral.id} referral={referral} />
             ))}
@@ -180,7 +276,7 @@ export function ReferralScreen() {
 
 function ReferralRow({ referral }: { referral: Referral }) {
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+    <li className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs">
       <div className="space-y-1">
         <p className="text-body-sm font-bold text-foreground">{referral.referredName}</p>
         <p className="text-caption text-muted-foreground">

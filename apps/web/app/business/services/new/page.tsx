@@ -20,7 +20,7 @@ async function NewService() {
       <ListingForm
         kind="services"
         listingId={null}
-        initialValues={EMPTY_SERVICE_FORM}
+        initialValues={{ ...EMPTY_SERVICE_FORM, categoryId: business.category.id }}
         categories={categories}
         states={states}
         limit={toListingLimit(business)}

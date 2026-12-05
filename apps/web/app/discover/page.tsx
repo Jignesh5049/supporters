@@ -18,8 +18,13 @@ export const metadata: Metadata = {
 export default function DiscoverPage({ searchParams }: PageProps<'/discover'>) {
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-12">
-      <header className="space-y-4">
-        <h1 className="text-title font-black text-foreground">Discover</h1>
+      <header className="space-y-4 rounded-3xl border border-primary/10 bg-gradient-to-br from-[#EEF4FF] via-[#F7FAFF] to-[#E6EEFF] p-6 sm:p-7 shadow-xs">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Discover</h1>
+          <p className="text-sm text-muted-foreground">
+            Explore verified manufacturers, wholesalers, and service providers across India.
+          </p>
+        </div>
         <DiscoverSearchBox />
       </header>
       <Suspense fallback={<ResultsSkeleton rows={3} />}>

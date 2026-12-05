@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { IBM_Plex_Mono, Instrument_Sans } from 'next/font/google';
 import './globals.css';
 import { AppProvider } from '@/context/AppContext';
 import { HeaderWithSession } from '@/components/layout/header-with-session';
@@ -51,23 +52,47 @@ export const viewport: Viewport = {
 };
 
 import React, { Suspense } from 'react';
-import { AppShell } from '@/components/layout/AppShell';
+import { AppShellWithSession } from '@/components/layout/app-shell-with-session';
+import { ChromeGate } from '@/components/layout/ChromeGate';
+import { NavigationProgress } from '@/components/layout/NavigationProgress';
+
+const instrumentSans = Instrument_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-instrument-sans',
+  display: 'swap',
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-ibm-plex-mono',
+  display: 'swap',
+});
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="min-h-full antialiased bg-[#F7F8FC]">
-      <body className="min-h-full flex flex-col text-[#111111]">
+    <html
+      lang="en"
+      className={`min-h-full antialiased bg-background ${instrumentSans.variable} ${ibmPlexMono.variable}`}
+    >
+      <body className="min-h-full flex flex-col bg-background text-foreground">
         <QueryProvider>
           <AppProvider>
             <Suspense fallback={null}>
+              <NavigationProgress />
+            </Suspense>
+            <Suspense fallback={null}>
               <ChatRealtimeWithSession />
             </Suspense>
-            <Suspense fallback={<div className="h-16 bg-white border-b border-[#E5E7EB]" />}>
-              <HeaderWithSession />
-            </Suspense>
+            <ChromeGate>
+              <Suspense fallback={<div className="h-16 bg-card border-b border-border" />}>
+                <HeaderWithSession />
+              </Suspense>
+            </ChromeGate>
             <div className="flex-1 flex flex-col">
               <Suspense fallback={null}>
-                <AppShell>{children}</AppShell>
+                <AppShellWithSession>{children}</AppShellWithSession>
               </Suspense>
             </div>
             <Suspense fallback={null}>

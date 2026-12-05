@@ -75,6 +75,7 @@ export function BusinessForm({
 
   const schema = mode === 'create' ? createBusinessFormSchema : updateBusinessFormSchema;
   const form = useForm<BusinessFormValues, unknown, Body>({
+    mode: 'onTouched',
     resolver: zodResolver(schema, FORM_PARSE_OPTIONS) as unknown as Resolver<
       BusinessFormValues,
       unknown,
@@ -148,7 +149,12 @@ export function BusinessForm({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Business name" error={text('name')} className="space-y-1.5 sm:col-span-2">
             {(control) => (
-              <Input {...control} {...register('name')} maxLength={BUSINESS_LIMITS.name.max} />
+              <Input
+                {...control}
+                {...register('name')}
+                placeholder="e.g. Greenfield Organics Pvt Ltd"
+                maxLength={BUSINESS_LIMITS.name.max}
+              />
             )}
           </Field>
           <Field label="Business type" error={text('type')}>
@@ -246,13 +252,19 @@ export function BusinessForm({
                 {...control}
                 {...register('about')}
                 rows={4}
+                placeholder="Tell buyers what you make, supply, or specialise in"
                 maxLength={BUSINESS_LIMITS.about.max}
               />
             )}
           </Field>
           <Field label="Established year (optional)" error={text('establishedYear')}>
             {(control) => (
-              <Input {...control} {...register('establishedYear')} inputMode="numeric" />
+              <Input
+                {...control}
+                {...register('establishedYear')}
+                inputMode="numeric"
+                placeholder="e.g. 2016"
+              />
             )}
           </Field>
           <Field
@@ -260,7 +272,13 @@ export function BusinessForm({
             hint={`Comma-separated, up to ${BUSINESS_LIMITS.tagsMax}`}
             error={text('tags')}
           >
-            {(control) => <Input {...control} {...register('tags')} />}
+            {(control) => (
+              <Input
+                {...control}
+                {...register('tags')}
+                placeholder="e.g. organic oils, bulk supply, pan-India"
+              />
+            )}
           </Field>
         </div>
       </FormSection>
@@ -290,7 +308,14 @@ export function BusinessForm({
       <FormSection title="Contact and address">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Contact person (optional)" error={text('contactPerson')}>
-            {(control) => <Input {...control} {...register('contactPerson')} autoComplete="name" />}
+            {(control) => (
+              <Input
+                {...control}
+                {...register('contactPerson')}
+                autoComplete="name"
+                placeholder="e.g. Suresh Mehta"
+              />
+            )}
           </Field>
           <Field label="Contact phone (optional)" error={text('contactPhone')}>
             {(control) => (
@@ -306,7 +331,13 @@ export function BusinessForm({
           </Field>
           <Field label="Contact email (optional)" error={text('contactEmail')}>
             {(control) => (
-              <Input {...control} {...register('contactEmail')} type="email" autoComplete="email" />
+              <Input
+                {...control}
+                {...register('contactEmail')}
+                type="email"
+                autoComplete="email"
+                placeholder="sales@yourbusiness.in"
+              />
             )}
           </Field>
           <Field label="Website (optional)" error={text('website')}>
@@ -337,7 +368,12 @@ export function BusinessForm({
             className="space-y-1.5 sm:col-span-2"
           >
             {(control) => (
-              <Input {...control} {...register('address')} autoComplete="street-address" />
+              <Input
+                {...control}
+                {...register('address')}
+                autoComplete="street-address"
+                placeholder="Plot 42, GIDC Industrial Estate"
+              />
             )}
           </Field>
           <Field label="PIN code (optional)" error={text('pincode')}>
@@ -347,6 +383,7 @@ export function BusinessForm({
                 {...register('pincode')}
                 inputMode="numeric"
                 autoComplete="postal-code"
+                placeholder="e.g. 395003"
               />
             )}
           </Field>
@@ -356,7 +393,14 @@ export function BusinessForm({
             )}
           </Field>
           <Field label="GSTIN (optional)" error={text('gstin')}>
-            {(control) => <Input {...control} {...register('gstin')} autoCapitalize="characters" />}
+            {(control) => (
+              <Input
+                {...control}
+                {...register('gstin')}
+                autoCapitalize="characters"
+                placeholder="e.g. 24AAACG1234F1Z5"
+              />
+            )}
           </Field>
         </div>
       </FormSection>
