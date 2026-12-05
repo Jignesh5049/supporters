@@ -1,97 +1,20 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { ACCOUNT_LIMITS } from '@supporters/shared';
-import { Button } from '@supporters/ui-web/components/button';
-import { ArrowRight, Lock, ShieldCheck } from 'lucide-react';
-import { toast } from '@supporters/ui-web/components/sonner';
-import { useResetPassword } from '@/features/auth/auth-api';
-import { resetPasswordFormSchema } from '@/features/auth/auth-forms';
 import { AuthShell } from '@/features/auth/auth-shell';
-import { FormError, FormField } from '@/features/auth/form-field';
-import { formatPhone, pendingFlow } from '@/features/auth/pending-flow';
-import { errorMessage } from '@/lib/api/errors';
+import { ResetPasswordForm, resetPasswordSubtitle } from '@/features/auth/reset-password-form';
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
-  const [phone] = useState(pendingFlow.getResetPhone);
-  const resetPassword = useResetPassword();
-  const form = useForm({ mode: 'onTouched', resolver: zodResolver(resetPasswordFormSchema) });
-  const { errors } = form.formState;
-
-  const handleSubmit = form.handleSubmit(async ({ otp, newPassword }) => {
-    if (!phone) return;
-    const isReset = await resetPassword.mutateAsync({ phone, otp, newPassword }).then(
-      () => true,
-      () => false,
-    );
-    if (!isReset) return;
-    pendingFlow.setResetPhone(null);
-    toast.success('Your password has been updated. Sign in with it now.');
-    router.push('/login');
-  });
+  const [subtitle] = useState(resetPasswordSubtitle);
 
   return (
     <AuthShell
       heroTitle="Set a new password"
       heroSubtitle="Choose a strong new password to protect your account and business connections."
       formTitle="Set New Password"
-      formSubtitle={
-        phone
-          ? `Enter the code sent to ${formatPhone(phone)} and choose a password of at least ${ACCOUNT_LIMITS.password.min} characters.`
-          : 'Your reset request was cleared. Request a new code to continue.'
-      }
+      formSubtitle={subtitle}
     >
-      {phone ? (
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <FormField
-            label="Code"
-            autoComplete="one-time-code"
-            inputMode="numeric"
-            placeholder="000000"
-            maxLength={6}
-            leadingIcon={<ShieldCheck />}
-            error={errors.otp?.message}
-            {...form.register('otp')}
-          />
-          <FormField
-            label="New password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            leadingIcon={<Lock />}
-            error={errors.newPassword?.message}
-            {...form.register('newPassword')}
-          />
-          <FormField
-            label="Confirm new password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Repeat new password"
-            leadingIcon={<Lock />}
-            error={errors.confirmPassword?.message}
-            {...form.register('confirmPassword')}
-          />
-          <FormError message={resetPassword.error ? errorMessage(resetPassword.error) : null} />
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full rounded-full shadow-xs"
-            disabled={resetPassword.isPending}
-          >
-            {resetPassword.isPending ? 'Updating...' : 'Update Password'}
-            <ArrowRight />
-          </Button>
-        </form>
-      ) : (
-        <Button asChild size="lg" className="w-full rounded-full shadow-xs">
-          <Link href="/forgot-password">Request a new code</Link>
-        </Button>
-      )}
+      <ResetPasswordForm />
     </AuthShell>
   );
 }

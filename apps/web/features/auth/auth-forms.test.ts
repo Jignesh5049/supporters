@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { registerFormSchema } from './auth-forms';
+import {
+  registerFormSchema,
+  registerStep1Schema,
+  registerStep2Schema,
+  registerStep3Schema,
+} from './auth-forms';
 
 const base = {
   name: 'Ravi Kumar',
@@ -58,5 +63,61 @@ describe('registerFormSchema referral code', () => {
       true,
     );
     expect(registerFormSchema.safeParse(base).success).toBe(true);
+  });
+});
+
+describe('3-step registration schemas', () => {
+  it('validates step 1 (name and E.164 phone)', () => {
+    expect(registerStep1Schema.parse({ name: 'Ravi Kumar', phone: '9876543210' })).toEqual({
+      name: 'Ravi Kumar',
+      phone: '+919876543210',
+    });
+    expect(registerStep1Schema.safeParse({ name: 'A', phone: '9876543210' }).success).toBe(false);
+    expect(registerStep1Schema.safeParse({ name: 'Ravi Kumar', phone: '12345' }).success).toBe(
+      false,
+    );
+  });
+
+  it('validates step 2 (password and matching confirmPassword)', () => {
+    expect(
+      registerStep2Schema.safeParse({
+        password: 'correct horse battery staple',
+        confirmPassword: 'correct horse battery staple',
+      }).success,
+    ).toBe(true);
+    expect(
+      registerStep2Schema.safeParse({
+        password: 'correct horse battery staple',
+        confirmPassword: 'different password',
+      }).success,
+    ).toBe(false);
+    expect(
+      registerStep2Schema.safeParse({
+        password: 'short',
+        confirmPassword: 'short',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates step 3 (18+ dateOfBirth and optional uppercase referralCode)', () => {
+    expect(
+      registerStep3Schema.parse({
+        dateOfBirth: '1995-06-15',
+        referralCode: ' k7m2xq9p ',
+      }),
+    ).toEqual({
+      dateOfBirth: '1995-06-15',
+      referralCode: 'K7M2XQ9P',
+    });
+    expect(
+      registerStep3Schema.parse({
+        dateOfBirth: '1995-06-15',
+        referralCode: ' ',
+      }),
+    ).toEqual({
+      dateOfBirth: '1995-06-15',
+      referralCode: undefined,
+    });
+    expect(registerStep3Schema.safeParse({ dateOfBirth: '' }).success).toBe(false);
   });
 });

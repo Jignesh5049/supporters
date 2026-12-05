@@ -8,6 +8,7 @@ import {
   type RegisterInput,
   type ResetPasswordInput,
   type SendOtpInput,
+  type VerifyOtpInput,
   emailSchema,
   phoneSchema,
 } from '@supporters/shared';
@@ -85,6 +86,11 @@ export class AuthService {
     if (input.purpose === 'reset' && user?.status === 'active') {
       await this.otp.issue('login_reset', input.phone);
     }
+  }
+
+  async verifyOtp(input: VerifyOtpInput) {
+    const purpose = input.purpose === 'signup' ? 'signup' : 'login_reset';
+    await this.otp.check(purpose, input.phone, input.otp);
   }
 
   async register(

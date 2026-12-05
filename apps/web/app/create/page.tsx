@@ -1,4 +1,3 @@
-import { Button } from '@supporters/ui-web/components/button';
 import { ArrowRight, Store } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -7,6 +6,7 @@ import { Suspense } from 'react';
 import { PageSkeleton } from '@/components/catalog/page-skeleton';
 import { getMyBusiness } from '@/dal/my-business';
 import { requireSession } from '@/dal/session';
+import { OpenBusinessOnboardingButton } from '@/features/auth/modal-triggers';
 import { CREATE_OPTIONS, legacyTabHref } from '@/features/create/create-options';
 
 export const metadata: Metadata = { title: 'Create', robots: { index: false } };
@@ -38,12 +38,10 @@ async function Create({ searchParams }: { searchParams: Promise<{ tab?: string |
               </p>
             </div>
           </div>
-          <Button asChild className="rounded-full px-5 shadow-xs">
-            <Link href="/onboarding/business">
-              Add Business
-              <ArrowRight aria-hidden />
-            </Link>
-          </Button>
+          <OpenBusinessOnboardingButton isSignedIn className="rounded-full px-5 shadow-xs">
+            Add Business
+            <ArrowRight aria-hidden />
+          </OpenBusinessOnboardingButton>
         </div>
       )}
 

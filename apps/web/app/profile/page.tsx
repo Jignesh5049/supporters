@@ -10,6 +10,7 @@ import { requireMe } from '@/dal/me';
 import { getMyBusiness } from '@/dal/my-business';
 import { getStates } from '@/dal/reference';
 import { listMyFollowing } from '@/dal/social';
+import { OpenBusinessOnboardingButton } from '@/features/auth/modal-triggers';
 import { ProfileConnections } from '@/features/social/profile-connections';
 import { ProfileEditDialog } from '@/features/settings/profile-edit-dialog';
 import { initials } from '@/lib/catalog/format';
@@ -106,9 +107,9 @@ async function Profile() {
             title="No business page yet"
             description="Create a page to list products and services and receive enquiries."
             action={
-              <Button asChild>
-                <Link href="/onboarding/business">Create business page</Link>
-              </Button>
+              <OpenBusinessOnboardingButton isSignedIn>
+                Create business page
+              </OpenBusinessOnboardingButton>
             }
           />
         )}
