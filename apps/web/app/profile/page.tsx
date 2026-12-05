@@ -8,7 +8,9 @@ import { EmptyPanel } from '@/components/catalog/empty-panel';
 import { PageSkeleton } from '@/components/catalog/page-skeleton';
 import { requireMe } from '@/dal/me';
 import { getMyBusiness } from '@/dal/my-business';
+import { getStates } from '@/dal/reference';
 import { listMyFollowing } from '@/dal/social';
+import { ProfileEditDialog } from '@/features/settings/profile-edit-dialog';
 import { initials } from '@/lib/catalog/format';
 
 export const metadata: Metadata = { title: 'My profile', robots: { index: false } };
@@ -24,7 +26,11 @@ const SHORTCUTS = [
 
 async function Profile() {
   const me = await requireMe('/profile');
-  const [business, following] = await Promise.all([getMyBusiness(), listMyFollowing()]);
+  const [business, following, states] = await Promise.all([
+    getMyBusiness(),
+    listMyFollowing(),
+    getStates(),
+  ]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 pb-12">
@@ -40,15 +46,25 @@ async function Profile() {
             <h1 className="text-title font-bold text-foreground">{me.name}</h1>
             <p className="text-body-sm text-muted-foreground">
               Member since {memberSince(me.createdAt)}
+              {me.dateOfBirth
+                ? ` · Born ${new Date(`${me.dateOfBirth}T00:00:00`).toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}`
+                : ''}
             </p>
           </div>
         </div>
-        <Button asChild variant="outline">
-          <Link href="/settings">
-            <Settings aria-hidden />
-            Account settings
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ProfileEditDialog me={me} states={states} />
+          <Button asChild variant="outline">
+            <Link href="/settings">
+              <Settings aria-hidden />
+              Account settings
+            </Link>
+          </Button>
+        </div>
       </header>
 
       <section aria-labelledby="my-business" className="space-y-3">

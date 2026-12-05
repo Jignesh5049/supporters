@@ -8,6 +8,7 @@
 export interface PendingSignup {
   name: string;
   phone: string;
+  dateOfBirth: string;
   password: string;
   /** A friend's referral code, entered (or prefilled from an invite link) at signup only. */
   referralCode?: string;

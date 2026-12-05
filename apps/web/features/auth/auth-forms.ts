@@ -1,4 +1,5 @@
 import {
+  dateOfBirthSchema,
   loginSchema,
   otpCodeSchema,
   passwordSchema,
@@ -17,12 +18,14 @@ export const registerFormSchema = registerSchema
   .pick({ name: true, password: true })
   .extend({
     phone: typedPhone,
+    dateOfBirth: dateOfBirthSchema,
     confirmPassword: z.string(),
     /** Optional; blank is no code. Checked with the API's own rule. */
     referralCode: z
       .string()
       .trim()
-      .transform((value) => (value === '' ? undefined : value))
+      .optional()
+      .transform((value) => (value ? value : undefined))
       .pipe(referralCodeSchema.optional()),
   })
   .refine((value) => value.password === value.confirmPassword, mismatch);

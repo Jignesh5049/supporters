@@ -21,9 +21,9 @@ const UPLOAD_DELETE_BATCH = 20;
  * sessions, search documents (through the outbox), and payout destinations.
  *
  * What stays, reduced to the minimum: the `users` row (name "Deleted user", a placeholder phone,
- * no email) and the business row as an empty shell, because the append-only wallet ledger,
- * payments, invoices, withdrawals and audit log point at them and must be kept for 8 years; and
- * chat messages, which remain in the other person's conversation under "Deleted user".
+ * no email, no date of birth) and the business row as an empty shell, because the append-only
+ * wallet ledger, payments, invoices, withdrawals and audit log point at them and must be kept for
+ * 8 years; and chat messages, which remain in the other person's conversation under "Deleted user".
  */
 export class AccountErasure {
   constructor(
@@ -181,6 +181,7 @@ export class AccountErasure {
         phone: `deleted:${userId}`,
         email: null,
         emailVerifiedAt: null,
+        dateOfBirth: null,
         // Not an argon2 hash, so no password can ever match it.
         passwordHash: 'erased',
         cityId: null,

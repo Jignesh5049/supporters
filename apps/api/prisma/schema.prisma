@@ -54,6 +54,7 @@ model User {
   email           String?    @unique(map: "uq_users_email")
   emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(6)
   name            String
+  dateOfBirth     DateTime?  @map("date_of_birth") @db.Date
   passwordHash    String     @map("password_hash")
   role            UserRole   @default(user)
   status          UserStatus @default(active)

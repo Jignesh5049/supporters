@@ -1,12 +1,12 @@
 'use client';
 
-import type { Me } from '@supporters/shared';
+import type { Me, State } from '@supporters/shared';
 import { Button } from '@supporters/ui-web/components/button';
 import { Checkbox } from '@supporters/ui-web/components/checkbox';
 import { Skeleton } from '@supporters/ui-web/components/skeleton';
 import { toast } from '@supporters/ui-web/components/sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, LogOut } from 'lucide-react';
+import { ChevronRight, LogOut, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { type ReactNode, useId, useState } from 'react';
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
@@ -19,19 +19,30 @@ import {
 import { errorMessage } from '@/lib/api/errors';
 import { ContactVisibility, type ContactVisibilityBusiness } from './contact-visibility';
 import { PREF_CATEGORIES, PREF_CHANNELS, prefCell, prefChange } from './prefs-view';
+import { ProfileEditForm } from './profile-edit-form';
 
 const memberSince = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+
+const formatDob = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 
 /** `/settings`: the real account, notification preferences, privacy, and links to everything else. */
 export function SettingsScreen({
   me,
   business,
+  states = [],
 }: {
   me: Me;
   business: ContactVisibilityBusiness | null;
+  states?: State[];
 }) {
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const logout = useLogout();
 
   return (
@@ -44,22 +55,42 @@ export function SettingsScreen({
       </header>
 
       <Section title="Account">
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Fact label="Name" value={me.name} />
-          <Fact label="Mobile number" value={me.phone} />
-          <Fact
-            label="Email"
-            value={
-              me.email ? `${me.email}${me.emailVerified ? '' : ' (not verified)'}` : 'Not added'
-            }
+        {editingProfile ? (
+          <ProfileEditForm
+            me={me}
+            states={states}
+            onSaved={() => setEditingProfile(false)}
+            onCancel={() => setEditingProfile(false)}
           />
-          <Fact label="Member since" value={memberSince(me.createdAt)} />
-        </dl>
-        {/* The API has no profile-edit route yet (PATCH /v1/me), so name and number are read-only. */}
-        <p className="text-caption text-muted-foreground">
-          To change your name or mobile number, contact support from the Help Center.
-        </p>
+        ) : (
+          <>
+            <dl className="grid gap-3 sm:grid-cols-2">
+              <Fact label="Name" value={me.name} />
+              <Fact label="Mobile number" value={me.phone} />
+              <Fact
+                label="Date of birth"
+                value={me.dateOfBirth ? formatDob(me.dateOfBirth) : 'Not added'}
+              />
+              <Fact
+                label="Email"
+                value={
+                  me.email ? `${me.email}${me.emailVerified ? '' : ' (not verified)'}` : 'Not added'
+                }
+              />
+              <Fact label="Member since" value={memberSince(me.createdAt)} />
+            </dl>
+            <p className="text-caption text-muted-foreground">
+              To change your registered mobile number, contact support from the Help Center.
+            </p>
+          </>
+        )}
         <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+          {!editingProfile && (
+            <Button type="button" variant="outline" onClick={() => setEditingProfile(true)}>
+              <Pencil aria-hidden />
+              Edit profile
+            </Button>
+          )}
           {/* A password change goes through the SMS code flow: there is no signed-in change route. */}
           <Button asChild variant="outline">
             <Link href="/forgot-password">Change password</Link>

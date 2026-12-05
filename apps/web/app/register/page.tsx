@@ -26,16 +26,24 @@ export default function RegisterPage() {
     if (ref) form.setValue('referralCode', ref.slice(0, 16));
   }, [form]);
 
-  const handleSubmit = form.handleSubmit(async ({ name, phone, password, referralCode }) => {
-    // A failure is shown from `sendOtp.error`.
-    const isSent = await sendOtp.mutateAsync({ purpose: OtpPurpose.Signup, phone }).then(
-      () => true,
-      () => false,
-    );
-    if (!isSent) return;
-    pendingFlow.setSignup({ name, phone, password, ...(referralCode ? { referralCode } : {}) });
-    router.push('/verify');
-  });
+  const handleSubmit = form.handleSubmit(
+    async ({ name, phone, dateOfBirth, password, referralCode }) => {
+      // A failure is shown from `sendOtp.error`.
+      const isSent = await sendOtp.mutateAsync({ purpose: OtpPurpose.Signup, phone }).then(
+        () => true,
+        () => false,
+      );
+      if (!isSent) return;
+      pendingFlow.setSignup({
+        name,
+        phone,
+        dateOfBirth,
+        password,
+        ...(referralCode ? { referralCode } : {}),
+      });
+      router.push('/verify');
+    },
+  );
 
   return (
     <div className="w-full min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 py-12">
@@ -74,6 +82,15 @@ export default function RegisterPage() {
               placeholder="+91 98765 43210"
               error={errors.phone?.message}
               {...form.register('phone')}
+            />
+            <FormField
+              label="Date of birth"
+              type="date"
+              autoComplete="bday"
+              placeholder="YYYY-MM-DD"
+              max={new Date().toISOString().slice(0, 10)}
+              error={errors.dateOfBirth?.message}
+              {...form.register('dateOfBirth')}
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <FormField

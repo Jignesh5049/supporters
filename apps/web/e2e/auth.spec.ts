@@ -8,6 +8,7 @@ test('register, verify the OTP, then signed in', async ({ page, context }) => {
   await page.goto('/register');
   await page.getByLabel('Full name').fill('Playwright Tester');
   await page.getByLabel('Mobile number').fill(phone);
+  await page.getByLabel('Date of birth').fill('1995-06-15');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Confirm password').fill(password);
   await page.getByRole('button', { name: 'Create Supporters Account' }).click();

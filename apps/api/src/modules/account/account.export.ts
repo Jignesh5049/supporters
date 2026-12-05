@@ -114,7 +114,10 @@ export class AccountExporter {
     const body = {
       exportedAt: this.now().toISOString(),
       format: 1,
-      account: user,
+      account: {
+        ...user,
+        dateOfBirth: user.dateOfBirth ? user.dateOfBirth.toISOString().slice(0, 10) : null,
+      },
       consents: await prisma.consent.findMany({ where: mine }),
       interests: await prisma.userInterest.findMany({ where: mine }),
       signIns: await list('signIns', (n) =>
