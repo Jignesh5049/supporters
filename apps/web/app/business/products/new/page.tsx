@@ -31,7 +31,12 @@ async function NewProduct() {
             </p>
           </div>
         </div>
-        <Button asChild variant="outline" size="sm" className="self-start rounded-full px-4 sm:self-auto">
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="self-start rounded-full px-4 sm:self-auto"
+        >
           <Link href="/business/products">
             <ArrowLeft aria-hidden />
             Back to products

@@ -115,7 +115,10 @@ function StatusNote({
     warning: 'border-warning/30 bg-warning-soft text-warning',
   };
   return (
-    <div role="status" className={`flex items-start gap-3.5 rounded-2xl border p-4.5 ${styles[tone]}`}>
+    <div
+      role="status"
+      className={`flex items-start gap-3.5 rounded-2xl border p-4.5 ${styles[tone]}`}
+    >
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card/85 shadow-2xs [&_svg]:size-5">
         {icon}
       </span>

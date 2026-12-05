@@ -306,7 +306,13 @@ function VideoPicker({ value, onUploaded, onRemove, error }: VideoPickerProps) {
     return (
       <div className="space-y-2">
         <video src={value} controls className="max-h-64 rounded-2xl border border-border" />
-        <Button type="button" variant="outline" size="sm" className="rounded-full px-4" onClick={onRemove}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="rounded-full px-4"
+          onClick={onRemove}
+        >
           <X aria-hidden />
           Remove video
         </Button>

@@ -156,7 +156,11 @@ export function PremiumPanel({ initial, nonce }: { initial: PremiumStatus; nonce
       />
 
       {isWaiting && (
-        <div role="status" aria-live="polite" className={`rounded-3xl border p-5 shadow-xs ${TONES.info}`}>
+        <div
+          role="status"
+          aria-live="polite"
+          className={`rounded-3xl border p-5 shadow-xs ${TONES.info}`}
+        >
           <p className="text-sm font-semibold">Confirming your payment…</p>
           <p className="text-xs sm:text-sm">
             This takes a few seconds. Premium switches on when the bank confirms it.
@@ -206,7 +210,10 @@ export function PremiumPanel({ initial, nonce }: { initial: PremiumStatus; nonce
       >
         <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#3B82F6] p-6 text-white">
           <div className="space-y-1">
-            <h2 id="premium-plan" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+            <h2
+              id="premium-plan"
+              className="flex items-center gap-2 text-lg font-semibold tracking-tight"
+            >
               <Crown className="size-5 text-amber-300" aria-hidden /> Supporters Premium
             </h2>
             <p className="text-xs text-blue-100 sm:text-sm">Per business, billed yearly</p>
@@ -249,8 +256,8 @@ export function PremiumPanel({ initial, nonce }: { initial: PremiumStatus; nonce
             </Button>
           )}
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Renews every year through UPI AutoPay, card or netbanking. Cancel any time: Premium stays
-            on until the end of the year you paid for. Renewals are not refunded.
+            Renews every year through UPI AutoPay, card or netbanking. Cancel any time: Premium
+            stays on until the end of the year you paid for. Renewals are not refunded.
           </p>
 
           {fakeCheckout && (

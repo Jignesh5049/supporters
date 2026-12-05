@@ -60,7 +60,12 @@ export async function PostFormPage({
             </p>
           </div>
         </div>
-        <Button asChild variant="outline" size="sm" className="self-start rounded-full px-4 sm:self-auto">
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="self-start rounded-full px-4 sm:self-auto"
+        >
           <Link href="/business/posts">
             <ArrowLeft aria-hidden />
             Back to posts
