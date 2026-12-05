@@ -1,2 +1,4 @@
 import { LegalScreen } from '../src/screens/SupportScreens';
-export default function PrivacyRoute() { return <LegalScreen document="privacy" />; }
+export default function PrivacyRoute() {
+  return <LegalScreen document="privacy" />;
+}
