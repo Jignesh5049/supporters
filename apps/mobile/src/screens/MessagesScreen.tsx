@@ -107,10 +107,24 @@ export function MessagesScreen() {
 
   return (
     <View className="bg-background flex-1">
-      <View className="border-border bg-card gap-3 border-b px-4 pb-3 pt-3">
-        <Text className="text-lg font-bold">Messages</Text>
+      <View className="border-border bg-card gap-3 border-b px-4 pb-3 pt-4">
+        <View className="flex-row items-center justify-between">
+          <View>
+            <Text className="text-lg font-bold">Messages</Text>
+            <Text variant="muted" className="text-xs">
+              Your conversations and enquiries
+            </Text>
+          </View>
+          {tab === 'chats' && conversations.length > 0 ? (
+            <View className="bg-primary-soft rounded-full px-2.5 py-1">
+              <Text className="text-primary text-xs font-semibold">
+                {conversations.length} chats
+              </Text>
+            </View>
+          ) : null}
+        </View>
         {tab !== 'enquiries' ? (
-          <View className="bg-muted flex-row items-center gap-2 rounded-xl px-3">
+          <View className="bg-muted flex-row min-h-11 items-center gap-2 rounded-xl px-3">
             <Icon as={Search} size={16} className="text-muted-foreground" />
             <Input
               value={search}
@@ -123,7 +137,7 @@ export function MessagesScreen() {
             />
           </View>
         ) : null}
-        <View className="flex-row gap-2">
+        <View className="bg-muted flex-row gap-1 rounded-xl p-1">
           {(
             [
               ['chats', 'Chats'],
@@ -134,7 +148,8 @@ export function MessagesScreen() {
             <Button
               key={value}
               size="sm"
-              variant={tab === value ? 'default' : 'outline'}
+              variant={tab === value ? 'default' : 'ghost'}
+              className="flex-1"
               onPress={() => setTab(value)}
               accessibilityState={{ selected: tab === value }}
             >
@@ -164,6 +179,7 @@ export function MessagesScreen() {
           onEndReachedThreshold={0.5}
           refreshing={inbox.isRefetching && !inbox.isFetchingNextPage}
           onRefresh={() => inbox.refetch()}
+          contentContainerStyle={{ paddingBottom: 20 }}
           ListFooterComponent={
             inbox.isFetchingNextPage ? <ActivityIndicator className="my-4" /> : undefined
           }

@@ -14,11 +14,16 @@ import { navigate } from '../lib/navigation/app-navigation';
 import { showToast } from '../stores/toast-store';
 import { colors } from '../styles/theme';
 import { messageForError } from '../lib/api';
-import { useMyBusiness, useUpdateBusinessMutation } from '../features/business/hooks';
+import {
+  useDeleteBusinessMutation,
+  useMyBusiness,
+  useUpdateBusinessMutation,
+} from '../features/business/hooks';
 
 export function BusinessSettingsScreen() {
   const { data: business } = useMyBusiness();
   const updateBusiness = useUpdateBusinessMutation();
+  const deleteBusiness = useDeleteBusinessMutation();
 
   const [inquiryAlerts, setInquiryAlerts] = useState(true);
   const [postAlerts, setPostAlerts] = useState(true);
@@ -43,16 +48,35 @@ export function BusinessSettingsScreen() {
   };
 
   const handleDeleteProfile = () => {
+    if (!business || deleteBusiness.isPending) return;
     Alert.alert(
-      'Delete Business Profile',
-      'Warning: This action will permanently remove your business listings, products, catalog specifications, and verified trade badge. Are you sure you wish to proceed?',
+      `Delete ${business.name}?`,
+      'This permanently removes the business page, its products, services, posts, followers, enquiries and reviews. Your personal account and wallet remain active.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Delete Forever',
+          text: 'Continue',
           style: 'destructive',
           onPress: () =>
-            showToast('Profile deletion request scheduled. (Backend API sync pending)', 'error'),
+            Alert.alert(
+              'This cannot be undone',
+              'Delete this business page and all of its catalogue data now?',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Delete forever',
+                  style: 'destructive',
+                  onPress: () =>
+                    deleteBusiness.mutate(undefined, {
+                      onSuccess: () => {
+                        showToast('Your business page has been deleted.', 'success');
+                        navigate('profile');
+                      },
+                      onError: (error) => showToast(messageForError(error), 'error'),
+                    }),
+                },
+              ],
+            ),
         },
       ],
     );
@@ -254,6 +278,7 @@ export function BusinessSettingsScreen() {
           <TouchableOpacity
             style={styles.dangerItem}
             onPress={handleDeleteProfile}
+            disabled={!business || deleteBusiness.isPending}
             activeOpacity={0.7}
           >
             <View style={[styles.iconCircle, { backgroundColor: '#FEE2E2' }]}>

@@ -54,7 +54,7 @@ export default function RootLayout() {
             screenOptions={{
               headerShown: false,
               animation: 'slide_from_right',
-              contentStyle: { backgroundColor: '#F8FAFC' },
+              contentStyle: { backgroundColor: '#F5F7FC' },
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

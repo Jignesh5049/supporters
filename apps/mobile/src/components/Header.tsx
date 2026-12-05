@@ -53,7 +53,7 @@ export function Header() {
           activeOpacity={0.7}
           accessibilityLabel="Open Navigation Menu"
         >
-          <Menu size={22} color="#475467" />
+          <Menu size={22} color={colors.textSecondary} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -61,7 +61,7 @@ export function Header() {
           style={styles.brandContainer}
           activeOpacity={0.8}
         >
-          {/* Supporters Monogram Emblem */}
+          {/* Match the compact web wordmark on mobile. */}
           <View style={styles.brandIcon}>
             <View style={styles.brandIconInner}>
               <ShieldCheck size={16} color={colors.accentCyan} />
@@ -80,7 +80,7 @@ export function Header() {
             activeOpacity={0.7}
             accessibilityLabel="Notifications"
           >
-            <Bell size={20} color="#475467" />
+            <Bell size={20} color={colors.textSecondary} />
             {unreadNotificationsCount > 0 && (
               <View style={styles.notificationBadge}>
                 <Text style={styles.badgeText}>
@@ -102,12 +102,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    backgroundColor: '#FFFFFF',
-    borderBottomColor: '#F0F2F5',
-    elevation: 2,
-    shadowColor: '#101828',
+    backgroundColor: colors.card,
+    borderBottomColor: colors.border,
+    elevation: 1,
+    shadowColor: colors.textPrimary,
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 2,
   },
   leftSection: {
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8F9FC',
+    backgroundColor: colors.surface,
   },
   notificationBadge: {
     position: 'absolute',
