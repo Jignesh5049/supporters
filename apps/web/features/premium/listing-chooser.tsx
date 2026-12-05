@@ -46,29 +46,30 @@ export function ListingChooser() {
   return (
     <section
       aria-labelledby="premium-listings"
-      className="space-y-3 rounded-2xl border border-warning bg-card p-6 shadow-xs"
+      className="space-y-4 rounded-3xl border border-warning/35 bg-card p-6 shadow-xs"
     >
-      <h2 id="premium-listings" className="text-body font-bold">
+      <h2 id="premium-listings" className="text-base font-semibold tracking-tight text-foreground">
         Choose which listings stay published
       </h2>
-      <p className="text-caption text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         The free plan keeps up to {limit} listings published. The others were unpublished, not
         deleted. Tick the ones to keep ({selected.size} of {limit}).
       </p>
-      <ul className="max-h-80 space-y-1 overflow-auto">
+      <ul className="max-h-80 space-y-1.5 overflow-auto rounded-2xl border border-border/70 bg-muted/25 p-3">
         {data.items.map((item) => {
           const key = `${item.kind}:${item.id}`;
           return (
             <li key={key}>
-              <label className="flex items-center gap-2 text-caption">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1 text-sm">
                 <input
                   type="checkbox"
                   checked={selected.has(key)}
                   onChange={() => toggle(key)}
                   disabled={!selected.has(key) && selected.size >= limit}
+                  className="size-4 accent-primary"
                 />
-                {item.title}
-                <span className="text-muted-foreground">
+                <span className="font-medium text-foreground">{item.title}</span>
+                <span className="text-xs text-muted-foreground">
                   ({item.kind}
                   {item.isPublished ? '' : ', unpublished'})
                 </span>
@@ -78,11 +79,15 @@ export function ListingChooser() {
         })}
       </ul>
       {save.isError && (
-        <p role="alert" className="text-caption text-destructive">
+        <p role="alert" className="text-sm text-destructive">
           {errorMessage(save.error)}
         </p>
       )}
-      <Button onClick={() => save.mutate([...selected])} disabled={save.isPending}>
+      <Button
+        className="rounded-full px-5 shadow-xs"
+        onClick={() => save.mutate([...selected])}
+        disabled={save.isPending}
+      >
         Save my choice
       </Button>
     </section>

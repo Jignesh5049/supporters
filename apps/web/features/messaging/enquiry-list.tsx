@@ -72,7 +72,10 @@ export function BusinessEnquiries() {
   const query = useInfiniteQuery(businessEnquiriesQueryOptions(status));
   return (
     <div className="space-y-4">
-      <nav aria-label="Enquiry status" className="flex gap-1 border-b border-border">
+      <nav
+        aria-label="Enquiry status"
+        className="inline-flex flex-wrap gap-1 rounded-full bg-muted/60 p-1"
+      >
         {FILTERS.map(({ label, status: value }) => (
           <button
             key={label}
@@ -80,10 +83,10 @@ export function BusinessEnquiries() {
             aria-pressed={value === status}
             onClick={() => setStatus(value)}
             className={cn(
-              'border-b-2 px-4 py-2 text-caption font-bold',
+              'rounded-full px-4 py-1.5 text-xs font-semibold transition-colors',
               value === status
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
+                ? 'bg-card text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {label}
@@ -147,6 +150,7 @@ function EnquiryResults({
             type="button"
             variant="outline"
             size="sm"
+            className="rounded-full px-5"
             disabled={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
           >
@@ -176,12 +180,12 @@ function EnquiryCard({ enquiry, view }: { enquiry: Enquiry; view: 'buyer' | 'own
   return (
     <article
       aria-label={`Enquiry from ${enquiry.buyer.name}`}
-      className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-xs"
+      className="space-y-3.5 rounded-2xl border border-border/80 bg-card p-5 shadow-xs transition-colors hover:border-primary/25"
     >
       <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
-        <div className="min-w-0">
-          <h3 className="text-body-sm font-bold text-foreground">{who}</h3>
-          <p className="text-caption font-semibold text-primary">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-sm font-semibold text-foreground">{who}</h3>
+          <p className="text-xs font-semibold text-primary">
             {listing ? (
               <Link href={listing.href} className="hover:underline">
                 {listing.title}
@@ -192,22 +196,22 @@ function EnquiryCard({ enquiry, view }: { enquiry: Enquiry; view: 'buyer' | 'own
             {quantity && ` · Qty ${quantity}`}
           </p>
           {enquiry.deliveryCity && (
-            <p className="flex items-center gap-1 text-caption text-muted-foreground">
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
               <MapPin aria-hidden className="size-3" />
               Deliver to {enquiry.deliveryCity.name}
             </p>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <Badge className={STATUS_STYLES[enquiry.status]}>
+          <Badge className={cn('rounded-full', STATUS_STYLES[enquiry.status])}>
             {ENQUIRY_STATUS_LABELS[enquiry.status]}
           </Badge>
-          <time dateTime={enquiry.createdAt} className="text-caption text-muted-foreground">
+          <time dateTime={enquiry.createdAt} className="text-xs text-muted-foreground">
             {formatInboxTime(enquiry.createdAt)}
           </time>
         </div>
       </div>
-      <p className="rounded-lg bg-muted p-3 text-caption break-words whitespace-pre-line text-foreground">
+      <p className="rounded-2xl bg-muted/50 px-4 py-3 text-sm break-words whitespace-pre-line text-foreground">
         {enquiry.message}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2 text-caption">
@@ -215,7 +219,7 @@ function EnquiryCard({ enquiry, view }: { enquiry: Enquiry; view: 'buyer' | 'own
           {view === 'owner' && enquiry.buyerPhone ? (
             <a
               href={`tel:${enquiry.buyerPhone}`}
-              className="inline-flex items-center gap-1 font-semibold text-foreground"
+              className="inline-flex items-center gap-1 font-semibold text-foreground hover:text-primary"
             >
               <Phone aria-hidden className="size-3.5" />
               {enquiry.buyerPhone}
@@ -230,7 +234,13 @@ function EnquiryCard({ enquiry, view }: { enquiry: Enquiry; view: 'buyer' | 'own
           {view === 'owner' && enquiry.status !== 'closed' && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button type="button" variant="outline" size="sm" disabled={close.isPending}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full px-4"
+                  disabled={close.isPending}
+                >
                   Close
                 </Button>
               </AlertDialogTrigger>
@@ -243,15 +253,15 @@ function EnquiryCard({ enquiry, view }: { enquiry: Enquiry; view: 'buyer' | 'own
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => close.mutate()}>
+                  <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+                  <AlertDialogAction className="rounded-full" onClick={() => close.mutate()}>
                     Close enquiry
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
           )}
-          <Button asChild size="sm">
+          <Button asChild size="sm" className="rounded-full px-4 shadow-xs">
             <Link href={`/messages/${enquiry.conversationId}`}>
               <MessageSquare aria-hidden />
               {view === 'owner' ? 'Reply' : 'Open chat'}

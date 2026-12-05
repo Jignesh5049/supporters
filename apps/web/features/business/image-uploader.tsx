@@ -84,7 +84,7 @@ export function ImageUploader({
           <li
             key={image.id}
             className={cn(
-              'relative overflow-hidden rounded-xl border border-border bg-muted',
+              'relative overflow-hidden rounded-2xl border border-border bg-muted/50',
               aspect === 'wide' ? 'h-24 w-48' : 'size-24',
             )}
           >
@@ -141,7 +141,7 @@ export function ImageUploader({
             <label
               htmlFor={inputId}
               className={cn(
-                'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-border bg-muted text-caption font-semibold text-muted-foreground hover:border-primary hover:text-primary focus-within:ring-[3px] focus-within:ring-ring/50',
+                'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-border bg-muted/40 text-caption font-semibold text-muted-foreground transition-colors hover:border-primary/50 hover:bg-primary-soft/30 hover:text-primary focus-within:ring-[3px] focus-within:ring-ring/50',
                 aspect === 'wide' ? 'h-24 w-48' : 'size-24',
               )}
             >
