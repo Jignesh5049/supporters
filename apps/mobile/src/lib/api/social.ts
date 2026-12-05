@@ -30,7 +30,7 @@ export interface FeedQuery extends PageQuery {
 }
 
 export interface CommentsQuery extends PageQuery {
-  /** Replies of this top-level comment; without it, top-level comments. */
+  /** Direct replies of this comment (any depth); without it, top-level comments. */
   parentId?: string;
 }
 

@@ -11,6 +11,7 @@ export const socialKeys = {
   post: (id: string) => ['posts', 'detail', id] as const,
   businessPosts: (businessId: string) => ['posts', 'business', businessId] as const,
   myPosts: (status?: PostStatus) => ['posts', 'mine', status ?? 'all'] as const,
+  postComments: (postId: string) => ['comments', postId] as const,
   comments: (postId: string, parentId?: string) => ['comments', postId, parentId ?? 'top'] as const,
   saves: ['saves'] as const,
   savesOfType: (type?: SaveTargetType) => ['saves', type ?? 'all'] as const,

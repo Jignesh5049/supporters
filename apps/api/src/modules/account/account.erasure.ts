@@ -304,10 +304,13 @@ export class AccountErasure {
 
     // Counters other people see are recomputed from what is left.
     await this.recountPosts(tx, [...likedPosts, ...commented, ...savedPosts]);
-    await tx.$executeRaw`
-      UPDATE comments c SET reply_count = (
-        SELECT count(*) FROM comments r WHERE r.parent_id = c.id AND r.deleted_at IS NULL)
-      WHERE c.parent_id IS NULL AND c.post_id = ANY(${commented}::uuid[])`;
+    const commentedPosts = [...new Set(commented)];
+    if (commentedPosts.length > 0) {
+      await tx.$executeRaw`
+        UPDATE comments c SET reply_count = (
+          SELECT count(*) FROM comments r WHERE r.parent_id = c.id AND r.deleted_at IS NULL)
+        WHERE c.post_id = ANY(${commentedPosts}::uuid[])`;
+    }
     if (followed.length > 0) {
       await tx.$executeRaw`
         UPDATE businesses b SET follower_count = (SELECT count(*) FROM follows f WHERE f.business_id = b.id)

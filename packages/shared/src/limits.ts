@@ -24,6 +24,11 @@ export const TEXT_LIMITS = {
   personName: { min: 2, max: 80 },
 } as const;
 
+/** Nested comment threads (depth 0 = top-level, depths 1..maxDepth = nested replies). */
+export const COMMENT_LIMITS = {
+  maxDepth: 5,
+} as const;
+
 /** Account credentials (backend spec, Security: "Passwords"). */
 export const ACCOUNT_LIMITS = {
   password: { min: 10, max: 128 },
