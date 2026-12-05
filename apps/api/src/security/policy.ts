@@ -45,6 +45,7 @@ export const POLICY = {
     'POST /v1/auth/login',
     'POST /v1/auth/logout',
     'POST /v1/auth/otp/send',
+    'POST /v1/auth/otp/verify',
     'POST /v1/auth/password/reset',
     'POST /v1/auth/refresh',
     'POST /v1/auth/register',

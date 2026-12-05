@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useUnreadNotifications } from '@/features/notifications/use-notifications';
+import { useApp } from '@/context/AppContext';
 import { useLogout } from '@/features/auth/auth-api';
 import { searchHref } from '@/features/search/search-params';
 import { Avatar } from '@/components/common/Avatar';
@@ -34,6 +35,7 @@ import {
 export function Header({ viewer }: { viewer: ChromeViewer | null }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { openAuthModal, openBusinessOnboardingModal } = useApp();
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const unreadNotificationsCount = useUnreadNotifications();
 
@@ -43,8 +45,15 @@ export function Header({ viewer }: { viewer: ChromeViewer | null }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
-  const addBusinessHref = viewer ? '/onboarding/business' : '/login?next=%2Fonboarding%2Fbusiness';
   const isDiscoverPage = pathname === '/discover' || pathname.startsWith('/discover/');
+
+  const handleAddBusiness = () => {
+    if (viewer) {
+      openBusinessOnboardingModal();
+    } else {
+      openAuthModal({ view: 'login', afterAuth: 'onboard-business' });
+    }
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,12 +139,13 @@ export function Header({ viewer }: { viewer: ChromeViewer | null }) {
           </Link>
 
           {!viewer && (
-            <Link
-              href="/login"
+            <button
+              type="button"
+              onClick={() => openAuthModal({ view: 'login' })}
               className="inline-flex items-center justify-center px-4 py-2 bg-primary-soft hover:bg-primary/15 text-primary text-xs font-semibold rounded-full transition-colors"
             >
               Sign in
-            </Link>
+            </button>
           )}
 
           {/* User Profile Dropdown */}
@@ -184,14 +194,17 @@ export function Header({ viewer }: { viewer: ChromeViewer | null }) {
                         <span>My Business Dashboard</span>
                       </Link>
                     ) : (
-                      <Link
-                        href={addBusinessHref}
-                        onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center px-4 py-2 hover:bg-primary-soft/60 gap-2.5 text-primary font-medium"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserDropdownOpen(false);
+                          handleAddBusiness();
+                        }}
+                        className="w-full flex items-center px-4 py-2 hover:bg-primary-soft/60 gap-2.5 text-primary font-medium text-left"
                       >
                         <Store className="w-4 h-4 text-primary" />
                         <span>Add Business</span>
-                      </Link>
+                      </button>
                     )}
 
                     <Link
@@ -267,13 +280,16 @@ export function Header({ viewer }: { viewer: ChromeViewer | null }) {
                 <div>
                   <p className="text-sm font-bold text-foreground">{viewerName}</p>
                   {!viewer && (
-                    <Link
-                      href="/login"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="text-xs font-semibold text-primary hover:underline"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        openAuthModal({ view: 'login' });
+                      }}
+                      className="text-xs font-semibold text-primary hover:underline text-left"
                     >
                       Sign in to your account
-                    </Link>
+                    </button>
                   )}
                 </div>
               </div>
@@ -352,17 +368,20 @@ export function Header({ viewer }: { viewer: ChromeViewer | null }) {
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </Link>
               ) : (
-                <Link
-                  href={addBusinessHref}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-primary-soft/60 text-primary font-semibold"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleAddBusiness();
+                  }}
+                  className="w-full flex items-center justify-between p-2.5 rounded-xl bg-primary-soft/60 text-primary font-semibold text-left"
                 >
                   <div className="flex items-center gap-2.5">
                     <Store className="w-4 h-4 text-primary" />
                     <span>Add Business</span>
                   </div>
                   <ChevronRight className="w-4 h-4 text-primary" />
-                </Link>
+                </button>
               )}
 
               <Link

@@ -195,6 +195,75 @@ describe('POST /v1/auth/otp/send', () => {
   });
 });
 
+describe('POST /v1/auth/otp/verify', () => {
+  it('validates a signup OTP without consuming it so registration still succeeds', async () => {
+    const phone = nextPhone();
+    await sendOtp(ctx.app, phone);
+    const code = ctx.sms.lastCode(phone);
+
+    const verified = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/otp/verify',
+      payload: { purpose: 'signup', phone, otp: code },
+    });
+    expect(verified.statusCode).toBe(200);
+    expect(verified.json()).toEqual({ verified: true });
+
+    const registered = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: registerBody(phone, code),
+    });
+    expect(registered.statusCode).toBe(201);
+  });
+
+  it('counts wrong attempts and still allows registration on the 5th attempt', async () => {
+    const phone = nextPhone();
+    await sendOtp(ctx.app, phone);
+    const code = ctx.sms.lastCode(phone);
+    const wrong = code === '000000' ? '111111' : '000000';
+    const check = (otp: string) =>
+      ctx.app.inject({
+        method: 'POST',
+        url: '/v1/auth/otp/verify',
+        payload: { purpose: 'signup', phone, otp },
+      });
+
+    for (let i = 0; i < RATE_LIMITS.otpVerifyAttempts - 1; i += 1) {
+      expect(problemCode(await check(wrong))).toBe('OTP_INVALID');
+    }
+
+    const fifth = await check(code);
+    expect(fifth.statusCode).toBe(200);
+    expect(fifth.json()).toEqual({ verified: true });
+
+    const registered = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: registerBody(phone, code),
+    });
+    expect(registered.statusCode).toBe(201);
+  });
+
+  it('locks the code after 5 wrong guesses', async () => {
+    const phone = nextPhone();
+    await sendOtp(ctx.app, phone);
+    const code = ctx.sms.lastCode(phone);
+    const wrong = code === '000000' ? '111111' : '000000';
+    const check = (otp: string) =>
+      ctx.app.inject({
+        method: 'POST',
+        url: '/v1/auth/otp/verify',
+        payload: { purpose: 'signup', phone, otp },
+      });
+
+    for (let i = 0; i < RATE_LIMITS.otpVerifyAttempts; i += 1) {
+      expect(problemCode(await check(wrong))).toBe('OTP_INVALID');
+    }
+    expect(problemCode(await check(code))).toBe('OTP_ATTEMPTS_EXCEEDED');
+  });
+});
+
 describe('OTP verification', () => {
   it('rejects an expired code', async () => {
     const phone = nextPhone();
