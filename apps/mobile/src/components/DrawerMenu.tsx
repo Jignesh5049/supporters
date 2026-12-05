@@ -20,6 +20,8 @@ import {
   Gift,
   Briefcase,
   Crown,
+  CircleHelp,
+  Info,
   Settings,
   LogOut,
 } from 'lucide-react-native';
@@ -179,6 +181,16 @@ export function DrawerMenu() {
             <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('settings')}>
               <Settings size={18} color="#667085" />
               <Text style={styles.menuItemText}>Settings & Preferences</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('help')}>
+              <CircleHelp size={18} color={colors.textSecondary} />
+              <Text style={styles.menuItemText}>Help Center</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('about')}>
+              <Info size={18} color={colors.textSecondary} />
+              <Text style={styles.menuItemText}>About Supporters</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.menuItem} onPress={handleLogout}>
