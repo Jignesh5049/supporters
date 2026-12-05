@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Input } from '@supporters/ui-native/components/input';
 import { Text } from '@supporters/ui-native/components/text';
+import { openEmailLink, openPhoneLink } from '../features/account/open-link';
 
 const SUPPORT_EMAIL = 'support@supporters.in';
 
@@ -167,10 +168,7 @@ function ScreenHeader({ title }: { title: string }) {
 
 function OpenEmail({ label = SUPPORT_EMAIL }: { label?: string }) {
   return (
-    <Pressable
-      onPress={() => void Linking.openURL(`mailto:${label}`)}
-      className="flex-row items-center gap-2"
-    >
+    <Pressable onPress={() => void openEmailLink(label)} className="flex-row items-center gap-2">
       <Icon as={Mail} size={16} className="text-primary" />
       <Text className="text-primary text-sm font-semibold">{label}</Text>
     </Pressable>
@@ -205,7 +203,7 @@ export function AboutScreen() {
           </Text>
           <OpenEmail label="hello@supporters.in" />
           <Pressable
-            onPress={() => void Linking.openURL('tel:+919825014890')}
+            onPress={() => void openPhoneLink('+919825014890')}
             className="flex-row items-center gap-2"
           >
             <Icon as={Phone} size={16} className="text-primary" />
