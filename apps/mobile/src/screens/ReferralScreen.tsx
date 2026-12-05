@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Gift, Share2, Wallet } from 'lucide-react-native';
 import { REFERRAL, type Referral } from '@supporters/shared';
 import { navigate } from '../lib/navigation/app-navigation';
@@ -43,7 +44,7 @@ export function ReferralScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
       <View style={styles.topBar}>
         <TouchableOpacity
           onPress={() => navigate('home')}
@@ -153,7 +154,7 @@ export function ReferralScreen() {
           </>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

@@ -5,6 +5,7 @@ import { Label } from '@supporters/ui-native/components/label';
 import { Text } from '@supporters/ui-native/components/text';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { requestOtp, signUp } from '../lib/auth/app-auth';
 import { goBack, navigate, useRouteParams } from '../lib/navigation/app-navigation';
 import { showToast } from '../stores/toast-store';
@@ -89,67 +90,69 @@ export function OtpVerifyScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="bg-background flex-1"
-    >
-      <ScrollView
-        contentContainerClassName="flex-grow justify-center px-4 py-6"
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="bg-background flex-1"
       >
-        <View className="w-full max-w-md gap-6 self-center">
-          <View className="gap-2">
-            <Text variant="h3" className="text-center">
-              Enter the code
-            </Text>
-            <Text variant="muted" className="text-center">
-              We sent a {OTP.digits}-digit code by SMS to {formatPhone(phone)}.
-            </Text>
-          </View>
-
-          <View className="gap-2">
-            <Label nativeID="otp-label">One-time code</Label>
-            <Input
-              aria-labelledby="otp-label"
-              accessibilityLabel="One-time code"
-              value={code}
-              onChangeText={handleChange}
-              keyboardType="number-pad"
-              // iOS offers the code from Messages; Android fills it from the SMS.
-              textContentType="oneTimeCode"
-              autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
-              maxLength={OTP.digits}
-              autoFocus
-              editable={!isSubmitting}
-              onSubmitEditing={handleVerify}
-              className="h-12 text-center text-xl tracking-widest"
-            />
-            {error && (
-              <Text className="text-destructive text-sm" role="alert">
-                {error}
+        <ScrollView
+          contentContainerClassName="flex-grow justify-center px-4 py-6"
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="w-full max-w-md gap-6 self-center">
+            <View className="gap-2">
+              <Text variant="h3" className="text-center">
+                Enter the code
               </Text>
-            )}
-          </View>
+              <Text variant="muted" className="text-center">
+                We sent a {OTP.digits}-digit code by SMS to {formatPhone(phone)}.
+              </Text>
+            </View>
 
-          <Button size="lg" onPress={handleVerify} disabled={isSubmitting}>
-            {isSubmitting ? <ActivityIndicator /> : <Text>Verify</Text>}
-          </Button>
+            <View className="gap-2">
+              <Label nativeID="otp-label">One-time code</Label>
+              <Input
+                aria-labelledby="otp-label"
+                accessibilityLabel="One-time code"
+                value={code}
+                onChangeText={handleChange}
+                keyboardType="number-pad"
+                // iOS offers the code from Messages; Android fills it from the SMS.
+                textContentType="oneTimeCode"
+                autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
+                maxLength={OTP.digits}
+                autoFocus
+                editable={!isSubmitting}
+                onSubmitEditing={handleVerify}
+                className="h-12 text-center text-xl tracking-widest"
+              />
+              {error && (
+                <Text className="text-destructive text-sm" role="alert">
+                  {error}
+                </Text>
+              )}
+            </View>
 
-          <View className="items-center gap-1">
-            <Button
-              variant="link"
-              onPress={handleResend}
-              disabled={resendIn > 0 || isSubmitting}
-              accessibilityHint="Sends a new code by SMS"
-            >
-              <Text>{resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}</Text>
+            <Button size="lg" onPress={handleVerify} disabled={isSubmitting}>
+              {isSubmitting ? <ActivityIndicator /> : <Text>Verify</Text>}
             </Button>
-            <Button variant="ghost" onPress={goBack} disabled={isSubmitting}>
-              <Text>Change number</Text>
-            </Button>
+
+            <View className="items-center gap-1">
+              <Button
+                variant="link"
+                onPress={handleResend}
+                disabled={resendIn > 0 || isSubmitting}
+                accessibilityHint="Sends a new code by SMS"
+              >
+                <Text>{resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}</Text>
+              </Button>
+              <Button variant="ghost" onPress={goBack} disabled={isSubmitting}>
+                <Text>Change number</Text>
+              </Button>
+            </View>
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

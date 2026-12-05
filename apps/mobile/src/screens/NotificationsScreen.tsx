@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArrowLeft, Bell, BellOff } from 'lucide-react-native';
 import { NotificationCategory, type Notification } from '@supporters/shared';
@@ -65,7 +66,7 @@ export function NotificationsScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View style={styles.titleWithBack}>
@@ -183,7 +184,7 @@ export function NotificationsScreen() {
           query.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : undefined
         }
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
