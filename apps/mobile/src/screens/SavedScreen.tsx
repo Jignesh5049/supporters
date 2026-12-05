@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Bookmark } from 'lucide-react-native';
 import type { SaveTargetType, SavedItem } from '@supporters/shared';
@@ -71,7 +72,7 @@ export function SavedScreen() {
   };
 
   return (
-    <View className="bg-background flex-1">
+    <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
       <View className="border-border border-b px-4 pb-2 pt-3">
         <Text variant="h4">Saved</Text>
         <Tabs value={tab} onValueChange={(value) => setTab(value as SaveTargetType)}>
@@ -118,6 +119,6 @@ export function SavedScreen() {
           onRefresh={() => saves.refetch()}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }

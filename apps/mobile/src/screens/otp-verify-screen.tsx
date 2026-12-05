@@ -5,6 +5,7 @@ import { Label } from '@supporters/ui-native/components/label';
 import { Text } from '@supporters/ui-native/components/text';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { requestOtp, signUp } from '../lib/auth/app-auth';
 import { goBack, navigate, useRouteParams } from '../lib/navigation/app-navigation';
 import { showToast } from '../stores/toast-store';
@@ -89,10 +90,11 @@ export function OtpVerifyScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="bg-background flex-1"
-    >
+    <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        className="bg-background flex-1"
+      >
       <ScrollView
         contentContainerClassName="flex-grow justify-center px-4 py-6"
         keyboardShouldPersistTaps="handled"
@@ -150,6 +152,7 @@ export function OtpVerifyScreen() {
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

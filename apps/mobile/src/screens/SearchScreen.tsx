@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, SearchX, SlidersHorizontal } from 'lucide-react-native';
 import type { SearchHit, SearchType } from '@supporters/shared';
@@ -36,7 +37,7 @@ export function SearchScreen() {
   const filterCount = activeFilterCount(state);
 
   return (
-    <View className="bg-background flex-1">
+    <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
       <View className="border-border gap-2 border-b px-4 pb-2 pt-3">
         <View className="flex-row items-start gap-2">
           <Pressable
@@ -154,6 +155,6 @@ export function SearchScreen() {
           setFilterOpen(false);
         }}
       />
-    </View>
+    </SafeAreaView>
   );
 }
