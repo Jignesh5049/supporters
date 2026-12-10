@@ -122,6 +122,7 @@ Order matters. Staging first.
    ```
 
    Put the two printed keys in SSM (`MEILI_SEARCH_KEY`, `MEILI_INDEX_KEY`) and run the deploy again so the API and worker get them.
+4b. Load reference data: `sudo /opt/supporters/ops.sh staging seed-reference`.
 5. Create the first admin: `sudo /opt/supporters/ops.sh staging create-admin --help`.
 6. Smoke the public URL: `https://<domain>/health`, `https://<domain>/`, and sign up.
 
@@ -133,6 +134,7 @@ Order matters. Staging first.
 | --- | --- |
 | `search-init` | Creates the scoped Meilisearch keys and indexes (needs `MEILI_MASTER_KEY`, which only this command passes) |
 | `reindex` | Rebuilds the search indexes from PostgreSQL |
+| `seed-reference` | Loads states, cities and the starter categories (idempotent, no users). Production needs `--production` because the category list is a placeholder |
 | `create-admin ...` | Creates an admin account (`node dist/scripts/create-admin.js`) |
 | `status` | `docker compose ps` for the stack |
 | `logs <service>` | Recent container logs |

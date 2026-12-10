@@ -6,17 +6,34 @@ const { join } = require('node:path');
 
 const CERTIFICATE = 'code-signing/certificate.pem';
 
+// Deep-link domain: the host of EXPO_PUBLIC_WEB_ORIGIN (src/config/web-origin.ts), so share links
+// and the app's universal-link / app-link claims always name the same domain.
+const WEB_HOST = new URL(process.env.EXPO_PUBLIC_WEB_ORIGIN || 'https://supporters.in').host;
+
+const withDeepLinkDomain = (base) => ({
+  ...base,
+  ios: { ...base.ios, associatedDomains: [`applinks:${WEB_HOST}`] },
+  android: {
+    ...base.android,
+    intentFilters: (base.android.intentFilters ?? []).map((filter) => ({
+      ...filter,
+      data: filter.data.map((d) => (d.scheme === 'https' ? { ...d, host: WEB_HOST } : d)),
+    })),
+  },
+});
+
 module.exports = ({ config: base }) => {
   // Preview builds get their own Android application id and name, so a tester build installs
   // beside a future store build instead of replacing it.
+  const withDomain = withDeepLinkDomain(base);
   const config =
     process.env.EAS_BUILD_PROFILE === 'preview'
       ? {
-          ...base,
+          ...withDomain,
           name: `${base.name} Preview`,
-          android: { ...base.android, package: `${base.android.package}.preview` },
+          android: { ...withDomain.android, package: `${base.android.package}.preview` },
         }
-      : base;
+      : withDomain;
   const hasCertificate = existsSync(join(__dirname, CERTIFICATE));
   if (!hasCertificate) {
     if (process.env.EAS_BUILD_PROFILE === 'production') {

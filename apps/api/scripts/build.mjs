@@ -19,6 +19,7 @@ await build({
     'scripts/init-search': 'scripts/init-search.ts',
     'scripts/reindex-search': 'scripts/reindex-search.ts',
     'scripts/create-admin': 'scripts/create-admin.ts',
+    'scripts/seed-reference': 'scripts/seed-reference.ts',
   },
   outdir: 'dist',
   bundle: true,
