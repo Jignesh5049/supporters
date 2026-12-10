@@ -251,10 +251,19 @@ export function PostForm({ postId, initialValues, listings, limit }: PostFormPro
 
       <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
         <FormError message={formError} />
-        <Button type="button" variant="outline" onClick={() => router.push('/business/posts')}>
+        <Button
+          type="button"
+          variant="outline"
+          className="rounded-full px-5"
+          onClick={() => router.push('/business/posts')}
+        >
           Cancel
         </Button>
-        <Button type="submit" disabled={!isHydrated || save.isPending}>
+        <Button
+          type="submit"
+          className="rounded-full px-6 shadow-xs"
+          disabled={!isHydrated || save.isPending}
+        >
           {save.isPending ? 'Saving…' : 'Save post'}
         </Button>
       </div>
@@ -296,8 +305,14 @@ function VideoPicker({ value, onUploaded, onRemove, error }: VideoPickerProps) {
   if (value) {
     return (
       <div className="space-y-2">
-        <video src={value} controls className="max-h-64 rounded-xl border border-border" />
-        <Button type="button" variant="outline" size="sm" onClick={onRemove}>
+        <video src={value} controls className="max-h-64 rounded-2xl border border-border" />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="rounded-full px-4"
+          onClick={onRemove}
+        >
           <X aria-hidden />
           Remove video
         </Button>
@@ -311,6 +326,7 @@ function VideoPicker({ value, onUploaded, onRemove, error }: VideoPickerProps) {
         type="button"
         variant="outline"
         size="sm"
+        className="rounded-full px-4"
         disabled={isUploading}
         onClick={() => input.current?.click()}
       >

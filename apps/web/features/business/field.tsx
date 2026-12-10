@@ -47,10 +47,21 @@ export function Field({ label, error, hint, className, children }: FieldProps) {
 }
 
 /** A titled group of fields inside a form. */
-export function FormSection({ title, children }: { title: string; children: ReactNode }) {
+export function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
-      <h2 className="border-b border-border pb-3 text-body font-bold text-foreground">{title}</h2>
+    <section className="space-y-4 rounded-3xl border border-border bg-card p-6 shadow-xs">
+      <div className="space-y-0.5 border-b border-border/70 pb-3.5">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
+        {description && <p className="text-xs text-muted-foreground">{description}</p>}
+      </div>
       {children}
     </section>
   );
