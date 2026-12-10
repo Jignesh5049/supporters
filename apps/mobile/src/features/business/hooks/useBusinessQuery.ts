@@ -53,3 +53,18 @@ export function useUpdateBusinessMutation() {
     },
   });
 }
+
+/** Keeps the mobile settings flow aligned with `DELETE /me/business`. */
+export function useDeleteBusinessMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => businessesApi.remove(),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: businessKeys.all });
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['services'] });
+      queryClient.invalidateQueries({ queryKey: ['posts'] });
+    },
+  });
+}

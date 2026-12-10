@@ -32,18 +32,18 @@ export const ConversationListItem = memo(function ConversationListItem({
     <Pressable
       onPress={() => onOpen(conversation)}
       onLongPress={onLongPress ? () => onLongPress(conversation) : undefined}
-      className="border-border active:bg-muted min-h-16 flex-row items-center gap-3 border-b px-4 py-3"
+      className="border-border active:bg-muted min-h-[76px] flex-row items-center gap-3 border-b px-4 py-3"
       accessibilityRole="button"
       accessibilityLabel={`${peer.name}. ${preview}${hasUnread ? `. ${unreadLabel} unread` : ''}`}
       accessibilityHint="Opens the conversation"
     >
-      <Avatar alt={peer.name} className="size-12">
+      <Avatar alt={peer.name} className="size-12 rounded-2xl">
         {peer.imageUrl ? <AvatarImage source={{ uri: peer.imageUrl }} /> : null}
         <AvatarFallback>
           <Text className="font-semibold">{peer.name.charAt(0).toUpperCase()}</Text>
         </AvatarFallback>
       </Avatar>
-      <View className="flex-1 gap-0.5">
+      <View className="flex-1 gap-1">
         <View className="flex-row items-center gap-1">
           <Text className="flex-shrink text-sm font-semibold" numberOfLines={1}>
             {peer.name}

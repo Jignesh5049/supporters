@@ -1,48 +1,54 @@
+import { colors as tokens } from '@supporters/design-tokens';
+
+/**
+ * Legacy-friendly aliases for the native app. Keep these values mapped to the
+ * shared design tokens so web and mobile never drift apart again.
+ */
 export const colors = {
-  primary: '#2E3192',
-  primaryDark: '#242775',
-  primaryLight: '#EEF0FA',
-  primaryMuted: '#4338CA',
+  primary: tokens.primary,
+  primaryDark: tokens.primaryHover,
+  primaryLight: tokens.primarySoft,
+  primaryMuted: tokens.primary,
 
-  accentCyan: '#00AEEF',
-  accentCyanLight: '#E0F7FE',
+  accentCyan: tokens.info,
+  accentCyanLight: tokens.infoSoft,
 
-  accentMagenta: '#A3238E',
-  accentMagentaLight: '#FDF2F8',
+  accentMagenta: tokens.highlight,
+  accentMagentaLight: tokens.highlightSoft,
 
-  background: '#F7F8FC',
-  surface: '#F8FAFC',
-  card: '#FFFFFF',
-  border: '#E5E7EB',
-  borderLight: '#F0F2F5',
+  background: tokens.background,
+  surface: tokens.secondary,
+  card: tokens.card,
+  border: tokens.border,
+  borderLight: tokens.borderSubtle,
 
-  textPrimary: '#111111',
-  textSecondary: '#667085',
-  textMuted: '#9CA3AF',
-  textWhite: '#FFFFFF',
+  textPrimary: tokens.foreground,
+  textSecondary: tokens.mutedForeground,
+  textMuted: tokens.subtle,
+  textWhite: tokens.primaryForeground,
 
-  gray50: '#F9FAFB',
-  gray100: '#F3F4F6',
-  gray200: '#E5E7EB',
-  gray300: '#D1D5DB',
-  gray400: '#9CA3AF',
-  gray500: '#6B7280',
-  gray600: '#4B5563',
-  gray700: '#374151',
-  gray800: '#1F2937',
-  gray900: '#111827',
+  gray50: tokens.background,
+  gray100: tokens.borderSubtle,
+  gray200: tokens.border,
+  gray300: '#CBD5E1',
+  gray400: tokens.subtle,
+  gray500: tokens.mutedForeground,
+  gray600: '#475569',
+  gray700: '#334155',
+  gray800: '#1E293B',
+  gray900: tokens.foreground,
 
-  success: '#10B981',
-  successLight: '#ECFDF5',
-  warning: '#F59E0B',
-  warningLight: '#FEF3C7',
-  danger: '#EF4444',
-  dangerLight: '#FEE2E2',
-  error: '#EF4444',
-  errorLight: '#FEE2E2',
+  success: tokens.success,
+  successLight: tokens.successSoft,
+  warning: tokens.warning,
+  warningLight: tokens.warningSoft,
+  danger: tokens.destructive,
+  dangerLight: tokens.destructiveSoft,
+  error: tokens.destructive,
+  errorLight: tokens.destructiveSoft,
 
-  badgeVerified: '#00AEEF',
-  heartRed: '#EF4444',
+  badgeVerified: tokens.info,
+  heartRed: tokens.destructive,
 };
 
 export const spacing = {

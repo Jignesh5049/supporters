@@ -68,7 +68,7 @@ export function ChatComposer({
 
   const canSend = !disabled && text.trim().length > 0;
   return (
-    <View className="border-border bg-card flex-row items-end gap-2 border-t px-2 py-2">
+    <View className="border-border bg-card flex-row items-end gap-2 border-t px-3 py-2.5">
       <Button
         variant="ghost"
         size="icon"
