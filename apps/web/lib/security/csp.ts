@@ -103,7 +103,8 @@ export function buildCsp(config: CspConfig): CspPolicy {
     ],
     ['frame-src', config.razorpay ? RAZORPAY_FRAME : ["'none'"]],
     ['worker-src', ["'self'"]],
-    ['font-src', ["'self'"]],
+    // Next's dev overlay inlines its fonts as data: URIs; production stays 'self' only.
+    ['font-src', ["'self'", ...(isDev ? ['data:'] : [])]],
     ['object-src', ["'none'"]],
     ['base-uri', ["'self'"]],
     ['form-action', ["'self'"]],
