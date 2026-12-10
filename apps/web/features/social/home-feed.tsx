@@ -7,6 +7,7 @@ import { CheckCircle2, History, Sparkles, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { EmptyPanel } from '@/components/catalog/empty-panel';
+import { useApp } from '@/context/AppContext';
 import { PostCard } from './post-card';
 import { withSignUpPrompts } from './post-mappers';
 import { flattenPages, useFeed, useLoadMoreSentinel } from './use-feed';
@@ -149,6 +150,7 @@ export function HomeFeed({ initialPage, isSignedIn, city }: HomeFeedProps) {
 
 /** Shown to guests after every 10 posts (product spec, Home feed for guests). */
 function SignUpPrompt() {
+  const { openAuthModal } = useApp();
   return (
     <aside className="flex flex-col items-start justify-between gap-3 rounded-3xl border border-border bg-primary-soft p-4 sm:flex-row sm:items-center">
       <div className="flex items-center gap-3">
@@ -163,11 +165,22 @@ function SignUpPrompt() {
         </div>
       </div>
       <div className="flex gap-2">
-        <Button asChild size="sm" className="rounded-full px-4">
-          <Link href="/register">Sign up free</Link>
+        <Button
+          type="button"
+          size="sm"
+          className="rounded-full px-4"
+          onClick={() => openAuthModal({ view: 'register' })}
+        >
+          Sign up free
         </Button>
-        <Button asChild size="sm" variant="outline" className="rounded-full px-4 bg-card">
-          <Link href="/login">Sign in</Link>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="rounded-full px-4 bg-card"
+          onClick={() => openAuthModal({ view: 'login' })}
+        >
+          Sign in
         </Button>
       </div>
     </aside>

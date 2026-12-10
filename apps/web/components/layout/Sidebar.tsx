@@ -4,6 +4,7 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useUnreadNotifications } from '@/features/notifications/use-notifications';
+import { useApp } from '@/context/AppContext';
 import { useUnreadCount } from '@/features/messaging/use-chat';
 import { Avatar } from '@/components/common/Avatar';
 import type { ChromeViewer } from './viewer-types';
@@ -32,10 +33,17 @@ import {
 
 function SidebarInner({ viewer }: { viewer: ChromeViewer | null }) {
   const pathname = usePathname();
+  const { openAuthModal, openBusinessOnboardingModal } = useApp();
   const unreadNotificationsCount = useUnreadNotifications();
   const unreadMessagesCount = useUnreadCount();
 
-  const addBusinessHref = viewer ? '/onboarding/business' : '/login?next=%2Fonboarding%2Fbusiness';
+  const handleAddBusiness = () => {
+    if (viewer) {
+      openBusinessOnboardingModal();
+    } else {
+      openAuthModal({ view: 'login', afterAuth: 'onboard-business' });
+    }
+  };
 
   const mainLinks = [
     { label: 'Home', href: '/', icon: Home },
@@ -93,9 +101,10 @@ function SidebarInner({ viewer }: { viewer: ChromeViewer | null }) {
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
           </Link>
         ) : (
-          <Link
-            href="/login"
-            className="flex items-center gap-3 p-3 bg-card hover:bg-muted/60 border border-border rounded-2xl transition-colors shadow-xs group"
+          <button
+            type="button"
+            onClick={() => openAuthModal({ view: 'login' })}
+            className="w-full text-left flex items-center gap-3 p-3 bg-card hover:bg-muted/60 border border-border rounded-2xl transition-colors shadow-xs group"
           >
             <span className="size-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
               <Zap className="w-4 h-4" />
@@ -107,7 +116,7 @@ function SidebarInner({ viewer }: { viewer: ChromeViewer | null }) {
               <p className="text-xs text-muted-foreground truncate">to manage your account</p>
             </div>
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-          </Link>
+          </button>
         )}
 
         {/* Main Navigation Surface */}
@@ -187,9 +196,10 @@ function SidebarInner({ viewer }: { viewer: ChromeViewer | null }) {
               <p className="px-3 text-xs font-medium text-muted-foreground mb-1.5">
                 For businesses
               </p>
-              <Link
-                href={addBusinessHref}
-                className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors group ${
+              <button
+                type="button"
+                onClick={handleAddBusiness}
+                className={`w-full text-left flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors group ${
                   pathname === '/onboarding/business'
                     ? 'bg-primary-soft text-primary font-semibold'
                     : 'bg-primary-soft/55 hover:bg-primary-soft text-primary font-semibold'
@@ -207,7 +217,7 @@ function SidebarInner({ viewer }: { viewer: ChromeViewer | null }) {
                   </div>
                 </div>
                 <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-              </Link>
+              </button>
             </div>
           )}
 

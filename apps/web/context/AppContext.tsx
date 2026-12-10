@@ -7,6 +7,16 @@ import { z } from 'zod';
 import { chatApi } from '@/features/messaging/chat-api';
 import { errorMessage } from '@/lib/api/errors';
 import { notify } from '@/lib/notify';
+import {
+  type AuthModalState,
+  type AuthModalView,
+  INITIAL_AUTH_MODAL_STATE,
+  type OpenAuthModalOptions,
+  type SwitchAuthViewExtra,
+  closeAuthState,
+  openAuthState,
+  switchAuthView,
+} from './modal-state';
 
 /**
  * What is still shared across screens: the Contact Supplier dialog (opened from listing and
@@ -38,6 +48,15 @@ interface AppContextType {
   enquiryState: EnquiryTarget;
   openEnquiryModal: (info: EnquiryInfo) => void;
   closeEnquiryModal: () => void;
+
+  authModalState: AuthModalState;
+  openAuthModal: (options?: OpenAuthModalOptions) => void;
+  setAuthModalView: (view: AuthModalView, extra?: SwitchAuthViewExtra) => void;
+  closeAuthModal: () => void;
+
+  isBusinessOnboardingOpen: boolean;
+  openBusinessOnboardingModal: () => void;
+  closeBusinessOnboardingModal: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -45,6 +64,8 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [enquiryState, setEnquiryState] = useState<EnquiryTarget>({ isOpen: false });
+  const [authModalState, setAuthModalState] = useState<AuthModalState>(INITIAL_AUTH_MODAL_STATE);
+  const [isBusinessOnboardingOpen, setBusinessOnboardingOpen] = useState(false);
 
   const openConversationWithBusiness = (businessId: string) => {
     if (!z.uuid().safeParse(businessId).success) {
@@ -71,9 +92,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setEnquiryState({ isOpen: false });
   };
 
+  const openAuthModal = (options?: OpenAuthModalOptions) => {
+    setAuthModalState(openAuthState(options));
+  };
+
+  const setAuthModalView = (view: AuthModalView, extra?: SwitchAuthViewExtra) => {
+    setAuthModalState((current) => switchAuthView(current, view, extra));
+  };
+
+  const closeAuthModal = () => {
+    setAuthModalState(closeAuthState());
+  };
+
+  const openBusinessOnboardingModal = () => {
+    setBusinessOnboardingOpen(true);
+  };
+
+  const closeBusinessOnboardingModal = () => {
+    setBusinessOnboardingOpen(false);
+  };
+
   return (
     <AppContext.Provider
-      value={{ openConversationWithBusiness, enquiryState, openEnquiryModal, closeEnquiryModal }}
+      value={{
+        openConversationWithBusiness,
+        enquiryState,
+        openEnquiryModal,
+        closeEnquiryModal,
+        authModalState,
+        openAuthModal,
+        setAuthModalView,
+        closeAuthModal,
+        isBusinessOnboardingOpen,
+        openBusinessOnboardingModal,
+        closeBusinessOnboardingModal,
+      }}
     >
       {children}
     </AppContext.Provider>

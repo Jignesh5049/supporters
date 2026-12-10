@@ -75,6 +75,13 @@ export const sendOtpSchema = z.strictObject({
 });
 export type SendOtpInput = z.infer<typeof sendOtpSchema>;
 
+export const verifyOtpSchema = z.strictObject({
+  purpose: z.enum([OtpPurpose.Signup, OtpPurpose.Reset]),
+  phone: phoneSchema,
+  otp: otpCodeSchema,
+});
+export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
+
 export const registerSchema = z.strictObject({
   name: personNameSchema,
   phone: phoneSchema,
