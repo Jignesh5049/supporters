@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Switch, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Edit2,
@@ -83,7 +84,7 @@ export function BusinessSettingsScreen() {
   };
 
   return (
-    <View style={styles.screenWrapper}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.screenWrapper}>
       {/* Top Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => navigate('business_hub')} style={styles.backBtn}>
@@ -297,7 +298,7 @@ export function BusinessSettingsScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

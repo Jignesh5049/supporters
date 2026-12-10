@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { ArrowLeft, Settings } from 'lucide-react-native';
 import { navigate } from '../lib/navigation/app-navigation';
@@ -33,26 +34,26 @@ export function BusinessHubScreen() {
 
   if (myBusiness.isPending) {
     return (
-      <View style={[styles.screenWrapper, styles.centered]}>
+      <SafeAreaView edges={['top', 'bottom']} style={[styles.screenWrapper, styles.centered]}>
         <ActivityIndicator />
-      </View>
+      </SafeAreaView>
     );
   }
 
   if (myBusiness.isError && !hasNoBusiness(myBusiness.error)) {
     return (
-      <View style={[styles.screenWrapper, styles.centered]}>
+      <SafeAreaView edges={['top', 'bottom']} style={[styles.screenWrapper, styles.centered]}>
         <Text style={styles.errorText}>{messageForError(myBusiness.error)}</Text>
         <TouchableOpacity onPress={() => myBusiness.refetch()} style={styles.retryBtn}>
           <Text style={styles.retryBtnText}>Try again</Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     );
   }
 
   if (!business) {
     return (
-      <View style={styles.screenWrapper}>
+      <SafeAreaView edges={['top', 'bottom']} style={styles.screenWrapper}>
         <View style={styles.topBar}>
           <TouchableOpacity
             onPress={() => navigate('profile')}
@@ -66,7 +67,7 @@ export function BusinessHubScreen() {
         </View>
 
         <HubEmptyState onCreateProfile={() => navigate('business_edit')} />
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -76,7 +77,7 @@ export function BusinessHubScreen() {
   const usage = listingsUsage(business.publishedListings, business.publishedListingsLimit);
 
   return (
-    <View style={styles.screenWrapper}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.screenWrapper}>
       {/* Top Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity
@@ -132,7 +133,7 @@ export function BusinessHubScreen() {
         businessId={business.id}
         businessName={business.name}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 

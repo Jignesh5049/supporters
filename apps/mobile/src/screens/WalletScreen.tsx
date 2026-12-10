@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight, Clock } from 'lucide-react-native';
 import type { LedgerEntry } from '@supporters/shared';
 import { navigate } from '../lib/navigation/app-navigation';
@@ -24,7 +25,7 @@ export function WalletScreen() {
   const entries = ledger.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
       <View style={styles.topBar}>
         <TouchableOpacity
           onPress={() => navigate('home')}
@@ -125,7 +126,7 @@ export function WalletScreen() {
           </TouchableOpacity>
         )}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

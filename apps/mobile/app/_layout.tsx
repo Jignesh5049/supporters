@@ -1,3 +1,5 @@
+import '../global.css';
+import '../src/lib/nativewind';
 import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
