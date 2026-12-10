@@ -28,6 +28,7 @@ import { followedIds, useFollowing, useToggleFollow } from '../features/social/h
 import { useRequireAuth } from '../features/social/use-require-auth';
 import { useReportStore } from '../features/moderation/moderation';
 import { SessionStatus, useSessionStore } from '../stores/session-store';
+import { WEB_ORIGIN } from '../config/web-origin';
 
 function TopBar({ title }: { title: string }) {
   return (
@@ -94,7 +95,7 @@ export function BusinessDetailScreen() {
   const data = business.data;
   const isOwner = myBusiness.data?.id === data.id;
   const isFollowing = followedIds(following.data).has(data.id);
-  const shareUrl = `https://supporters.in/business/${encodeURIComponent(data.slug)}`;
+  const shareUrl = `${WEB_ORIGIN}/business/${encodeURIComponent(data.slug)}`;
   const summary: BusinessSummary = {
     id: data.id,
     slug: data.slug,

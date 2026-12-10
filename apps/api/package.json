@@ -16,6 +16,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:seed-reference": "tsx --env-file=.env scripts/seed-reference.ts",
     "keys:generate": "tsx scripts/generate-keys.ts",
     "admin:create": "tsx --env-file=.env scripts/create-admin.ts",
     "storage:init": "tsx --env-file=.env scripts/init-storage.ts",

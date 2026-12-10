@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { router } from 'expo-router';
+import { WEB_ORIGIN } from '../../config/web-origin';
 import { openShareModal } from '../../stores/ui-store';
 import { showToast } from '../../stores/toast-store';
 import { useLikePost } from '../social/hooks/use-like-post';
@@ -44,7 +45,7 @@ export function usePostActions(): Omit<PostCardProps, 'post' | 'isDetail'> {
       onShare: (post: PostCardModel) =>
         openShareModal({
           title: `${post.businessName} on Supporters`,
-          url: `https://supporters.in/post/${seg(post.id)}`,
+          url: `${WEB_ORIGIN}/post/${seg(post.id)}`,
         }),
       onReport: (post: PostCardModel) => requireAuth(() => openReport('post', post.id)),
     }),
