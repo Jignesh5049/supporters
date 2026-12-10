@@ -3,6 +3,7 @@ updates:
   # Keeps the SHA-pinned GitHub Actions in the workflows up to date.
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     commit-message:
@@ -16,6 +17,7 @@ updates:
   # breaking change is never bundled with routine patches. Security updates open on their own,
   # immediately, regardless of these groups. pnpm's minimumReleaseAge still applies to installs.
   - package-ecosystem: npm
+    target-branch: dev
     directories:
       - /
       - /apps/*
