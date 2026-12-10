@@ -343,7 +343,7 @@ export function ListingForm({
         {!allIndia && (
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-foreground">States</legend>
-            <div className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto rounded-md border border-border p-3 sm:grid-cols-2">
+            <div className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto rounded-2xl border border-border bg-muted/25 p-3.5 sm:grid-cols-2">
               {states.map((state) => (
                 <label key={state.id} className="flex items-center gap-2 text-body-sm">
                   <input
@@ -396,6 +396,7 @@ export function ListingForm({
               type="button"
               variant="outline"
               size="sm"
+              className="rounded-full px-4"
               onClick={() => specs.append({ key: '', value: '' })}
             >
               <Plus aria-hidden />
@@ -441,10 +442,19 @@ export function ListingForm({
 
       <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end">
         <FormError message={formError} />
-        <Button type="button" variant="outline" onClick={() => router.push(`/business/${kind}`)}>
+        <Button
+          type="button"
+          variant="outline"
+          className="rounded-full px-5"
+          onClick={() => router.push(`/business/${kind}`)}
+        >
           Cancel
         </Button>
-        <Button type="submit" disabled={!isHydrated || save.isPending}>
+        <Button
+          type="submit"
+          className="rounded-full px-6 shadow-xs"
+          disabled={!isHydrated || save.isPending}
+        >
           {save.isPending ? 'Saving…' : `Save ${noun}`}
         </Button>
       </div>

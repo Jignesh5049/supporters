@@ -82,9 +82,7 @@ export class OtpService {
     });
   }
 
-  /** Consumes a code, or throws. Each check counts as an attempt; the fifth wrong one kills the code. */
-  async verify(purpose: OtpPurpose, target: string, code: string) {
-    const now = new Date();
+  private async verifyAttempt(purpose: OtpPurpose, target: string, code: string, now: Date) {
     const otp = await this.prisma.otpCode.findFirst({
       where: { target, purpose, consumedAt: null, expiresAt: { gt: now } },
       orderBy: { createdAt: 'desc' },
@@ -102,6 +100,26 @@ export class OtpService {
     }
 
     if (!safeEqual(this.hash(purpose, target, code), otp.codeHash)) throw otpInvalid();
+    return otp;
+  }
+
+  /**
+   * Checks a code without consuming it (for multi-step signup where Step 1 verifies the phone and
+   * Step 3 consumes the OTP during account creation). Wrong guesses still count toward the limit;
+   * a matching check refunds its attempt so Step 3 still succeeds even on the last attempt.
+   */
+  async check(purpose: OtpPurpose, target: string, code: string) {
+    const otp = await this.verifyAttempt(purpose, target, code, new Date());
+    await this.prisma.otpCode.updateMany({
+      where: { id: otp.id, consumedAt: null, attempts: { gt: 0 } },
+      data: { attempts: { decrement: 1 } },
+    });
+  }
+
+  /** Consumes a code, or throws. Each check counts as an attempt; the fifth wrong one kills the code. */
+  async verify(purpose: OtpPurpose, target: string, code: string) {
+    const now = new Date();
+    const otp = await this.verifyAttempt(purpose, target, code, now);
 
     const consumed = await this.prisma.otpCode.updateMany({
       where: { id: otp.id, consumedAt: null },

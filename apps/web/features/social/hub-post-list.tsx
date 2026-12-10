@@ -16,7 +16,7 @@ import { Badge } from '@supporters/ui-web/components/badge';
 import { Button } from '@supporters/ui-web/components/button';
 import { cn } from '@supporters/ui-web/lib/utils';
 import { useMutation } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, Pencil, Send, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, FileText, Pencil, Send, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -47,17 +47,20 @@ export function HubPostList({ posts, hasMore }: { posts: Post[]; hasMore: boolea
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Post status" className="flex gap-1 border-b border-border">
+      <nav
+        aria-label="Post status"
+        className="inline-flex flex-wrap gap-1 rounded-full bg-muted/60 p-1"
+      >
         {FILTERS.map(({ label, status }) => (
           <Link
             key={label}
             href={status ? `${pathname}?status=${status}` : pathname}
             aria-current={status === filter ? 'page' : undefined}
             className={cn(
-              'border-b-2 px-4 py-2 text-caption font-bold',
+              'rounded-full px-4 py-1.5 text-xs font-semibold transition-colors',
               status === filter
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground',
+                ? 'bg-card text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground',
             )}
           >
             {label}
@@ -65,11 +68,11 @@ export function HubPostList({ posts, hasMore }: { posts: Post[]; hasMore: boolea
         ))}
       </nav>
       {shown.length === 0 ? (
-        <p className="py-8 text-center text-body-sm text-muted-foreground">
+        <p className="py-10 text-center text-sm text-muted-foreground">
           {filter ? `No ${filter} posts.` : 'No posts yet.'}
         </p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="space-y-3">
           {shown.map((post) => (
             <li key={post.id}>
               <HubPostRow post={post} />
@@ -105,16 +108,21 @@ function HubPostRow({ post }: { post: Post }) {
   const title = post.body.split('\n')[0]?.trim() || `${POST_TYPE_LABELS[post.type]} post`;
 
   return (
-    <div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
-        {cover?.kind === 'image' && (
+    <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-card p-4 transition-colors hover:border-primary/25 hover:bg-primary-soft/15 sm:flex-row sm:items-center">
+      <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/50">
+        {cover?.kind === 'image' ? (
           <Image src={cover.url} alt="" fill className="object-cover" unoptimized />
+        ) : (
+          <FileText className="size-5 text-muted-foreground/60" aria-hidden />
         )}
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="line-clamp-1 text-body-sm font-bold text-foreground">{title}</p>
-        <p className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-          <Badge variant={post.status === 'published' ? 'default' : 'secondary'}>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="line-clamp-1 text-sm font-semibold text-foreground">{title}</p>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <Badge
+            variant={post.status === 'published' ? 'default' : 'secondary'}
+            className="rounded-full"
+          >
             {STATUS_LABELS[post.status]}
           </Badge>
           <span>{POST_TYPE_LABELS[post.type]}</span>
@@ -128,13 +136,13 @@ function HubPostRow({ post }: { post: Post }) {
       </div>
       <div className="flex flex-wrap items-center gap-1">
         {post.status === 'published' && (
-          <Button asChild variant="ghost" size="sm">
+          <Button asChild variant="ghost" size="sm" className="rounded-full">
             <Link href={postPath(post.id)} aria-label={`View post: ${title}`}>
               View
             </Link>
           </Button>
         )}
-        <Button asChild variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="sm" className="rounded-full">
           <Link href={`/business/posts/${post.id}/edit`} aria-label={`Edit post: ${title}`}>
             <Pencil aria-hidden />
             Edit
@@ -145,6 +153,7 @@ function HubPostRow({ post }: { post: Post }) {
             type="button"
             variant="ghost"
             size="sm"
+            className="rounded-full"
             disabled={change.isPending}
             onClick={() => change.mutate('published')}
           >
@@ -157,6 +166,7 @@ function HubPostRow({ post }: { post: Post }) {
             type="button"
             variant="ghost"
             size="sm"
+            className="rounded-full"
             disabled={change.isPending}
             onClick={() => change.mutate('archived')}
             aria-label={`Archive post: ${title}`}
@@ -170,6 +180,7 @@ function HubPostRow({ post }: { post: Post }) {
             type="button"
             variant="ghost"
             size="sm"
+            className="rounded-full"
             disabled={change.isPending}
             onClick={() => change.mutate('published')}
           >
@@ -183,7 +194,7 @@ function HubPostRow({ post }: { post: Post }) {
               type="button"
               variant="ghost"
               size="sm"
-              className="text-destructive"
+              className="rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
               aria-label={`Delete post: ${title}`}
             >
               <Trash2 aria-hidden />
@@ -199,8 +210,12 @@ function HubPostRow({ post }: { post: Post }) {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
+              <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                className="rounded-full"
+                onClick={() => remove.mutate()}
+              >
                 Delete
               </AlertDialogAction>
             </AlertDialogFooter>

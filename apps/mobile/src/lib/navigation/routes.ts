@@ -12,6 +12,13 @@ export type ScreenRoute =
   | 'referral'
   | 'subscription'
   | 'settings'
+  | 'about'
+  | 'help'
+  | 'report_problem'
+  | 'privacy'
+  | 'terms'
+  | 'refund_policy'
+  | 'community_guidelines'
   | 'business_detail'
   | 'product_detail'
   | 'service_detail'
@@ -65,6 +72,13 @@ const STATIC_PATHS: Partial<Record<ScreenRoute, string>> = {
   referral: '/referral',
   subscription: '/hub/premium',
   settings: '/settings',
+  about: '/about',
+  help: '/help',
+  report_problem: '/report-problem',
+  privacy: '/privacy',
+  terms: '/terms',
+  refund_policy: '/refund-policy',
+  community_guidelines: '/community-guidelines',
   wallet: '/wallet',
   withdrawal: '/wallet/withdraw',
   withdrawal_history: '/wallet/history',

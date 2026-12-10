@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { z } from 'zod';
 import { StorefrontIllustration } from '@/components/common/Illustrations';
 import { RightSidebar } from '@/components/layout/RightSidebar';
+import { OpenAuthModalButton, OpenBusinessOnboardingButton } from '@/features/auth/modal-triggers';
 import { getMyBusiness } from '@/dal/my-business';
 import { getSession } from '@/dal/session';
 import { getFeedPage } from '@/dal/social';
@@ -85,12 +86,14 @@ async function Feed({ searchParams }: { searchParams: PageProps<'/'>['searchPara
                 </>
               ) : session ? (
                 <>
-                  <Button asChild size="sm" className="rounded-full px-4 shadow-xs">
-                    <Link href="/onboarding/business">
-                      <Store aria-hidden />
-                      Add Business
-                    </Link>
-                  </Button>
+                  <OpenBusinessOnboardingButton
+                    isSignedIn
+                    size="sm"
+                    className="rounded-full px-4 shadow-xs"
+                  >
+                    <Store aria-hidden />
+                    Add Business
+                  </OpenBusinessOnboardingButton>
                   <Button
                     asChild
                     size="sm"
@@ -105,23 +108,31 @@ async function Feed({ searchParams }: { searchParams: PageProps<'/'>['searchPara
                 </>
               ) : (
                 <>
-                  <Button asChild size="sm" className="rounded-full px-4 shadow-xs">
-                    <Link href="/login">
-                      Sign in
-                      <ArrowRight aria-hidden />
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
+                  <OpenAuthModalButton
+                    view="login"
+                    size="sm"
+                    className="rounded-full px-4 shadow-xs"
+                  >
+                    Sign in
+                    <ArrowRight aria-hidden />
+                  </OpenAuthModalButton>
+                  <OpenAuthModalButton
+                    view="register"
                     size="sm"
                     variant="outline"
                     className="rounded-full bg-card/90 px-4"
                   >
-                    <Link href="/login?next=%2Fonboarding%2Fbusiness">
-                      <Store aria-hidden />
-                      Add Business
-                    </Link>
-                  </Button>
+                    Sign up
+                  </OpenAuthModalButton>
+                  <OpenBusinessOnboardingButton
+                    isSignedIn={false}
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full bg-card/90 px-4"
+                  >
+                    <Store aria-hidden />
+                    Add Business
+                  </OpenBusinessOnboardingButton>
                 </>
               )}
             </div>

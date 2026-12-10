@@ -38,17 +38,17 @@ export function SearchScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
-      <View className="border-border gap-2 border-b px-4 pb-2 pt-3">
+      <View className="border-border bg-card gap-3 border-b px-4 pb-3 pt-3">
         <View className="flex-row items-start gap-2">
           <Pressable
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
             accessibilityRole="button"
             accessibilityLabel="Back"
-            className="size-11 items-center justify-center"
+            className="bg-muted size-11 items-center justify-center rounded-full"
           >
             <Icon as={ArrowLeft} size={20} />
           </Pressable>
-          <View className="flex-1">
+          <View className="flex-1 justify-center">
             <SearchBar
               initialQuery={state.q}
               autoFocus={!state.q && !state.category}
@@ -68,7 +68,7 @@ export function SearchScreen() {
             ))}
           </TabsList>
         </Tabs>
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row items-center gap-2 pt-0.5">
           <View className="flex-1">
             <OptionPicker
               title="Sort"
@@ -114,10 +114,10 @@ export function SearchScreen() {
           keyExtractor={hitId}
           renderItem={({ item }) => <SearchHitRow hit={item} />}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: 32 }}
           ListHeaderComponent={
             hits.length > 0 ? (
-              <Text variant="muted" className="px-4 pt-3 text-xs" accessibilityLiveRegion="polite">
+              <Text variant="muted" className="px-4 pt-4 text-xs" accessibilityLiveRegion="polite">
                 {total >= 1000 ? '1,000+' : total} {total === 1 ? 'result' : 'results'}
               </Text>
             ) : undefined

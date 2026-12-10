@@ -1,5 +1,5 @@
 import { Button } from '@supporters/ui-web/components/button';
-import { Plus } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -20,17 +20,22 @@ async function Posts() {
   const usage = postUsage(limit);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-12">
       <HubHeader business={toHubBusiness(business)} />
-      <section className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-xs">
-        <div className="flex flex-col justify-between gap-3 border-b border-border pb-3 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="text-body font-bold text-foreground">Posts</h1>
-            <p className="text-caption text-muted-foreground">
-              Updates, offers and product news for your followers{usage && ` · ${usage}`}
-            </p>
+      <section className="space-y-5 rounded-3xl border border-border bg-card p-6 shadow-xs">
+        <div className="flex flex-col justify-between gap-4 border-b border-border/70 pb-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3.5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <FileText className="size-5" aria-hidden />
+            </span>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">Posts</h1>
+              <p className="text-sm text-muted-foreground">
+                Updates, offers and product news for your followers{usage && ` · ${usage}`}
+              </p>
+            </div>
           </div>
-          <Button asChild size="sm" className="self-start sm:self-auto">
+          <Button asChild size="sm" className="self-start rounded-full px-4 shadow-xs sm:self-auto">
             <Link href="/business/posts/new">
               <Plus aria-hidden />
               New post
