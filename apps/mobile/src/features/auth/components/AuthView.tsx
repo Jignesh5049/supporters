@@ -183,10 +183,7 @@ export function AuthView({
                       <Text style={styles.welcomeDesc}>
                         Browse the feed, search products and services, and send enquiries.
                       </Text>
-                      <TouchableOpacity
-                        style={styles.welcomeOutlineBtn}
-                        onPress={onWelcomeExplore}
-                      >
+                      <TouchableOpacity style={styles.welcomeOutlineBtn} onPress={onWelcomeExplore}>
                         <Text style={styles.welcomeOutlineText}>Explore Supporters</Text>
                       </TouchableOpacity>
                     </View>

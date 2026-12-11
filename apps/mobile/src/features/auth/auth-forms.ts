@@ -83,10 +83,7 @@ export function isoToDobInput(iso: string | null | undefined): string {
 export const dobInputSchema = z
   .string()
   .trim()
-  .refine(
-    (value) => dobInputToIso(value) !== null,
-    'Enter a valid date of birth (DD/MM/YYYY)',
-  )
+  .refine((value) => dobInputToIso(value) !== null, 'Enter a valid date of birth (DD/MM/YYYY)')
   .transform((value) => dobInputToIso(value) ?? value)
   .pipe(dateOfBirthSchema);
 
