@@ -1,24 +1,23 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { MyBusiness } from '@supporters/shared';
 import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
-import { navigate } from '../lib/navigation/app-navigation';
+import { goBack, navigate } from '../lib/navigation/app-navigation';
 import { showToast } from '../stores/toast-store';
-import { messageForError, uploadsApi } from '../lib/api';
+import { ApiError, messageForError, uploadsApi } from '../lib/api';
 import {
   businessToForm,
-  buildCreateBusinessInput,
   buildUpdateBusinessInput,
-  emptyBusinessForm,
   type BusinessFormValues,
 } from '../features/business/business-form';
+import { BusinessOnboardingWizard } from '../features/business/components/BusinessOnboardingWizard';
 import {
   hasNoBusiness,
-  useCreateBusinessMutation,
   useMyBusiness,
   useUpdateBusinessMutation,
 } from '../features/business/hooks';
@@ -39,7 +38,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'hours', label: '4. Operations' },
 ];
 
-/** Creates the owner's business, or edits it when they already have one. */
+/** Creates the owner's business (4-step wizard), or edits it when they already have one. */
 export function BusinessEditScreen() {
   const business = useMyBusiness();
 
@@ -63,22 +62,39 @@ export function BusinessEditScreen() {
       </SafeAreaView>
     );
   }
-  return <BusinessForm business={business.data ?? null} />;
+
+  if (!business.data) {
+    return (
+      <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
+        <View className="border-border flex-row items-center gap-2 border-b px-4 py-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onPress={() => navigate('business_hub')}
+            accessibilityLabel="Go back"
+          >
+            <Icon as={ArrowLeft} size={20} />
+          </Button>
+          <Text className="text-base font-bold">Create your business</Text>
+        </View>
+        <BusinessOnboardingWizard onCancel={() => goBack()} onDone={() => router.replace('/hub')} />
+      </SafeAreaView>
+    );
+  }
+
+  return <EditBusinessForm business={business.data} />;
 }
 
-function BusinessForm({ business }: { business: MyBusiness | null }) {
-  const createBusiness = useCreateBusinessMutation();
+function EditBusinessForm({ business }: { business: MyBusiness }) {
   const updateBusiness = useUpdateBusinessMutation();
-  const isCreating = business === null;
 
-  const [values, setValues] = useState<BusinessFormValues>(
-    business ? businessToForm(business) : emptyBusinessForm(),
-  );
+  const [values, setValues] = useState<BusinessFormValues>(() => businessToForm(business));
   const [activeTab, setActiveTab] = useState<TabKey>('basic');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // A picked photo shows right away; its upload id goes into the form once it is ready.
-  const [logoUri, setLogoUri] = useState<string | undefined>(business?.logo?.url);
-  const [coverUri, setCoverUri] = useState<string | undefined>(business?.cover?.url);
+  const [logoUri, setLogoUri] = useState<string | undefined>(business.logo?.url);
+  const [coverUri, setCoverUri] = useState<string | undefined>(business.cover?.url);
   const [uploading, setUploading] = useState<{ logo: boolean; cover: boolean }>({
     logo: false,
     cover: false,
@@ -86,6 +102,13 @@ function BusinessForm({ business }: { business: MyBusiness | null }) {
 
   const change = (patch: Partial<BusinessFormValues>) => {
     setError(null);
+    const keys = Object.keys(patch);
+    setFieldErrors((prev) => {
+      if (keys.length === 0) return prev;
+      const next = { ...prev };
+      for (const k of keys) delete next[k];
+      return next;
+    });
     setValues((current) => ({ ...current, ...patch }));
   };
 
@@ -118,39 +141,41 @@ function BusinessForm({ business }: { business: MyBusiness | null }) {
     }
   };
 
-  const isSaving = createBusiness.isPending || updateBusiness.isPending;
+  const isSaving = updateBusiness.isPending;
   const isBusy = isSaving || uploading.logo || uploading.cover;
 
   const handleSave = () => {
-    const onError = (saveError: unknown) => setError(messageForError(saveError));
-    if (isCreating) {
-      const built = buildCreateBusinessInput(values);
-      if (!built.ok) return setError(built.message);
-      createBusiness.mutate(built.input, {
-        onSuccess: () => {
-          showToast('Your business is ready!', 'success');
-          navigate('business_hub');
-        },
-        onError,
-      });
-    } else {
-      const built = buildUpdateBusinessInput(values);
-      if (!built.ok) return setError(built.message);
-      updateBusiness.mutate(built.input, {
-        onSuccess: () => {
-          showToast('Business details updated successfully!', 'success');
-          navigate('business_hub');
-        },
-        onError,
-      });
+    setError(null);
+    setFieldErrors({});
+    const built = buildUpdateBusinessInput(values);
+    if (!built.ok) {
+      setError(built.message);
+      setFieldErrors(built.fieldErrors ?? {});
+      return;
     }
+    updateBusiness.mutate(built.input, {
+      onSuccess: () => {
+        showToast('Business details updated', 'success');
+        navigate('business_hub');
+      },
+      onError: (saveError) => {
+        if (saveError instanceof ApiError && saveError.fieldErrors.length > 0) {
+          const next: Record<string, string> = {};
+          for (const fe of saveError.fieldErrors) {
+            const key = fe.path.startsWith('socials.') ? fe.path.slice('socials.'.length) : fe.path;
+            if (!next[key]) next[key] = fe.message;
+          }
+          setFieldErrors(next);
+          setError(saveError.fieldErrors[0]?.message ?? messageForError(saveError));
+        } else {
+          setError(messageForError(saveError));
+        }
+      },
+    });
   };
 
   return (
-    <KeyboardAvoidingView
-      className="bg-background flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView className="bg-background flex-1" behavior="padding">
       <SafeAreaView edges={['top']} className="bg-background">
         <View className="border-border flex-row items-center justify-between border-b px-4 py-3">
           <Button
@@ -161,11 +186,9 @@ function BusinessForm({ business }: { business: MyBusiness | null }) {
           >
             <Icon as={ArrowLeft} size={20} />
           </Button>
-          <Text className="text-base font-bold">
-            {isCreating ? 'Create your business' : 'Edit Business Profile'}
-          </Text>
+          <Text className="text-base font-bold">Edit Business Profile</Text>
           <Button size="sm" disabled={isBusy} onPress={handleSave} accessibilityLabel="Save">
-            <Text>{isSaving ? 'Saving' : isCreating ? 'Create' : 'Save'}</Text>
+            <Text>{isSaving ? 'Saving' : 'Save'}</Text>
           </Button>
         </View>
       </SafeAreaView>
@@ -208,6 +231,7 @@ function BusinessForm({ business }: { business: MyBusiness | null }) {
           <EditBusinessBasicTab
             values={values}
             onChange={change}
+            errors={fieldErrors}
             coverUri={coverUri}
             logoUri={logoUri}
             isUploadingCover={uploading.cover}
@@ -217,10 +241,10 @@ function BusinessForm({ business }: { business: MyBusiness | null }) {
           />
         ) : null}
         {activeTab === 'social' ? (
-          <EditBusinessSocialTab values={values} onChange={change} />
+          <EditBusinessSocialTab values={values} onChange={change} errors={fieldErrors} />
         ) : null}
         {activeTab === 'address' ? (
-          <EditBusinessAddressTab values={values} onChange={change} />
+          <EditBusinessAddressTab values={values} onChange={change} errors={fieldErrors} />
         ) : null}
         {activeTab === 'hours' ? (
           <EditBusinessOperationsTab values={values} onChange={change} />

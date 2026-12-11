@@ -4,10 +4,10 @@ import { Input } from '@supporters/ui-native/components/input';
 import { FormField } from './FormField';
 import type { EditTabProps } from './EditBusinessBasicTab';
 
-export function EditBusinessSocialTab({ values, onChange }: EditTabProps) {
+export function EditBusinessSocialTab({ values, onChange, errors = {} }: EditTabProps) {
   return (
     <View className="gap-4 p-4">
-      <FormField label="Instagram Profile Link">
+      <FormField label="Instagram Profile Link" error={errors.instagram}>
         <Input
           value={values.instagram}
           onChangeText={(instagram) => onChange({ instagram })}
@@ -17,7 +17,7 @@ export function EditBusinessSocialTab({ values, onChange }: EditTabProps) {
         />
       </FormField>
 
-      <FormField label="Company Website URL">
+      <FormField label="Company Website URL" error={errors.website}>
         <Input
           value={values.website}
           onChangeText={(website) => onChange({ website })}
@@ -27,7 +27,7 @@ export function EditBusinessSocialTab({ values, onChange }: EditTabProps) {
         />
       </FormField>
 
-      <FormField label="Facebook Page Link">
+      <FormField label="Facebook Page Link" error={errors.facebook}>
         <Input
           value={values.facebook}
           onChangeText={(facebook) => onChange({ facebook })}
@@ -37,11 +37,31 @@ export function EditBusinessSocialTab({ values, onChange }: EditTabProps) {
         />
       </FormField>
 
-      <FormField label="YouTube Channel / Demo Reel">
+      <FormField label="LinkedIn Company Page" error={errors.linkedin}>
+        <Input
+          value={values.linkedin}
+          onChangeText={(linkedin) => onChange({ linkedin })}
+          placeholder="https://linkedin.com/company/shreeelectronics"
+          keyboardType="url"
+          autoCapitalize="none"
+        />
+      </FormField>
+
+      <FormField label="YouTube Channel / Demo Reel" error={errors.youtube}>
         <Input
           value={values.youtube}
           onChangeText={(youtube) => onChange({ youtube })}
           placeholder="https://youtube.com/@shreeelectronics"
+          keyboardType="url"
+          autoCapitalize="none"
+        />
+      </FormField>
+
+      <FormField label="X (Twitter) Profile" error={errors.x}>
+        <Input
+          value={values.x}
+          onChangeText={(x) => onChange({ x })}
+          placeholder="https://x.com/shreeelectronics"
           keyboardType="url"
           autoCapitalize="none"
         />

@@ -22,11 +22,15 @@ export type PostFormResult = { ok: true; input: CreatePostInput } | { ok: false;
 
 /**
  * Builds the API body with the shared schema, so the app and the API apply the
- * same rules. Publishing needs at least one photo or a video; drafts do not.
+ * same rules. Publishing needs text or at least one photo/video; drafts do not.
  */
 export function buildPostInput(values: PostFormValues, status: PostStatus): PostFormResult {
-  if (status === PostStatus.Published && values.mediaIds.length === 0) {
-    return { ok: false, message: 'Add at least one photo or a video to publish.' };
+  if (
+    status === PostStatus.Published &&
+    values.body.trim().length === 0 &&
+    values.mediaIds.length === 0
+  ) {
+    return { ok: false, message: 'Add text or media to publish.' };
   }
   const result = createPostSchema.safeParse({
     type: values.type,

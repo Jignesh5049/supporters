@@ -76,7 +76,7 @@ export function HubServicesScreen() {
       </Text>
       {usage ? (
         <Text className={usage.atLimit ? 'text-destructive text-xs' : 'text-xs'}>
-          {usage.label} published listings (services and services together)
+          {usage.label} published listings (products and services together)
         </Text>
       ) : null}
       <ListingStatusTabs value={status} onChange={setStatus} />
@@ -111,7 +111,7 @@ export function HubServicesScreen() {
             title="Create your business first"
             description="Services belong to your business page."
             actionLabel="Create your business"
-            onAction={() => router.push('/hub/edit')}
+            onAction={() => router.push('/hub/register')}
           />
         </View>
       ) : (

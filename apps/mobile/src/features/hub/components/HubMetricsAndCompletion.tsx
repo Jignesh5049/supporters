@@ -40,7 +40,7 @@ export function HubMetricsAndCompletion({
             </Text>
           </View>
           <TouchableOpacity onPress={onCompleteProfile}>
-            <Text style={styles.completeLink}>Complete ↗</Text>
+            <Text style={styles.completeLink}>Complete</Text>
           </TouchableOpacity>
         </View>
         <View style={styles.completionTrack}>
@@ -51,19 +51,22 @@ export function HubMetricsAndCompletion({
       {/* Metric Cards Row */}
       <View style={styles.metricsRow}>
         <TouchableOpacity style={styles.metricCard} onPress={onOpenFollowers} activeOpacity={0.75}>
-          <Text style={[styles.metricNumber, { color: colors.primary }]}>{followersCount}</Text>
-          <Text style={[styles.metricLabel, { color: colors.primary, fontWeight: '700' }]}>
-            Followers ↗
-          </Text>
+          <Text style={styles.metricNumber}>{followersCount}</Text>
+          <Text style={styles.metricLabel}>Followers</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.metricCard} onPress={onNavigatePosts} activeOpacity={0.75}>
-          <Text style={[styles.metricNumber, { color: colors.primary }]}>{postsCount}</Text>
+          <Text style={styles.metricNumber}>{postsCount}</Text>
           <Text style={styles.metricLabel}>Posts ({publishedPostsCount} Live)</Text>
         </TouchableOpacity>
 
         <View style={styles.metricCard}>
-          <Text style={[styles.metricNumber, { color: isAtListingLimit ? '#DC2626' : '#00AEEF' }]}>
+          <Text
+            style={[
+              styles.metricNumber,
+              isAtListingLimit ? { color: colors.danger } : null,
+            ]}
+          >
             {listingsLabel}
           </Text>
           <Text style={styles.metricLabel}>Published Listings</Text>
@@ -75,13 +78,13 @@ export function HubMetricsAndCompletion({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     marginBottom: 8,
   },
   completionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: 16,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
@@ -90,7 +93,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   completionTextCol: {
     flex: 1,
@@ -98,30 +101,31 @@ const styles = StyleSheet.create({
   },
   completionTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     color: colors.textPrimary,
-    marginBottom: 2,
+    marginBottom: 4,
+    fontVariant: ['tabular-nums'],
   },
   completionSub: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
     lineHeight: 16,
   },
   completeLink: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#0D9488',
+    fontWeight: '600',
+    color: colors.primary,
   },
   completionTrack: {
-    height: 6,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 3,
+    height: 4,
+    backgroundColor: colors.surface,
+    borderRadius: 2,
     overflow: 'hidden',
   },
   completionBar: {
     height: '100%',
-    backgroundColor: '#0D9488',
-    borderRadius: 3,
+    backgroundColor: colors.primary,
+    borderRadius: 2,
   },
   metricsRow: {
     flexDirection: 'row',
@@ -130,7 +134,7 @@ const styles = StyleSheet.create({
   },
   metricCard: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 8,
@@ -140,11 +144,13 @@ const styles = StyleSheet.create({
   },
   metricNumber: {
     fontSize: 18,
-    fontWeight: '800',
-    marginBottom: 2,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginBottom: 4,
+    fontVariant: ['tabular-nums'],
   },
   metricLabel: {
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textSecondary,
     textAlign: 'center',
   },

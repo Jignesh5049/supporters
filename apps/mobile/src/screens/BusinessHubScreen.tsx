@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { ArrowLeft, Settings } from 'lucide-react-native';
+import { ArrowLeft, Settings, ShieldCheck } from 'lucide-react-native';
 import { navigate } from '../lib/navigation/app-navigation';
 import { colors } from '../styles/theme';
 import {
@@ -66,7 +66,7 @@ export function BusinessHubScreen() {
           <View style={styles.topBarSpacer} />
         </View>
 
-        <HubEmptyState onCreateProfile={() => navigate('business_edit')} />
+        <HubEmptyState onCreateProfile={() => navigate('business_register')} />
       </SafeAreaView>
     );
   }
@@ -87,14 +87,14 @@ export function BusinessHubScreen() {
         >
           <ArrowLeft size={20} color={colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.topBarTitle}>Business Hub (Manager)</Text>
+        <Text style={styles.topBarTitle}>Business Hub</Text>
         <TouchableOpacity
           onPress={() => navigate('business_settings')}
           style={styles.settingsBtn}
           activeOpacity={0.8}
           accessibilityLabel="Business settings"
         >
-          <Settings size={18} color={colors.textPrimary} />
+          <Settings size={18} color={colors.textPrimary} strokeWidth={1.75} />
         </TouchableOpacity>
       </View>
 
@@ -104,6 +104,30 @@ export function BusinessHubScreen() {
           onViewPublicProfile={() => navigate('business_detail', { slug: business.slug })}
           onEditProfile={() => navigate('business_edit')}
         />
+
+        {business.verificationStatus !== 'verified' ? (
+          <TouchableOpacity
+            style={styles.verifyBanner}
+            onPress={() => router.push('/hub/verification')}
+            activeOpacity={0.85}
+          >
+            <View style={styles.verifyIconWrap}>
+              <ShieldCheck size={18} color={colors.primary} strokeWidth={1.75} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.verifyTitle}>
+                {business.verificationStatus === 'pending'
+                  ? 'Verification under review'
+                  : 'Get your business verified'}
+              </Text>
+              <Text style={styles.verifyDesc}>
+                {business.verificationStatus === 'pending'
+                  ? 'Tap to check your verification submission status'
+                  : 'Submit GSTIN or registration documents to earn the verified badge'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ) : null}
 
         <HubMetricsAndCompletion
           completionPercent={business.profileCompletion}
@@ -121,6 +145,11 @@ export function BusinessHubScreen() {
           draftPostsCount={draftPostsCount}
           onOpenProducts={() => router.push('/hub/products')}
           onOpenServices={() => router.push('/hub/services')}
+          onOpenEnquiries={() => router.push('/hub/enquiries')}
+          onOpenVerification={() => router.push('/hub/verification')}
+          onOpenPremium={() => router.push('/hub/premium')}
+          onOpenAnalytics={() => router.push('/hub/analytics')}
+          onOpenRequirements={() => router.push('/requirements')}
           onNavigate={(route: string) => navigate(route as any)}
         />
 
@@ -148,12 +177,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   backBtn: {
-    padding: 6,
+    padding: 8,
   },
   topBarTitle: {
     fontSize: 16,
@@ -161,10 +190,10 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   settingsBtn: {
-    padding: 6,
+    padding: 8,
   },
   topBarSpacer: {
-    width: 32,
+    width: 36,
   },
   container: {
     flex: 1,
@@ -182,12 +211,42 @@ const styles = StyleSheet.create({
   },
   retryBtn: {
     backgroundColor: colors.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderRadius: 10,
   },
   retryBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
+    color: colors.textWhite,
+    fontWeight: '600',
+  },
+  verifyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  verifyIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  verifyTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  verifyDesc: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
 });

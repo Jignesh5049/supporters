@@ -138,7 +138,7 @@ export function HubEnquiriesScreen() {
             title="Create your business first"
             description="Enquiries arrive for your products and services."
             actionLabel="Create your business"
-            onAction={() => router.push('/hub/edit')}
+            onAction={() => router.push('/hub/register')}
           />
         </View>
       ) : (

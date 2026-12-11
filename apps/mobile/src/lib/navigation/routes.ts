@@ -26,6 +26,7 @@ export type ScreenRoute =
   | 'withdrawal'
   | 'withdrawal_history'
   | 'business_hub'
+  | 'business_register'
   | 'business_edit'
   | 'business_posts'
   | 'business_settings'
@@ -47,6 +48,14 @@ export const GUEST_ROUTES: readonly ScreenRoute[] = [
   'discover',
   'business_detail',
   'product_detail',
+  'service_detail',
+  'about',
+  'help',
+  'report_problem',
+  'privacy',
+  'terms',
+  'refund_policy',
+  'community_guidelines',
 ];
 
 type RouteParams = Record<string, unknown> | undefined;
@@ -83,6 +92,7 @@ const STATIC_PATHS: Partial<Record<ScreenRoute, string>> = {
   withdrawal: '/wallet/withdraw',
   withdrawal_history: '/wallet/history',
   business_hub: '/hub',
+  business_register: '/hub/register',
   business_edit: '/hub/edit',
   business_posts: '/hub/posts',
   business_settings: '/hub/settings',

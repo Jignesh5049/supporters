@@ -1,20 +1,32 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Switch, Alert } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import {
+  AlertTriangle,
   ArrowLeft,
-  Edit2,
   ChevronRight,
+  Clock,
+  Edit2,
   Instagram,
   MapPin,
-  Clock,
-  PauseCircle,
   Trash2,
 } from 'lucide-react-native';
+import { messageForError } from '../lib/api';
 import { navigate } from '../lib/navigation/app-navigation';
 import { showToast } from '../stores/toast-store';
 import { colors } from '../styles/theme';
-import { messageForError } from '../lib/api';
 import {
   useDeleteBusinessMutation,
   useMyBusiness,
@@ -26,66 +38,39 @@ export function BusinessSettingsScreen() {
   const updateBusiness = useUpdateBusinessMutation();
   const deleteBusiness = useDeleteBusinessMutation();
 
-  const [inquiryAlerts, setInquiryAlerts] = useState(true);
-  const [postAlerts, setPostAlerts] = useState(true);
-  const [catalogPublic, setCatalogPublic] = useState(true);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   // The server value; the switch follows it, so a failed save never leaves it flipped.
   const showPhone = business?.isContactPublic ?? false;
+  const canConfirmDelete =
+    confirmText.trim().toUpperCase() === 'DELETE' && !deleteBusiness.isPending;
 
-  const handleDeactivate = () => {
-    Alert.alert(
-      'Deactivate Business Storefront',
-      'Temporarily unlist your catalog and products from public trade search? Your data remains intact and you can reactivate at any time.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Deactivate',
-          style: 'destructive',
-          onPress: () =>
-            showToast('Storefront deactivated temporarily. (Backend API sync pending)', 'info'),
-        },
-      ],
-    );
+  const openDeleteModal = () => {
+    if (!business) return;
+    setConfirmText('');
+    setDeleteError(null);
+    setDeleteModalOpen(true);
   };
 
-  const handleDeleteProfile = () => {
-    if (!business || deleteBusiness.isPending) return;
-    Alert.alert(
-      `Delete ${business.name}?`,
-      'This permanently removes the business page, its products, services, posts, followers, enquiries and reviews. Your personal account and wallet remain active.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Continue',
-          style: 'destructive',
-          onPress: () =>
-            Alert.alert(
-              'This cannot be undone',
-              'Delete this business page and all of its catalogue data now?',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                  text: 'Delete forever',
-                  style: 'destructive',
-                  onPress: () =>
-                    deleteBusiness.mutate(undefined, {
-                      onSuccess: () => {
-                        showToast('Your business page has been deleted.', 'success');
-                        navigate('profile');
-                      },
-                      onError: (error) => showToast(messageForError(error), 'error'),
-                    }),
-                },
-              ],
-            ),
-        },
-      ],
-    );
+  const handleConfirmDelete = () => {
+    if (!canConfirmDelete) return;
+    setDeleteError(null);
+    deleteBusiness.mutate(undefined, {
+      onSuccess: () => {
+        setDeleteModalOpen(false);
+        showToast('Your business page has been deleted.', 'success');
+        router.replace('/');
+      },
+      onError: (error) => {
+        setDeleteError(messageForError(error));
+      },
+    });
   };
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screenWrapper}>
-      {/* Top Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => navigate('business_hub')} style={styles.backBtn}>
           <ArrowLeft size={20} color={colors.textPrimary} />
@@ -95,7 +80,6 @@ export function BusinessSettingsScreen() {
       </View>
 
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-        {/* Navigation Quick Links */}
         <View style={styles.sectionCard}>
           <Text style={styles.sectionHeader}>Profile Configuration</Text>
 
@@ -124,7 +108,9 @@ export function BusinessSettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={styles.settingTitle}>Manage Social Links & Website</Text>
-              <Text style={styles.settingSub}>Instagram, official website, Facebook, YouTube</Text>
+              <Text style={styles.settingSub}>
+                Instagram, website, Facebook, LinkedIn, YouTube, X
+              </Text>
             </View>
             <ChevronRight size={18} color="#94A3B8" />
           </TouchableOpacity>
@@ -138,14 +124,14 @@ export function BusinessSettingsScreen() {
               <MapPin size={16} color="#16A34A" />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={styles.settingTitle}>Address & Get Directions Link</Text>
-              <Text style={styles.settingSub}>Plot address, industrial area, PIN, Google Maps</Text>
+              <Text style={styles.settingTitle}>Address, PIN & GSTIN</Text>
+              <Text style={styles.settingSub}>Plot address, state, city, PIN, Google Maps</Text>
             </View>
             <ChevronRight size={18} color="#94A3B8" />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.settingItem}
+            style={[styles.settingItem, { borderBottomWidth: 0 }]}
             onPress={() => navigate('business_edit')}
             activeOpacity={0.7}
           >
@@ -154,59 +140,16 @@ export function BusinessSettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={styles.settingTitle}>Operating Hours & Availability</Text>
-              <Text style={styles.settingSub}>Working schedule, dispatch turnaround</Text>
+              <Text style={styles.settingSub}>Working schedule for your storefront</Text>
             </View>
             <ChevronRight size={18} color="#94A3B8" />
           </TouchableOpacity>
         </View>
 
-        {/* Notifications & Visibility Preferences */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionHeader}>Storefront Preferences</Text>
+          <Text style={styles.sectionHeader}>Storefront Contact Visibility</Text>
 
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextCol}>
-              <Text style={styles.toggleTitle}>Direct Buyer Inquiries</Text>
-              <Text style={styles.toggleSub}>
-                Receive instant push alerts when contractors enquire
-              </Text>
-            </View>
-            <Switch
-              value={inquiryAlerts}
-              onValueChange={setInquiryAlerts}
-              trackColor={{ false: '#CBD5E1', true: colors.primary }}
-            />
-          </View>
-
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextCol}>
-              <Text style={styles.toggleTitle}>Feed Post Reactions & Shares</Text>
-              <Text style={styles.toggleSub}>
-                Notifications when other businesses save or like updates
-              </Text>
-            </View>
-            <Switch
-              value={postAlerts}
-              onValueChange={setPostAlerts}
-              trackColor={{ false: '#CBD5E1', true: colors.primary }}
-            />
-          </View>
-
-          <View style={styles.toggleRow}>
-            <View style={styles.toggleTextCol}>
-              <Text style={styles.toggleTitle}>Public Trade Catalog</Text>
-              <Text style={styles.toggleSub}>
-                Visible in regional B2B search and category directories
-              </Text>
-            </View>
-            <Switch
-              value={catalogPublic}
-              onValueChange={setCatalogPublic}
-              trackColor={{ false: '#CBD5E1', true: colors.primary }}
-            />
-          </View>
-
-          <View style={styles.toggleRow}>
+          <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
             <View style={styles.toggleTextCol}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text style={styles.toggleTitle}>Show Number on Catalog</Text>
@@ -258,46 +201,120 @@ export function BusinessSettingsScreen() {
           </View>
         </View>
 
-        {/* Danger Zone */}
         <View style={[styles.sectionCard, { borderColor: '#FECACA' }]}>
-          <Text style={[styles.sectionHeader, { color: '#DC2626' }]}>Account Controls</Text>
+          <Text style={[styles.sectionHeader, { color: '#DC2626' }]}>Danger Zone</Text>
 
           <TouchableOpacity
             style={styles.dangerItem}
-            onPress={handleDeactivate}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.iconCircle, { backgroundColor: '#FEF2F2' }]}>
-              <PauseCircle size={16} color="#D97706" />
-            </View>
-            <View style={styles.settingTextCol}>
-              <Text style={styles.dangerTitle}>Deactivate Business Profile</Text>
-              <Text style={styles.settingSub}>Temporarily hide profile from public search</Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.dangerItem}
-            onPress={handleDeleteProfile}
+            onPress={openDeleteModal}
             disabled={!business || deleteBusiness.isPending}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Delete business page"
           >
             <View style={[styles.iconCircle, { backgroundColor: '#FEE2E2' }]}>
               <Trash2 size={16} color="#DC2626" />
             </View>
             <View style={styles.settingTextCol}>
-              <Text style={[styles.dangerTitle, { color: '#DC2626' }]}>
-                Delete Business Storefront
-              </Text>
+              <Text style={[styles.dangerTitle, { color: '#DC2626' }]}>Delete Business Page</Text>
               <Text style={styles.settingSub}>
-                Permanently delete company listings and catalog data
+                Permanently remove your business page, products, services, posts and reviews
               </Text>
             </View>
+            <ChevronRight size={18} color="#DC2626" />
           </TouchableOpacity>
         </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      <Modal
+        visible={deleteModalOpen}
+        transparent
+        statusBarTranslucent
+        navigationBarTranslucent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!deleteBusiness.isPending) setDeleteModalOpen(false);
+        }}
+      >
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <ScrollView
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.modalHeaderRow}>
+                <View style={styles.modalDangerIcon}>
+                  <AlertTriangle size={20} color="#DC2626" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.modalTitle}>Delete {business?.name ?? 'business'}?</Text>
+                  <Text style={styles.modalSub}>This action is permanent and cannot be undone.</Text>
+                </View>
+              </View>
+
+              <View style={styles.consequenceList}>
+                <Text style={styles.consequenceItem}>
+                  • Removes your public storefront, products, services and posts
+                </Text>
+                <Text style={styles.consequenceItem}>
+                  • Deletes followers, buyer enquiries, reviews and analytics
+                </Text>
+                <Text style={styles.consequenceItem}>
+                  • Your personal account and wallet balance stay active
+                </Text>
+              </View>
+
+              <Text style={styles.confirmLabel}>Type DELETE to confirm</Text>
+              <TextInput
+                style={styles.confirmInput}
+                value={confirmText}
+                onChangeText={(text) => {
+                  setConfirmText(text);
+                  if (deleteError) setDeleteError(null);
+                }}
+                placeholder="DELETE"
+                placeholderTextColor="#9CA3AF"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                accessibilityLabel="Type DELETE to confirm"
+                editable={!deleteBusiness.isPending}
+              />
+
+              {deleteError ? (
+                <Text style={styles.deleteErrorText} accessibilityRole="alert">
+                  {deleteError}
+                </Text>
+              ) : null}
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  style={styles.modalCancelBtn}
+                  onPress={() => setDeleteModalOpen(false)}
+                  disabled={deleteBusiness.isPending}
+                >
+                  <Text style={styles.modalCancelText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalDeleteBtn, !canConfirmDelete && styles.modalBtnDisabled]}
+                  onPress={handleConfirmDelete}
+                  disabled={!canConfirmDelete}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete business forever"
+                >
+                  {deleteBusiness.isPending ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.modalDeleteText}>Delete forever</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -399,11 +416,114 @@ const styles = StyleSheet.create({
   dangerItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 6,
   },
   dangerTitle: {
     fontSize: 13,
     fontWeight: '700',
     color: '#D97706',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  modalDangerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FEE2E2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  modalSub: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  consequenceList: {
+    backgroundColor: '#FEF2F2',
+    borderRadius: 12,
+    padding: 12,
+    gap: 4,
+  },
+  consequenceItem: {
+    fontSize: 12,
+    color: '#7F1D1D',
+    lineHeight: 17,
+  },
+  confirmLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  confirmInput: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 44,
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  deleteErrorText: {
+    fontSize: 12,
+    color: '#DC2626',
+    fontWeight: '600',
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  modalDeleteBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: '#DC2626',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalBtnDisabled: {
+    opacity: 0.45,
+  },
+  modalDeleteText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

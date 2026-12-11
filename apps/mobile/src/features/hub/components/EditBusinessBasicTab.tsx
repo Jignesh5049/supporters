@@ -17,6 +17,7 @@ import { OptionPicker } from './OptionPicker';
 export interface EditTabProps {
   values: BusinessFormValues;
   onChange: (patch: Partial<BusinessFormValues>) => void;
+  errors?: Record<string, string>;
 }
 
 interface EditBusinessBasicTabProps extends EditTabProps {
@@ -36,6 +37,7 @@ const TYPE_OPTIONS = Object.values(BusinessType).map((type) => ({
 export function EditBusinessBasicTab({
   values,
   onChange,
+  errors = {},
   coverUri,
   logoUri,
   isUploadingCover,
@@ -44,7 +46,13 @@ export function EditBusinessBasicTab({
   onPickLogo,
 }: EditBusinessBasicTabProps) {
   const categories = useCategoriesQuery();
-  const categoryOptions = (categories.data?.data ?? []).map(({ id, name }) => ({
+  const categoryList = categories.data?.data ?? [];
+  const categoryOptions = categoryList.map(({ id, name }) => ({
+    id,
+    label: name,
+  }));
+  const selectedCategory = categoryList.find((cat) => cat.id === values.categoryId);
+  const subcategoryOptions = (selectedCategory?.subcategories ?? []).map(({ id, name }) => ({
     id,
     label: name,
   }));
@@ -109,7 +117,7 @@ export function EditBusinessBasicTab({
         </View>
       </View>
 
-      <FormField label="Registered Business Name *">
+      <FormField label="Registered Business Name *" error={errors.name}>
         <Input
           value={values.name}
           onChangeText={(name) => onChange({ name })}
@@ -118,7 +126,7 @@ export function EditBusinessBasicTab({
         />
       </FormField>
 
-      <FormField label="Business Type *">
+      <FormField label="Business Type *" error={errors.type}>
         <OptionPicker
           title="Business type"
           placeholder="Choose a type"
@@ -128,19 +136,32 @@ export function EditBusinessBasicTab({
         />
       </FormField>
 
-      <FormField label="Industry / Primary Category *">
+      <FormField label="Industry / Primary Category *" error={errors.categoryId}>
         <OptionPicker
           title="Category"
           placeholder="Choose a category"
           options={categoryOptions}
           value={values.categoryId || null}
-          onChange={(categoryId) => onChange({ categoryId })}
+          onChange={(categoryId) => onChange({ categoryId, subcategoryId: '' })}
           isLoading={categories.isPending}
           searchable
         />
       </FormField>
 
-      <FormField label="About / Business Overview">
+      {subcategoryOptions.length > 0 ? (
+        <FormField label="Subcategory (optional)" error={errors.subcategoryId}>
+          <OptionPicker
+            title="Subcategory"
+            placeholder="Choose a subcategory"
+            options={[{ id: '', label: 'None' }, ...subcategoryOptions]}
+            value={values.subcategoryId || ''}
+            onChange={(subcategoryId) => onChange({ subcategoryId })}
+            searchable
+          />
+        </FormField>
+      ) : null}
+
+      <FormField label="About / Business Overview" error={errors.about}>
         <Textarea
           value={values.about}
           onChangeText={(about) => onChange({ about })}
@@ -150,7 +171,31 @@ export function EditBusinessBasicTab({
         />
       </FormField>
 
-      <FormField label="Contact Person">
+      <FormField label="Established Year" error={errors.establishedYear}>
+        <Input
+          value={values.establishedYear}
+          onChangeText={(establishedYear) =>
+            onChange({ establishedYear: establishedYear.replace(/\D/g, '').slice(0, 4) })
+          }
+          placeholder="e.g. 2012"
+          keyboardType="numeric"
+          maxLength={4}
+        />
+      </FormField>
+
+      <FormField
+        label="Tags"
+        hint={`Comma-separated, up to ${BUSINESS_LIMITS.tagsMax} tags.`}
+        error={errors.tags}
+      >
+        <Input
+          value={values.tags}
+          onChangeText={(tags) => onChange({ tags })}
+          placeholder="e.g. wholesale, cotton, OEM"
+        />
+      </FormField>
+
+      <FormField label="Contact Person" error={errors.contactPerson}>
         <Input
           value={values.contactPerson}
           onChangeText={(contactPerson) => onChange({ contactPerson })}
@@ -158,7 +203,11 @@ export function EditBusinessBasicTab({
         />
       </FormField>
 
-      <FormField label="Contact Phone" hint="A 10-digit Indian number. +91 is added for you.">
+      <FormField
+        label="Contact Phone"
+        hint="A 10-digit Indian number. +91 is added for you."
+        error={errors.contactPhone}
+      >
         <Input
           value={values.contactPhone}
           onChangeText={(contactPhone) => onChange({ contactPhone })}
@@ -168,7 +217,7 @@ export function EditBusinessBasicTab({
         />
       </FormField>
 
-      <FormField label="Official Email Address">
+      <FormField label="Official Email Address" error={errors.contactEmail}>
         <Input
           value={values.contactEmail}
           onChangeText={(contactEmail) => onChange({ contactEmail })}
