@@ -118,48 +118,58 @@ export function BusinessDetailScreen() {
       <TopBar title={data.name} />
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {isOwner ? (
-          <Button
-            variant="secondary"
-            className="mx-4 mt-3"
-            onPress={() => router.push('/hub')}
-            accessibilityLabel="Open Business Hub"
-          >
-            <Text>You are viewing your public page. Open Business Hub</Text>
-          </Button>
-        ) : null}
-        <BusinessHero
-          business={data}
-          isFollowing={isFollowing}
-          isFollowBusy={toggleFollow.isPending}
-          canFollow={!isOwner}
-          onToggleFollow={handleToggleFollow}
-          onOpenFollowers={() => setFollowersOpen(true)}
-          onShare={() => openShareModal({ title: `${data.name} on Supporters`, url: shareUrl })}
-          {...(isOwner
-            ? {}
-            : { onReport: () => requireAuth(() => openReport('business', data.id)) })}
-          onEnquiry={() =>
-            requireAuth(() =>
-              openEnquiryModal({ title: data.name, businessName: data.name, businessId: data.id }),
-            )
-          }
-        />
-        <BusinessNavTabs activeTab={activeTab} onTabChange={setActiveTab} />
-        {activeTab === 'products' ? (
-          <BusinessProductsTab businessId={data.id} onOpen={(path) => router.push(path as never)} />
-        ) : null}
-        {activeTab === 'services' ? (
-          <BusinessServicesTab businessId={data.id} onOpen={(path) => router.push(path as never)} />
-        ) : null}
-        {activeTab === 'posts' ? <BusinessPostsTab businessId={data.id} /> : null}
-        {activeTab === 'reviews' ? (
-          <ReviewsTab
-            businessId={data.id}
-            mode={!isSignedIn ? 'guest' : isOwner ? 'owner' : 'viewer'}
+          {isOwner ? (
+            <Button
+              variant="secondary"
+              className="mx-4 mt-3"
+              onPress={() => router.push('/hub')}
+              accessibilityLabel="Open Business Hub"
+            >
+              <Text>You are viewing your public page. Open Business Hub</Text>
+            </Button>
+          ) : null}
+          <BusinessHero
+            business={data}
+            isFollowing={isFollowing}
+            isFollowBusy={toggleFollow.isPending}
+            canFollow={!isOwner}
+            onToggleFollow={handleToggleFollow}
+            onOpenFollowers={() => setFollowersOpen(true)}
+            onShare={() => openShareModal({ title: `${data.name} on Supporters`, url: shareUrl })}
+            {...(isOwner
+              ? {}
+              : { onReport: () => requireAuth(() => openReport('business', data.id)) })}
+            onEnquiry={() =>
+              requireAuth(() =>
+                openEnquiryModal({
+                  title: data.name,
+                  businessName: data.name,
+                  businessId: data.id,
+                }),
+              )
+            }
           />
-        ) : null}
-        {activeTab === 'about' ? <BusinessAboutTab business={data} /> : null}
+          <BusinessNavTabs activeTab={activeTab} onTabChange={setActiveTab} />
+          {activeTab === 'products' ? (
+            <BusinessProductsTab
+              businessId={data.id}
+              onOpen={(path) => router.push(path as never)}
+            />
+          ) : null}
+          {activeTab === 'services' ? (
+            <BusinessServicesTab
+              businessId={data.id}
+              onOpen={(path) => router.push(path as never)}
+            />
+          ) : null}
+          {activeTab === 'posts' ? <BusinessPostsTab businessId={data.id} /> : null}
+          {activeTab === 'reviews' ? (
+            <ReviewsTab
+              businessId={data.id}
+              mode={!isSignedIn ? 'guest' : isOwner ? 'owner' : 'viewer'}
+            />
+          ) : null}
+          {activeTab === 'about' ? <BusinessAboutTab business={data} /> : null}
         </ScrollView>
       </KeyboardAvoidingView>
 

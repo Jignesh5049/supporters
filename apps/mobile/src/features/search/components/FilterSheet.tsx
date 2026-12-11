@@ -106,171 +106,173 @@ function FilterForm({ state, onApply, onClose }: Omit<FilterSheetProps, 'visible
       </View>
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <ScrollView contentContainerClassName="gap-4 p-4" keyboardShouldPersistTaps="handled">
-        <Field label="Category">
-          <OptionPicker
-            title="Category"
-            placeholder="All categories"
-            options={withAny('All categories', categoryOptions)}
-            value={draft.category ?? ANY}
-            onChange={pick('category')}
-            isLoading={categories.isPending}
-            searchable
-          />
-        </Field>
-        <Field label="State">
-          <OptionPicker
-            title="State"
-            placeholder="All India"
-            options={withAny(
-              'All India',
-              (states.data ?? []).map((item) => ({ id: item.code, label: item.name })),
-            )}
-            value={draft.state ?? ANY}
-            onChange={pick('state')}
-            isLoading={states.isPending}
-            searchable
-          />
-        </Field>
-        <Field label="City">
-          <OptionPicker
-            title="City"
-            placeholder={draft.state ? 'All cities' : 'Pick a state first'}
-            options={withAny(
-              'All cities',
-              (cities.data ?? []).map((city) => ({ id: city.id, label: city.name })),
-            )}
-            value={draft.city ?? ANY}
-            onChange={pick('city')}
-            isLoading={cities.isFetching}
-            disabled={!draft.state}
-            searchable
-          />
-        </Field>
-        <Field label="Business type">
-          <OptionPicker
-            title="Business type"
-            placeholder="Any type"
-            options={withAny(
-              'Any type',
-              Object.values(BusinessType).map((type) => ({
-                id: type,
-                label: BUSINESS_TYPE_LABELS[type] ?? type,
-              })),
-            )}
-            value={draft.businessType ?? ANY}
-            onChange={(id) =>
-              setDraft((current) =>
-                withFilter(
-                  current,
-                  'businessType',
-                  (id || undefined) as SearchState['businessType'],
-                ),
-              )
-            }
-          />
-        </Field>
-        <View className="min-h-11 flex-row items-center justify-between">
-          <Label nativeID="verified-only">Verified businesses only</Label>
-          <Switch
-            accessibilityLabelledBy="verified-only"
-            accessibilityLabel="Verified businesses only"
-            value={draft.verified === true}
-            onValueChange={(on) =>
-              setDraft((current) => withFilter(current, 'verified', on ? true : undefined))
-            }
-          />
-        </View>
-
-        {shown.has('priceMin') ? (
-          <Field label="Price (₹)">
-            <View className="flex-row gap-2">
-              <Input
-                className="flex-1"
-                value={minText}
-                onChangeText={setMinText}
-                placeholder="Min"
-                keyboardType="decimal-pad"
-                accessibilityLabel="Minimum price in rupees"
-              />
-              <Input
-                className="flex-1"
-                value={maxText}
-                onChangeText={setMaxText}
-                placeholder="Max"
-                keyboardType="decimal-pad"
-                accessibilityLabel="Maximum price in rupees"
-              />
-            </View>
-          </Field>
-        ) : null}
-        {shown.has('availability') ? (
-          <Field label="Availability">
+          <Field label="Category">
             <OptionPicker
-              title="Availability"
-              placeholder="Any"
+              title="Category"
+              placeholder="All categories"
+              options={withAny('All categories', categoryOptions)}
+              value={draft.category ?? ANY}
+              onChange={pick('category')}
+              isLoading={categories.isPending}
+              searchable
+            />
+          </Field>
+          <Field label="State">
+            <OptionPicker
+              title="State"
+              placeholder="All India"
               options={withAny(
-                'Any',
-                availabilityOptions(draft.type).map((option) => ({
-                  id: option.value,
-                  label: option.label,
+                'All India',
+                (states.data ?? []).map((item) => ({ id: item.code, label: item.name })),
+              )}
+              value={draft.state ?? ANY}
+              onChange={pick('state')}
+              isLoading={states.isPending}
+              searchable
+            />
+          </Field>
+          <Field label="City">
+            <OptionPicker
+              title="City"
+              placeholder={draft.state ? 'All cities' : 'Pick a state first'}
+              options={withAny(
+                'All cities',
+                (cities.data ?? []).map((city) => ({ id: city.id, label: city.name })),
+              )}
+              value={draft.city ?? ANY}
+              onChange={pick('city')}
+              isLoading={cities.isFetching}
+              disabled={!draft.state}
+              searchable
+            />
+          </Field>
+          <Field label="Business type">
+            <OptionPicker
+              title="Business type"
+              placeholder="Any type"
+              options={withAny(
+                'Any type',
+                Object.values(BusinessType).map((type) => ({
+                  id: type,
+                  label: BUSINESS_TYPE_LABELS[type] ?? type,
                 })),
               )}
-              value={draft.availability ?? ANY}
+              value={draft.businessType ?? ANY}
               onChange={(id) =>
                 setDraft((current) =>
                   withFilter(
                     current,
-                    'availability',
-                    (id || undefined) as SearchState['availability'],
+                    'businessType',
+                    (id || undefined) as SearchState['businessType'],
                   ),
                 )
               }
             />
           </Field>
-        ) : null}
-        {shown.has('moqMax') ? (
-          <Field label="Maximum MOQ">
-            <Input
-              value={moqText}
-              onChangeText={(value) => setMoqText(value.replace(/\D/g, ''))}
-              keyboardType="number-pad"
-              accessibilityLabel="Maximum minimum order quantity"
-            />
-          </Field>
-        ) : null}
-        {shown.has('ratingMin') ? (
-          <Field label="Rating">
-            <OptionPicker
-              title="Rating"
-              placeholder="Any rating"
-              options={withAny('Any rating', RATINGS)}
-              value={draft.ratingMin === undefined ? ANY : String(draft.ratingMin)}
-              onChange={(id) =>
-                setDraft((current) => withFilter(current, 'ratingMin', id ? Number(id) : undefined))
+          <View className="min-h-11 flex-row items-center justify-between">
+            <Label nativeID="verified-only">Verified businesses only</Label>
+            <Switch
+              accessibilityLabelledBy="verified-only"
+              accessibilityLabel="Verified businesses only"
+              value={draft.verified === true}
+              onValueChange={(on) =>
+                setDraft((current) => withFilter(current, 'verified', on ? true : undefined))
               }
             />
-          </Field>
-        ) : null}
-        {error ? (
-          <Text className="text-destructive text-sm" accessibilityRole="alert">
-            {error}
-          </Text>
-        ) : null}
-      </ScrollView>
-      <View className="border-border flex-row gap-2 border-t p-4">
-        <Button
-          variant="outline"
-          className="flex-1"
-          onPress={() => {
-            setDraft(clearFilters(draft));
-            setMinText('');
-            setMaxText('');
-            setMoqText('');
-            setError(null);
-          }}
-        >
-          <Text>Clear all</Text>
-        </Button>
+          </View>
+
+          {shown.has('priceMin') ? (
+            <Field label="Price (₹)">
+              <View className="flex-row gap-2">
+                <Input
+                  className="flex-1"
+                  value={minText}
+                  onChangeText={setMinText}
+                  placeholder="Min"
+                  keyboardType="decimal-pad"
+                  accessibilityLabel="Minimum price in rupees"
+                />
+                <Input
+                  className="flex-1"
+                  value={maxText}
+                  onChangeText={setMaxText}
+                  placeholder="Max"
+                  keyboardType="decimal-pad"
+                  accessibilityLabel="Maximum price in rupees"
+                />
+              </View>
+            </Field>
+          ) : null}
+          {shown.has('availability') ? (
+            <Field label="Availability">
+              <OptionPicker
+                title="Availability"
+                placeholder="Any"
+                options={withAny(
+                  'Any',
+                  availabilityOptions(draft.type).map((option) => ({
+                    id: option.value,
+                    label: option.label,
+                  })),
+                )}
+                value={draft.availability ?? ANY}
+                onChange={(id) =>
+                  setDraft((current) =>
+                    withFilter(
+                      current,
+                      'availability',
+                      (id || undefined) as SearchState['availability'],
+                    ),
+                  )
+                }
+              />
+            </Field>
+          ) : null}
+          {shown.has('moqMax') ? (
+            <Field label="Maximum MOQ">
+              <Input
+                value={moqText}
+                onChangeText={(value) => setMoqText(value.replace(/\D/g, ''))}
+                keyboardType="number-pad"
+                accessibilityLabel="Maximum minimum order quantity"
+              />
+            </Field>
+          ) : null}
+          {shown.has('ratingMin') ? (
+            <Field label="Rating">
+              <OptionPicker
+                title="Rating"
+                placeholder="Any rating"
+                options={withAny('Any rating', RATINGS)}
+                value={draft.ratingMin === undefined ? ANY : String(draft.ratingMin)}
+                onChange={(id) =>
+                  setDraft((current) =>
+                    withFilter(current, 'ratingMin', id ? Number(id) : undefined),
+                  )
+                }
+              />
+            </Field>
+          ) : null}
+          {error ? (
+            <Text className="text-destructive text-sm" accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+        </ScrollView>
+        <View className="border-border flex-row gap-2 border-t p-4">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onPress={() => {
+              setDraft(clearFilters(draft));
+              setMinText('');
+              setMaxText('');
+              setMoqText('');
+              setError(null);
+            }}
+          >
+            <Text>Clear all</Text>
+          </Button>
           <Button className="flex-1" onPress={apply}>
             <Text>Show results</Text>
           </Button>
