@@ -251,7 +251,9 @@ export function BusinessSettingsScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.modalTitle}>Delete {business?.name ?? 'business'}?</Text>
-                  <Text style={styles.modalSub}>This action is permanent and cannot be undone.</Text>
+                  <Text style={styles.modalSub}>
+                    This action is permanent and cannot be undone.
+                  </Text>
                 </View>
               </View>
 

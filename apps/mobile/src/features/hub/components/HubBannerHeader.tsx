@@ -55,11 +55,7 @@ export function HubBannerHeader({
         <View style={styles.titleRow}>
           <Text style={styles.businessName}>{business.name}</Text>
           {business.isVerified && (
-            <CheckCircle2
-              size={16}
-              color={colors.primary}
-              accessibilityLabel="Verified"
-            />
+            <CheckCircle2 size={16} color={colors.primary} accessibilityLabel="Verified" />
           )}
         </View>
 

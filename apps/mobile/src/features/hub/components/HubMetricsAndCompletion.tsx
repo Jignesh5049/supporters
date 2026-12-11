@@ -61,12 +61,7 @@ export function HubMetricsAndCompletion({
         </TouchableOpacity>
 
         <View style={styles.metricCard}>
-          <Text
-            style={[
-              styles.metricNumber,
-              isAtListingLimit ? { color: colors.danger } : null,
-            ]}
-          >
+          <Text style={[styles.metricNumber, isAtListingLimit ? { color: colors.danger } : null]}>
             {listingsLabel}
           </Text>
           <Text style={styles.metricLabel}>Published Listings</Text>
