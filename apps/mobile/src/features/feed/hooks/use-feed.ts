@@ -10,14 +10,20 @@ import { createSeenBatcher } from '../seen-batcher';
  * The home feed (product spec, Feed and social): signed-in users get their own
  * feed, guests the newest posts in `city` (All India without one). 20 per page.
  */
-export function useFeed(city?: string) {
+export function useFeed(city?: string, includeSeen = false) {
   const viewerId = useViewerId();
   const isRestoring = useSessionStore((state) => state.status === SessionStatus.Restoring);
   const guestCity = viewerId ? undefined : city;
+  const wantsOlder = Boolean(viewerId && includeSeen);
 
   return useInfiniteQuery({
-    queryKey: [...socialKeys.feed(viewerId ?? 'guest'), guestCity ?? 'all-india'],
-    queryFn: ({ pageParam }) => socialApi.feed({ cursor: pageParam, city: guestCity }),
+    queryKey: [...socialKeys.feed(viewerId ?? 'guest', wantsOlder), guestCity ?? 'all-india'],
+    queryFn: ({ pageParam }) =>
+      socialApi.feed({
+        cursor: pageParam,
+        city: guestCity,
+        ...(wantsOlder ? { includeSeen: true } : {}),
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     // Wait for the stored session, so a signed-in user never gets the guest feed first.

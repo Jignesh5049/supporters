@@ -39,6 +39,7 @@ export interface PostCardModel {
   businessName: string;
   businessLogoUrl: string | undefined;
   isVerified: boolean;
+  isPremium: boolean;
   city: string;
   timeAgo: string;
   body: string;
@@ -60,6 +61,7 @@ export function toPostCardModel(post: Post, now?: Date): PostCardModel {
     businessName: post.business.name,
     businessLogoUrl: post.business.logo?.url,
     isVerified: post.business.isVerified,
+    isPremium: Boolean(post.business.isPremium),
     city: post.business.city.name,
     timeAgo: formatTimeAgo(post.publishedAt ?? post.createdAt, now),
     body: post.body,

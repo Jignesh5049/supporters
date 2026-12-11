@@ -23,7 +23,8 @@ export function DiscoverScreen() {
     data.trending.length +
       data.featured.length +
       data.nearYou.data.length +
-      data.suggested.length ===
+      data.suggested.length +
+      data.businesses.length ===
       0;
 
   return (

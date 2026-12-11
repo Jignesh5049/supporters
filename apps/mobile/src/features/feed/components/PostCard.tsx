@@ -60,7 +60,10 @@ function PostCardView({
         accessibilityLabel={`Open ${post.businessName}`}
         className="min-h-11 flex-row items-center gap-3"
       >
-        <Avatar alt={post.businessName} className="size-10">
+        <Avatar
+          alt={post.businessName}
+          className={cn('size-10', post.isPremium && 'border-2 border-amber-400')}
+        >
           {post.businessLogoUrl ? <AvatarImage source={{ uri: post.businessLogoUrl }} /> : null}
           <AvatarFallback className="bg-primary/10">
             <Text className="text-primary text-xs font-bold">{initials}</Text>
