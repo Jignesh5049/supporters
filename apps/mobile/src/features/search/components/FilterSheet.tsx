@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, ScrollView, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import { BusinessType } from '@supporters/shared';
@@ -104,7 +104,8 @@ function FilterForm({ state, onApply, onClose }: Omit<FilterSheetProps, 'visible
           <Icon as={X} size={20} />
         </Button>
       </View>
-      <ScrollView contentContainerClassName="gap-4 p-4" keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <ScrollView contentContainerClassName="gap-4 p-4" keyboardShouldPersistTaps="handled">
         <Field label="Category">
           <OptionPicker
             title="Category"
@@ -270,10 +271,11 @@ function FilterForm({ state, onApply, onClose }: Omit<FilterSheetProps, 'visible
         >
           <Text>Clear all</Text>
         </Button>
-        <Button className="flex-1" onPress={apply}>
-          <Text>Show results</Text>
-        </Button>
-      </View>
+          <Button className="flex-1" onPress={apply}>
+            <Text>Show results</Text>
+          </Button>
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

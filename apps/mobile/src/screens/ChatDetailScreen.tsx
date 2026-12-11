@@ -4,7 +4,6 @@ import {
   Alert,
   FlatList,
   KeyboardAvoidingView,
-  Platform,
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -287,10 +286,7 @@ function Thread({ conversationId }: { conversationId: string }) {
   ];
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView className="flex-1" behavior="padding">
       <View className="border-border bg-card flex-row items-center gap-2 border-b px-2 py-2">
         <Button variant="ghost" size="icon" onPress={() => router.back()} accessibilityLabel="Back">
           <Icon as={ArrowLeft} size={20} />
@@ -335,6 +331,8 @@ function Thread({ conversationId }: { conversationId: string }) {
         data={items}
         keyExtractor={(item) => item.key}
         contentContainerClassName="gap-2 px-3 py-3"
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderItem={({ item }) => (
           <MessageBubble
             item={item}

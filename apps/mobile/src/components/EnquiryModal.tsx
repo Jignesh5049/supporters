@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { Check, X } from 'lucide-react-native';
@@ -129,10 +129,7 @@ function EnquiryForm({ target, onClose }: { target: EnquiryTarget; onClose: () =
 
   return (
     <SafeAreaView className="bg-background flex-1" edges={['top', 'bottom']}>
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
         <View className="border-border flex-row items-center gap-2 border-b px-2 py-2">
           <Button variant="ghost" size="icon" onPress={onClose} accessibilityLabel="Close">
             <Icon as={X} size={20} />
@@ -299,6 +296,8 @@ export function EnquiryModal() {
   return (
     <Modal
       visible={enquiryModal.isOpen}
+      statusBarTranslucent
+      navigationBarTranslucent
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={closeEnquiryModal}

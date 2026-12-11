@@ -4,7 +4,6 @@ import {
   Alert,
   FlatList,
   KeyboardAvoidingView,
-  Platform,
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -158,10 +157,7 @@ export function PostDetailScreen() {
   const items = comments.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="bg-background flex-1"
-    >
+    <KeyboardAvoidingView behavior="padding" className="bg-background flex-1">
       <Header />
       <FlatList
         data={items}

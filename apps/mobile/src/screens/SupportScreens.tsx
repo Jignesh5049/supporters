@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
@@ -226,7 +226,8 @@ export function HelpScreen() {
   return (
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
       <ScreenHeader title="Help Center" />
-      <ScrollView contentContainerClassName="gap-4 p-4 pb-10" keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <ScrollView contentContainerClassName="gap-4 p-4 pb-10" keyboardShouldPersistTaps="handled">
         <View className="bg-primary-soft gap-3 rounded-3xl p-5">
           <View className="bg-card size-11 items-center justify-center rounded-2xl">
             <Icon as={CircleHelp} size={22} className="text-primary" />
@@ -291,7 +292,8 @@ export function HelpScreen() {
             <Text className="text-destructive text-sm font-semibold">Report a problem</Text>
           </Pressable>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

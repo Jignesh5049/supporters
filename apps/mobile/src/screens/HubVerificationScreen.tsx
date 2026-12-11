@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -79,12 +79,14 @@ export function HubVerificationScreen() {
           </Button>
         </View>
       ) : (
-        <ScrollView contentContainerClassName="gap-4 p-4" keyboardShouldPersistTaps="handled">
-          <StatusBanner verification={verification.data} />
-          {verification.data.status === 'none' || verification.data.status === 'rejected' ? (
-            <RequestForm />
-          ) : null}
-        </ScrollView>
+        <KeyboardAvoidingView behavior="padding" className="flex-1">
+          <ScrollView contentContainerClassName="gap-4 p-4" keyboardShouldPersistTaps="handled">
+            <StatusBanner verification={verification.data} />
+            {verification.data.status === 'none' || verification.data.status === 'rejected' ? (
+              <RequestForm />
+            ) : null}
+          </ScrollView>
+        </KeyboardAvoidingView>
       )}
     </SafeAreaView>
   );

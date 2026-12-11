@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -116,7 +116,8 @@ export function BusinessDetailScreen() {
   return (
     <SafeAreaView className="bg-background flex-1">
       <TopBar title={data.name} />
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {isOwner ? (
           <Button
             variant="secondary"
@@ -159,7 +160,8 @@ export function BusinessDetailScreen() {
           />
         ) : null}
         {activeTab === 'about' ? <BusinessAboutTab business={data} /> : null}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <FollowersModal
         visible={followersOpen}
