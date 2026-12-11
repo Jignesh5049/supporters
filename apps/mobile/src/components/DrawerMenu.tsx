@@ -122,11 +122,7 @@ export function DrawerMenu() {
               <View style={styles.nameRow}>
                 <Text style={styles.userName}>{me?.name ?? 'Guest'}</Text>
                 {business?.isVerified && (
-                  <CheckCircle2
-                    size={15}
-                    color={colors.primary}
-                    accessibilityLabel="Verified"
-                  />
+                  <CheckCircle2 size={15} color={colors.primary} accessibilityLabel="Verified" />
                 )}
               </View>
               {!isSignedIn ? (
