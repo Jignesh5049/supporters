@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -129,10 +128,7 @@ export function WithdrawalScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.screen} behavior="padding">
         <View style={styles.topBar}>
           <TouchableOpacity
             onPress={() => navigate('wallet')}
@@ -356,6 +352,7 @@ function PayoutAccountForm({
         value={values.holderName}
         onChangeText={(text) => set('holderName', text)}
         error={errors.holderName ?? null}
+        placeholder="e.g. Rajesh Patel"
         autoComplete="name"
       />
       {values.method === 'upi' ? (
@@ -375,6 +372,7 @@ function PayoutAccountForm({
             value={values.accountNumber}
             onChangeText={(text) => set('accountNumber', text)}
             error={errors.accountNumber ?? null}
+            placeholder="e.g. 50100234567890"
             keyboardType="number-pad"
           />
           <Field
@@ -382,6 +380,7 @@ function PayoutAccountForm({
             value={values.confirmAccountNumber}
             onChangeText={(text) => set('confirmAccountNumber', text)}
             error={errors.confirmAccountNumber ?? null}
+            placeholder="Re-enter account number"
             keyboardType="number-pad"
           />
           <Field
@@ -389,6 +388,7 @@ function PayoutAccountForm({
             value={values.ifsc}
             onChangeText={(text) => set('ifsc', text)}
             error={errors.ifsc ?? null}
+            placeholder="e.g. HDFC0001234"
             autoCapitalize="characters"
             autoCorrect={false}
           />

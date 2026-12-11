@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { z } from 'zod';
@@ -158,10 +151,7 @@ export function PostDetailScreen() {
   const items = comments.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="bg-background flex-1"
-    >
+    <KeyboardAvoidingView behavior="padding" className="bg-background flex-1">
       <Header />
       <FlatList
         data={items}

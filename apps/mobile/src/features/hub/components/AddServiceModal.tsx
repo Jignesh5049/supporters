@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, ScrollView, View } from 'react-native';
 import { X } from 'lucide-react-native';
 import {
   ListingStatus,
@@ -116,10 +116,7 @@ function ServiceForm({ service, onClose, onSaved }: Omit<AddServiceModalProps, '
   const keepStatus = service?.status ?? ListingStatus.Draft;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 justify-end bg-black/50"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAvoidingView className="flex-1 justify-end bg-black/50" behavior="padding">
       <View className="bg-background max-h-[90%] rounded-t-2xl p-5">
         <View className="mb-3 flex-row items-center justify-between">
           <Text className="text-lg font-bold">
@@ -131,7 +128,7 @@ function ServiceForm({ service, onClose, onSaved }: Omit<AddServiceModalProps, '
         </View>
 
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View className="gap-4 pb-4">
+          <View className="gap-4 pb-8">
             <FormField label="Service Title *">
               <Input
                 value={values.title}
@@ -280,7 +277,14 @@ function ServiceForm({ service, onClose, onSaved }: Omit<AddServiceModalProps, '
 /** Adds a service to the catalog, or edits one. Saves as a draft or publishes. */
 export function AddServiceModal({ visible, service, onClose, onSaved }: AddServiceModalProps) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       {visible ? (
         <ServiceForm
           key={service?.id ?? 'new'}
