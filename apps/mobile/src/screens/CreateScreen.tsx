@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PostStatus, PostType, TEXT_LIMITS } from '@supporters/shared';
 import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
@@ -12,6 +12,7 @@ import { Text } from '@supporters/ui-native/components/text';
 import { Textarea } from '@supporters/ui-native/components/textarea';
 import { showToast } from '../stores/toast-store';
 import { ApiError, ApiErrorCode, messageForError } from '../lib/api';
+import { navigate, useRouteParams } from '../lib/navigation/app-navigation';
 import { useMyBusiness } from '../features/business/hooks';
 import { ListingPicker } from '../features/hub/components/ListingPicker';
 import { PostMediaPicker } from '../features/hub/components/PostMediaPicker';
@@ -30,6 +31,8 @@ const TYPES: { value: PostType; label: string }[] = [
 
 /** Only business pages post (product spec, Decisions 1): this is the Hub composer. */
 export function CreateScreen() {
+  const insets = useSafeAreaInsets();
+  const params = useRouteParams<{ initialType?: PostType; initialTab?: string }>();
   const myBusiness = useMyBusiness();
   const createPost = useCreatePost();
   const media = usePostMediaUploads();
@@ -37,6 +40,22 @@ export function CreateScreen() {
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof PostFormValues>(key: K, value: PostFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
+
+  useEffect(() => {
+    const requested = params.initialType ?? params.initialTab;
+    if (!requested) return;
+    if (requested === PostType.Offer || requested === 'offer') {
+      set('type', PostType.Offer);
+    } else if (requested === PostType.Product || requested === 'product') {
+      set('type', PostType.Product);
+    } else if (requested === PostType.Service || requested === 'service') {
+      set('type', PostType.Service);
+    } else if (requested === PostType.Testimonial || requested === 'testimonial') {
+      set('type', PostType.Testimonial);
+    } else if (requested === PostType.Update || requested === 'post' || requested === 'update') {
+      set('type', PostType.Update);
+    }
+  }, [params.initialType, params.initialTab]);
 
   const handlePick = async (kind: 'image' | 'video') => {
     setError(null);
@@ -92,9 +111,14 @@ export function CreateScreen() {
         <Text variant="muted" className="text-center">
           Create your business page to share updates, products and offers.
         </Text>
-        <Button onPress={() => router.replace('/hub')}>
-          <Text>Create your business</Text>
-        </Button>
+        <View className="flex-row flex-wrap justify-center gap-2">
+          <Button onPress={() => navigate('business_register')}>
+            <Text>Create your business</Text>
+          </Button>
+          <Button variant="outline" onPress={() => router.push('/requirements/new')}>
+            <Text>Post a requirement</Text>
+          </Button>
+        </View>
       </SafeAreaView>
     );
   }
@@ -105,7 +129,8 @@ export function CreateScreen() {
   return (
     <SafeAreaView edges={[]} className="bg-background flex-1">
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
+        keyboardVerticalOffset={insets.top + 56}
         className="flex-1"
       >
         <View className="border-border flex-row items-center gap-2 border-b px-2 py-2">
@@ -139,7 +164,7 @@ export function CreateScreen() {
               <Input
                 value={values.offerTag}
                 onChangeText={(text) => set('offerTag', text)}
-                placeholder="20% off"
+                placeholder="e.g. 20% off bulk orders"
                 maxLength={TEXT_LIMITS.offerTag.max}
                 accessibilityLabel="Offer tag"
               />
@@ -151,7 +176,11 @@ export function CreateScreen() {
             <Textarea
               value={values.body}
               onChangeText={(text) => set('body', text)}
-              placeholder="Share an update with your followers"
+              placeholder={
+                isOffer
+                  ? 'Share deal details, minimum order or promo conditions'
+                  : 'Share a product launch, stock update, or factory milestone'
+              }
               maxLength={TEXT_LIMITS.postBody.max}
               numberOfLines={5}
               accessibilityLabel="Post message"

@@ -61,10 +61,7 @@ export function useDeleteBusinessMutation() {
   return useMutation({
     mutationFn: () => businessesApi.remove(),
     onSuccess: () => {
-      queryClient.removeQueries({ queryKey: businessKeys.all });
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['services'] });
-      queryClient.invalidateQueries({ queryKey: ['posts'] });
+      queryClient.clear();
     },
   });
 }

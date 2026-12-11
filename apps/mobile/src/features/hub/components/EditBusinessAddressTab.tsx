@@ -7,13 +7,13 @@ import { FormField } from './FormField';
 import { OptionPicker } from './OptionPicker';
 import type { EditTabProps } from './EditBusinessBasicTab';
 
-export function EditBusinessAddressTab({ values, onChange }: EditTabProps) {
+export function EditBusinessAddressTab({ values, onChange, errors = {} }: EditTabProps) {
   const states = useStates();
   const cities = useCities(values.stateCode || null);
 
   return (
     <View className="gap-4 p-4">
-      <FormField label="Street / Factory Address">
+      <FormField label="Street / Factory Address" error={errors.address}>
         <Input
           value={values.address}
           onChangeText={(address) => onChange({ address })}
@@ -22,7 +22,7 @@ export function EditBusinessAddressTab({ values, onChange }: EditTabProps) {
         />
       </FormField>
 
-      <FormField label="State *">
+      <FormField label="State *" error={errors.stateCode}>
         <OptionPicker
           title="State"
           placeholder="Choose a state"
@@ -35,7 +35,7 @@ export function EditBusinessAddressTab({ values, onChange }: EditTabProps) {
         />
       </FormField>
 
-      <FormField label="City *">
+      <FormField label="City *" error={errors.cityId}>
         <OptionPicker
           title="City"
           placeholder={values.stateCode ? 'Choose a city' : 'Choose a state first'}
@@ -48,23 +48,33 @@ export function EditBusinessAddressTab({ values, onChange }: EditTabProps) {
         />
       </FormField>
 
-      <FormField label="PIN Code">
+      <FormField label="PIN Code" error={errors.pincode}>
         <Input
           value={values.pincode}
-          onChangeText={(pincode) => onChange({ pincode })}
+          onChangeText={(pincode) => onChange({ pincode: pincode.replace(/\D/g, '').slice(0, 6) })}
           placeholder="382330"
           keyboardType="numeric"
           maxLength={6}
         />
       </FormField>
 
-      <FormField label="Google Maps Location URL">
+      <FormField label="Google Maps Location URL" error={errors.mapUrl}>
         <Input
           value={values.mapUrl}
           onChangeText={(mapUrl) => onChange({ mapUrl })}
           placeholder="https://maps.google.com/?q=..."
           keyboardType="url"
           autoCapitalize="none"
+        />
+      </FormField>
+
+      <FormField label="GSTIN (optional)" error={errors.gstin}>
+        <Input
+          value={values.gstin}
+          onChangeText={(gstin) => onChange({ gstin: gstin.toUpperCase() })}
+          placeholder="e.g. 27AAPFU0939F1ZV"
+          autoCapitalize="characters"
+          maxLength={15}
         />
       </FormField>
     </View>

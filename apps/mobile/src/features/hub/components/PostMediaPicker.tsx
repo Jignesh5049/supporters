@@ -99,7 +99,7 @@ export function PostMediaPicker({
         </Button>
       </View>
       <Text variant="muted" className="text-xs">
-        Up to {MEDIA_LIMITS.imagesPerPost.max} photos, or one MP4 video of{' '}
+        Optional. Up to {MEDIA_LIMITS.imagesPerPost.max} photos, or one MP4 video of{' '}
         {MEDIA_LIMITS.videoMaxSeconds} seconds or less.
       </Text>
     </View>
