@@ -78,4 +78,27 @@ describe('useFeed', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockSocialApi.feed).toHaveBeenCalledWith({ cursor: undefined, city: undefined });
   });
+
+  it('requests older posts with includeSeen=true when signed in and ignores it for guests', async () => {
+    useSessionStore.getState().setGuest();
+    mockSocialApi.feed.mockResolvedValue(page([1], null));
+    const guest = await renderHook(() => useFeed(uuid(5), true), { wrapper });
+    await waitFor(() => expect(guest.result.current.isSuccess).toBe(true));
+    expect(mockSocialApi.feed).toHaveBeenLastCalledWith({ cursor: undefined, city: uuid(5) });
+
+    signedIn();
+    mockSocialApi.feed.mockResolvedValue(page([2], null));
+    const fresh = await renderHook(() => useFeed(undefined, false), { wrapper });
+    await waitFor(() => expect(fresh.result.current.isSuccess).toBe(true));
+    expect(mockSocialApi.feed).toHaveBeenLastCalledWith({ cursor: undefined, city: undefined });
+
+    const older = await renderHook(() => useFeed(undefined, true), { wrapper });
+    await waitFor(() => expect(older.result.current.isSuccess).toBe(true));
+    expect(mockSocialApi.feed).toHaveBeenLastCalledWith({
+      cursor: undefined,
+      city: undefined,
+      includeSeen: true,
+    });
+    expect(older.result.current.data?.pages[0]?.data[0]?.id).toBe(makePost(2).id);
+  });
 });

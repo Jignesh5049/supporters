@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@supporters/ui-native/compo
 import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
+import { cn } from '@supporters/ui-native/lib/utils';
 import { businessTypeLabel } from '../labels';
 import { formatCount } from '../../social/mappers';
 import { ratingText } from '../../reviews/review-form';
@@ -68,7 +69,13 @@ export function BusinessHero({
 
       <View className="-mt-9 px-4 pb-4">
         <View className="flex-row items-end justify-between">
-          <Avatar alt={business.name} className="border-card size-20 border-4">
+          <Avatar
+            alt={business.name}
+            className={cn(
+              'size-20 border-4',
+              business.isPremium ? 'border-amber-400' : 'border-card',
+            )}
+          >
             {business.logo ? <AvatarImage source={{ uri: business.logo.url }} /> : null}
             <AvatarFallback className="bg-primary/10">
               <Text className="text-primary text-xl font-bold">{initials}</Text>

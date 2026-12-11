@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@supporters/ui-native/compo
 import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
+import { cn } from '@supporters/ui-native/lib/utils';
 
 interface BusinessRowProps {
   business: BusinessSummary;
@@ -29,7 +30,10 @@ export function BusinessRow({ business, onPress, action }: BusinessRowProps) {
         accessibilityLabel={`Open ${business.name}`}
         className="min-h-11 flex-1 flex-row items-center gap-3"
       >
-        <Avatar alt={business.name} className="size-11">
+        <Avatar
+          alt={business.name}
+          className={cn('size-11', business.isPremium && 'border-2 border-amber-400')}
+        >
           {business.logo ? <AvatarImage source={{ uri: business.logo.url }} /> : null}
           <AvatarFallback className="bg-primary/10">
             <Text className="text-primary text-sm font-bold">{initials}</Text>
