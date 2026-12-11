@@ -7,8 +7,9 @@ const ME: Me = {
   phone: '+919876543210',
   email: null,
   emailVerified: false,
+  dateOfBirth: '1995-06-15',
   role: 'user',
-  cityId: null,
+  cityId: '0190a3b0-0000-7000-8000-000000000004',
   createdAt: '2026-10-30T10:00:00.000Z',
 };
 
@@ -35,19 +36,23 @@ describe('buildProfile', () => {
       location: 'Surat, Gujarat',
       businessSlug: 'asha-textiles',
       isVerified: true,
+      dateOfBirth: '1995-06-15',
+      cityId: '0190a3b0-0000-7000-8000-000000000004',
       phone: '+919876543210',
       email: null,
     });
   });
 
   it('works before the user has a business', () => {
-    expect(buildProfile(ME, null)).toMatchObject({
+    expect(buildProfile({ ...ME, dateOfBirth: null, cityId: null }, null)).toMatchObject({
       businessName: null,
       bio: '',
       avatarUrl: null,
       location: null,
       businessId: null,
       isVerified: false,
+      dateOfBirth: null,
+      cityId: null,
     });
   });
 });

@@ -10,18 +10,21 @@ import { EditProfileModal } from '../features/profile/components/EditProfileModa
 import { buildProfile } from '../features/profile/profile-model';
 import { useProfileImageUpdate } from '../features/profile/hooks';
 import { hasNoBusiness, useMyBusiness } from '../features/business/hooks';
+import { FollowersModal } from '../features/business/components/FollowersModal';
 import { useBusinessProducts } from '../features/catalog/hooks';
 import { useBusinessPosts } from '../features/feed/hooks';
 import { usePostActions } from '../features/feed/use-post-actions';
 import { useFollowing } from '../features/social/hooks/use-follow';
 import { FollowingModal } from '../features/profile/components/FollowingModal';
 import { messageForError } from '../lib/api';
+import { navigate } from '../lib/navigation/app-navigation';
 import { useSessionStore } from '../stores/session-store';
 
 export function ProfileScreen() {
   const me = useSessionStore((state) => state.user);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isFollowingModalOpen, setIsFollowingModalOpen] = useState(false);
+  const [isFollowersModalOpen, setIsFollowersModalOpen] = useState(false);
 
   const postActions = usePostActions();
   const myBusinessQuery = useMyBusiness();
@@ -37,10 +40,7 @@ export function ProfileScreen() {
 
   const profile = useMemo(() => (me ? buildProfile(me, business) : null), [me, business]);
 
-  const openEdit = () => {
-    if (business) setIsEditModalOpen(true);
-    else router.push('/hub');
-  };
+  const openEdit = () => setIsEditModalOpen(true);
 
   return (
     <RequireSession
@@ -72,14 +72,17 @@ export function ProfileScreen() {
 
             <ProfileStatsBar
               followingCount={followingCount}
+              followingHasMore={Boolean(following.hasNextPage)}
+              followerCount={business?.followerCount ?? 0}
               businessesCount={business ? 1 : 0}
               businessId={profile.businessId ?? undefined}
               onOpenFollowing={() => setIsFollowingModalOpen(true)}
+              onOpenFollowers={() => setIsFollowersModalOpen(true)}
               onOpenStorefront={() => {
                 if (profile.businessSlug) {
                   router.push(`/business/${encodeURIComponent(profile.businessSlug)}`);
                 } else {
-                  router.push('/hub');
+                  navigate('business_register');
                 }
               }}
               onOpenHub={() => router.push('/hub')}
@@ -111,6 +114,15 @@ export function ProfileScreen() {
             onClose={() => setIsFollowingModalOpen(false)}
             onOpenBusiness={(slug) => router.push(`/business/${encodeURIComponent(slug)}`)}
           />
+
+          {business ? (
+            <FollowersModal
+              visible={isFollowersModalOpen}
+              onClose={() => setIsFollowersModalOpen(false)}
+              businessId={business.id}
+              businessName={business.name}
+            />
+          ) : null}
         </View>
       ) : null}
     </RequireSession>
