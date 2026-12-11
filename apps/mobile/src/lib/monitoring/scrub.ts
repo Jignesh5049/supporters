@@ -7,7 +7,7 @@ const REDACTED = '[redacted]';
 
 /** Keys whose value is dropped whatever it holds. */
 const SENSITIVE_KEY =
-  /authorization|cookie|token|password|secret|account|ifsc|upi|aadhaar|^pan$|^otp$/i;
+  /authorization|cookie|token|password|secret|account|ifsc|upi|aadhaar|^pan$|^otp$|dateOfBirth|date_of_birth|^dob$/i;
 
 /** JWTs, `Bearer …` values and Expo push tokens. */
 const TOKEN_PATTERNS = [
