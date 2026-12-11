@@ -16,6 +16,7 @@ import { OfflineBanner } from '../src/components/OfflineBanner';
 import { Toast } from '../src/components/Toast';
 import { DrawerMenu } from '../src/components/DrawerMenu';
 import { CreateModal } from '../src/components/CreateModal';
+import { AuthModal } from '../src/features/auth/components/AuthModal';
 import { EnquiryModal } from '../src/components/EnquiryModal';
 import { ShareModal } from '../src/components/ShareModal';
 import { ReportSheet } from '../src/features/moderation/ReportSheet';
@@ -88,6 +89,7 @@ export default function RootLayout() {
           {/* Global Modals & Overlays */}
           <DrawerMenu />
           <CreateModal />
+          <AuthModal />
           <EnquiryModal />
           <ShareModal />
           <ReportSheet />

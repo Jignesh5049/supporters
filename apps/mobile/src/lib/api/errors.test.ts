@@ -18,4 +18,17 @@ describe('listing limit message', () => {
       /already have a business/,
     );
   });
+
+  it('surfaces server detail for INVALID_STATE errors and falls back when absent', () => {
+    expect(
+      messageForError(
+        new ApiError(409, ApiErrorCode.InvalidState, {
+          detail: 'Cancel your renewing Premium plan first.',
+        }),
+      ),
+    ).toBe('Cancel your renewing Premium plan first.');
+    expect(messageForError(new ApiError(409, ApiErrorCode.InvalidState))).toBe(
+      'This action cannot be completed right now.',
+    );
+  });
 });

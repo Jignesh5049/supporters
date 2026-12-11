@@ -47,7 +47,7 @@ export function OnboardingScreen() {
     try {
       if (cityId) useSessionStore.getState().setSignedIn(await meApi.update({ cityId }));
       if (selected.length > 0) await meApi.setInterests({ categoryIds: selected });
-      showToast('Welcome to Supporters!');
+      showToast('Account setup complete');
       finish();
     } catch (error) {
       showToast(messageForError(error), 'error');

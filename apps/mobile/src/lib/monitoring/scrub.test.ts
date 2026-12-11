@@ -26,13 +26,20 @@ describe('crash report scrubbing', () => {
     const event = {
       message: 'phone 9876543210',
       request: { headers: { Authorization: 'Bearer xyz', Accept: 'json' } },
-      extra: { payoutAccount: { accountNumber: '123456789012', note: 'ok' }, list: ['9876543210'] },
+      extra: {
+        payoutAccount: { accountNumber: '123456789012', note: 'ok' },
+        dateOfBirth: '1995-06-15',
+        dob: '1995-06-15',
+        list: ['9876543210'],
+      },
     };
     const clean = scrubValue(event);
     expect(clean.message).toBe('phone [redacted]');
     expect(clean.request.headers.Authorization).toBe('[redacted]');
     expect(clean.request.headers.Accept).toBe('json');
     expect(clean.extra.payoutAccount).toBe('[redacted]');
+    expect(clean.extra.dateOfBirth).toBe('[redacted]');
+    expect(clean.extra.dob).toBe('[redacted]');
     expect(clean.extra.list).toEqual(['[redacted]']);
     // The input is not mutated.
     expect(event.message).toBe('phone 9876543210');

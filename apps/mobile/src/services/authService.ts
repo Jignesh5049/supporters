@@ -23,6 +23,7 @@ export interface SignUpData {
   phone: string;
   password: string;
   otp: string;
+  dateOfBirth?: string;
   /** A friend's referral code. Signup only: it cannot be added to an account later. */
   referralCode?: string | undefined;
 }
@@ -36,6 +37,7 @@ export interface ResetPasswordData {
 export interface AuthResult {
   success: boolean;
   user?: Me;
+  resendAfter?: number;
   /** Problem-details code, for screens that react to a specific failure. */
   code?: string;
   error?: string;
@@ -72,8 +74,20 @@ async function run(action: () => Promise<Me | void>): Promise<AuthResult> {
 
 /** Auth calls for the screens. Inputs are validated by the screens with the shared schemas. */
 export const authService = {
-  requestOtp: (purpose: OtpPurposeValue, phone: string) =>
-    run(() => authApi.sendOtp({ purpose, phone })),
+  requestOtp: async (purpose: OtpPurposeValue, phone: string): Promise<AuthResult> => {
+    try {
+      const res = await authApi.sendOtp({ purpose, phone });
+      return { success: true, resendAfter: res.resendAfter };
+    } catch (error) {
+      const code = error instanceof ApiError ? error.code : undefined;
+      return { success: false, code, error: messageForError(error) };
+    }
+  },
+
+  verifyOtp: (purpose: OtpPurposeValue, phone: string, otp: string) =>
+    run(async () => {
+      await authApi.verifyOtp({ purpose, phone, otp });
+    }),
 
   signUp: (data: SignUpData) =>
     run(async () =>
@@ -84,6 +98,7 @@ export const authService = {
           password: data.password,
           otp: data.otp,
           policyVersion: CURRENT_POLICY_VERSION,
+          ...(data.dateOfBirth ? { dateOfBirth: data.dateOfBirth } : {}),
           ...(data.referralCode ? { referralCode: data.referralCode } : {}),
         }),
       ),
