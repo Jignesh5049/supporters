@@ -7,11 +7,15 @@ describe('UI Native Patterns', () => {
     it('renders title and description properly', async () => {
       await render(
         <EmptyState
+          testID="empty-state"
           title="No Products Found"
           description="Try modifying your filters or search keywords."
         />,
       );
 
+      const container = screen.getByTestId('empty-state');
+      expect(container.props.role).toBe('region');
+      expect(container.props.accessibilityRole).toBeUndefined();
       expect(screen.getByText('No Products Found')).toBeTruthy();
       expect(screen.getByText('Try modifying your filters or search keywords.')).toBeTruthy();
     });

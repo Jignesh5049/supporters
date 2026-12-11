@@ -4,7 +4,7 @@ import { cn } from '@supporters/ui-native/lib/utils';
 import * as DialogPrimitive from '@rn-primitives/dialog';
 import { X } from 'lucide-react-native';
 import * as React from 'react';
-import { Platform, Text, View, type ViewProps } from 'react-native';
+import { KeyboardAvoidingView, Platform, Text, View, type ViewProps } from 'react-native';
 import { FadeIn, FadeOut, ReduceMotion, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { FullWindowOverlay as RNFullWindowOverlay } from 'react-native-screens';
 
@@ -46,33 +46,39 @@ function SheetContent({
             exiting={FadeOut.duration(150).reduceMotion(ReduceMotion.System)}
             as="Pressable"
           >
-            <NativeOnlyAnimatedView
-              entering={SlideInDown.duration(250).reduceMotion(ReduceMotion.System)}
-              exiting={SlideOutDown.duration(200).reduceMotion(ReduceMotion.System)}
+            <KeyboardAvoidingView
+              behavior="padding"
+              enabled={Platform.OS !== 'web'}
+              className="w-full"
             >
-              <DialogPrimitive.Content
-                className={cn(
-                  'bg-background border-border max-h-[90%] w-full gap-4 rounded-t-2xl border-t p-6 pb-8 shadow-lg shadow-black/5',
-                  className,
-                )}
-                {...props}
+              <NativeOnlyAnimatedView
+                entering={SlideInDown.duration(250).reduceMotion(ReduceMotion.System)}
+                exiting={SlideOutDown.duration(200).reduceMotion(ReduceMotion.System)}
               >
-                <View
-                  className="bg-border mb-1 h-1 w-10 self-center rounded-full"
-                  importantForAccessibility="no-hide-descendants"
-                  accessibilityElementsHidden
-                />
-                <>{children}</>
-                <DialogPrimitive.Close
-                  className="absolute right-2 top-2 h-11 w-11 items-center justify-center rounded"
-                  accessibilityLabel={closeLabel}
-                  hitSlop={4}
+                <DialogPrimitive.Content
+                  className={cn(
+                    'bg-background border-border max-h-[90%] w-full gap-4 rounded-t-2xl border-t p-6 pb-8 shadow-lg shadow-black/5',
+                    className,
+                  )}
+                  {...props}
                 >
-                  <Icon as={X} className="text-accent-foreground size-4 shrink-0" />
-                  <Text className="sr-only">{closeLabel}</Text>
-                </DialogPrimitive.Close>
-              </DialogPrimitive.Content>
-            </NativeOnlyAnimatedView>
+                  <View
+                    className="bg-border mb-1 h-1 w-10 self-center rounded-full"
+                    importantForAccessibility="no-hide-descendants"
+                    accessibilityElementsHidden
+                  />
+                  <>{children}</>
+                  <DialogPrimitive.Close
+                    className="absolute right-2 top-2 h-11 w-11 items-center justify-center rounded"
+                    accessibilityLabel={closeLabel}
+                    hitSlop={4}
+                  >
+                    <Icon as={X} className="text-accent-foreground size-4 shrink-0" />
+                    <Text className="sr-only">{closeLabel}</Text>
+                  </DialogPrimitive.Close>
+                </DialogPrimitive.Content>
+              </NativeOnlyAnimatedView>
+            </KeyboardAvoidingView>
           </NativeOnlyAnimatedView>
         </DialogPrimitive.Overlay>
       </FullWindowOverlay>
