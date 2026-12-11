@@ -12,9 +12,10 @@ interface BrandLogoProps {
 export function BrandLogo({
   size = 'md',
   showSubtitle = true,
-  subtitleText = 'Social Commerce & B2B Network',
+  subtitleText = 'B2B supplier network',
 }: BrandLogoProps) {
   const iconBoxSize = size === 'lg' ? 56 : size === 'md' ? 46 : 32;
+  const iconBoxRadius = size === 'lg' ? 12 : size === 'md' ? 10 : 8;
   const iconSize = size === 'lg' ? 28 : size === 'md' ? 22 : 16;
   const titleFontSize = size === 'lg' ? 26 : size === 'md' ? 22 : 18;
 
@@ -26,11 +27,11 @@ export function BrandLogo({
           {
             width: iconBoxSize,
             height: iconBoxSize,
-            borderRadius: iconBoxSize * 0.3,
+            borderRadius: iconBoxRadius,
           },
         ]}
       >
-        <ShieldCheck size={iconSize} color={colors.accentCyan} />
+        <ShieldCheck size={iconSize} color={colors.textWhite} strokeWidth={2} />
       </View>
       <View style={styles.textColumn}>
         <Text style={[styles.brandName, { fontSize: titleFontSize }]}>Supporters</Text>
@@ -49,26 +50,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   textColumn: {
     alignItems: 'center',
   },
   brandName: {
-    fontWeight: '900',
-    color: colors.primary,
-    letterSpacing: -0.5,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 12,
     color: colors.textSecondary,
     fontWeight: '500',
-    marginTop: 2,
+    marginTop: 4,
     textAlign: 'center',
   },
 });

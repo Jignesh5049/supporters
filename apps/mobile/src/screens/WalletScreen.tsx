@@ -61,7 +61,7 @@ export function WalletScreen() {
         {wallet.data && (
           <>
             <View style={styles.balanceCard}>
-              <Text style={styles.balanceLabel}>AVAILABLE TO WITHDRAW</Text>
+              <Text style={styles.balanceLabel}>Available to withdraw</Text>
               <Text
                 style={styles.balance}
                 accessibilityLabel={`Balance ${formatRupees(wallet.data.balance.amountPaise)}`}
@@ -73,14 +73,19 @@ export function WalletScreen() {
                 style={styles.withdrawBtn}
                 accessibilityRole="button"
               >
-                <ArrowUpRight size={16} color={colors.primary} />
+                <ArrowUpRight size={16} color={colors.primary} strokeWidth={1.75} />
                 <Text style={styles.withdrawBtnText}>Withdraw money</Text>
               </TouchableOpacity>
-              {wallet.data.balance.amountPaise < wallet.data.minWithdrawal.amountPaise && (
-                <Text style={styles.balanceNote}>
-                  You can withdraw from {formatRupees(wallet.data.minWithdrawal.amountPaise)}.
-                </Text>
-              )}
+              <Text style={styles.balanceNote}>
+                Minimum withdrawal {formatRupees(wallet.data.minWithdrawal.amountPaise)}
+              </Text>
+              <TouchableOpacity
+                onPress={() => navigate('referral')}
+                accessibilityRole="link"
+                style={styles.referralLink}
+              >
+                <Text style={styles.referralLinkText}>Earn more with referrals</Text>
+              </TouchableOpacity>
             </View>
             <View style={styles.row}>
               <View style={styles.stat}>
@@ -108,7 +113,7 @@ export function WalletScreen() {
           </Text>
         )}
         {!ledger.isPending && entries.length === 0 && (
-          <Text style={styles.empty}>Referral rewards and withdrawals show up here.</Text>
+          <Text style={styles.empty}>Referral rewards and withdrawals show up here</Text>
         )}
         {entries.map((entry) => (
           <LedgerRow key={entry.id} entry={entry} />
@@ -179,41 +184,54 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
   },
   historyBtnText: { fontSize: 12, fontWeight: '700', color: colors.primary },
-  content: { padding: 16, gap: 12, paddingBottom: 40 },
+  content: { padding: 16, gap: 12, paddingBottom: 32 },
   error: { color: colors.danger, fontSize: 13 },
-  balanceCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20, gap: 10 },
-  balanceLabel: { fontSize: 11, fontWeight: '700', color: colors.textWhite, opacity: 0.8 },
-  balance: { fontSize: 34, fontWeight: '900', color: colors.textWhite },
-  balanceNote: { fontSize: 12, color: colors.textWhite, opacity: 0.8 },
+  balanceCard: { backgroundColor: colors.primary, borderRadius: 16, padding: 20, gap: 12 },
+  balanceLabel: { fontSize: 12, fontWeight: '500', color: colors.textWhite, opacity: 0.85 },
+  balance: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: colors.textWhite,
+    fontVariant: ['tabular-nums'],
+  },
+  balanceNote: { fontSize: 12, color: colors.textWhite, opacity: 0.85 },
+  referralLink: { marginTop: 4 },
+  referralLinkText: { fontSize: 12, fontWeight: '600', color: colors.textWhite },
   withdrawBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 8,
     minHeight: 48,
     borderRadius: 12,
     backgroundColor: colors.card,
   },
-  withdrawBtnText: { color: colors.primary, fontWeight: '800', fontSize: 14 },
+  withdrawBtnText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
   row: { flexDirection: 'row', gap: 8 },
   stat: {
     flex: 1,
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  statLabel: { fontSize: 11, color: colors.textSecondary },
-  statValue: { fontSize: 18, fontWeight: '900', color: colors.textPrimary, marginTop: 4 },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginTop: 8 },
+  statLabel: { fontSize: 12, color: colors.textSecondary },
+  statValue: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 4,
+    fontVariant: ['tabular-nums'],
+  },
+  sectionTitle: { fontSize: 14, fontWeight: '600', color: colors.textPrimary, marginTop: 8 },
   empty: { fontSize: 13, color: colors.textSecondary },
   entry: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 12,
     borderWidth: 1,
     borderColor: colors.border,
@@ -221,16 +239,21 @@ const styles = StyleSheet.create({
   entryIcon: {
     width: 36,
     height: 36,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   entryCredit: { backgroundColor: colors.successLight },
   entryDebit: { backgroundColor: colors.gray100 },
   entryMain: { flex: 1 },
-  entryTitle: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
-  entrySub: { fontSize: 11, color: colors.textSecondary },
-  entryAmount: { fontSize: 14, fontWeight: '800', color: colors.textPrimary },
+  entryTitle: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
+  entrySub: { fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  entryAmount: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
   moreBtn: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   moreBtnText: { color: colors.primary, fontWeight: '700' },
 });

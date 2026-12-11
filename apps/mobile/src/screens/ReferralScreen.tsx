@@ -81,8 +81,8 @@ export function ReferralScreen() {
           <>
             <View style={styles.codeCard}>
               <View style={styles.codeHeader}>
-                <Gift size={16} color={colors.primary} />
-                <Text style={styles.codeLabel}>YOUR REFERRAL CODE</Text>
+                <Gift size={16} color={colors.primary} strokeWidth={1.75} />
+                <Text style={styles.codeLabel}>Your referral code</Text>
               </View>
               <Text
                 style={styles.code}
@@ -130,7 +130,8 @@ export function ReferralScreen() {
             </Text>
 
             <Text style={styles.sectionTitle} accessibilityRole="header">
-              Your referrals ({first.stats.successful} successful, {first.stats.pending} pending)
+              Your referrals ({first.stats.successful} successful, {first.stats.pending} pending
+              {first.stats.ineligible > 0 ? `, ${first.stats.ineligible} not eligible` : ''})
             </Text>
             {referrals.length === 0 ? (
               <Text style={styles.empty}>
@@ -204,19 +205,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryLight,
   },
   walletBtnText: { fontSize: 12, fontWeight: '700', color: colors.primary },
-  content: { padding: 16, gap: 12, paddingBottom: 40 },
+  content: { padding: 16, gap: 12, paddingBottom: 32 },
   error: { color: colors.danger, fontSize: 13 },
   codeCard: {
     backgroundColor: colors.card,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 20,
     gap: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  codeHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  codeLabel: { fontSize: 11, fontWeight: '700', color: colors.textSecondary },
-  code: { fontSize: 30, fontWeight: '900', letterSpacing: 4, color: colors.textPrimary },
+  codeHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  codeLabel: { fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+  code: { fontSize: 28, fontWeight: '700', letterSpacing: 4, color: colors.textPrimary },
   shareBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -226,47 +227,58 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.primary,
   },
-  shareBtnText: { color: colors.textWhite, fontWeight: '700', fontSize: 14 },
+  shareBtnText: { color: colors.textWhite, fontWeight: '600', fontSize: 14 },
   note: { fontSize: 12, color: colors.textSecondary },
   row: { flexDirection: 'row', gap: 8 },
   stat: {
     flex: 1,
     backgroundColor: colors.card,
-    borderRadius: 14,
+    borderRadius: 12,
     padding: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
   statLabel: { fontSize: 11, color: colors.textSecondary },
-  statValue: { fontSize: 18, fontWeight: '900', color: colors.textPrimary, marginTop: 4 },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: colors.textPrimary, marginTop: 8 },
+  statValue: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginTop: 4,
+    fontVariant: ['tabular-nums'],
+  },
+  sectionTitle: { fontSize: 14, fontWeight: '600', color: colors.textPrimary, marginTop: 8 },
   empty: { fontSize: 13, color: colors.textSecondary },
   card: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 12,
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 12,
+    padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cardMain: { flex: 1, gap: 2 },
-  cardTitle: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
+  cardMain: { flex: 1, gap: 4 },
+  cardTitle: { fontSize: 13, fontWeight: '600', color: colors.textPrimary },
   cardSub: { fontSize: 12, color: colors.textSecondary },
   cardSide: { alignItems: 'flex-end', gap: 4 },
   badge: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     color: colors.primary,
     backgroundColor: colors.primaryLight,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: 6,
     overflow: 'hidden',
   },
   badgeBad: { color: colors.danger, backgroundColor: colors.dangerLight },
-  reward: { fontSize: 13, fontWeight: '800', color: colors.success },
+  reward: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.success,
+    fontVariant: ['tabular-nums'],
+  },
   moreBtn: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   moreBtnText: { color: colors.primary, fontWeight: '700' },
 });
