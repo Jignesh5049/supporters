@@ -25,10 +25,10 @@ export function EmptyState({
   return (
     <View
       className={cn(
-        'bg-card border-border flex flex-col items-center justify-center rounded-2xl border p-8 text-center shadow-sm',
+        'bg-card border-border flex flex-col items-center justify-center rounded-2xl border p-8 shadow-sm',
         className,
       )}
-      accessibilityRole="region"
+      role="region"
       {...props}
     >
       {icon ? <View className="mb-4 flex items-center justify-center">{icon}</View> : null}
