@@ -82,12 +82,12 @@ export const typography = {
 
   h1: {
     fontSize: 28,
-    fontWeight: '800' as const,
+    fontWeight: '700' as const,
     lineHeight: 34,
   },
   h2: {
     fontSize: 22,
-    fontWeight: '800' as const,
+    fontWeight: '700' as const,
     lineHeight: 28,
   },
   h3: {

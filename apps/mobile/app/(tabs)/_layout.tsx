@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router';
 import { Header } from '../../src/components/Header';
 import { BottomTabBar } from '../../src/components/BottomTabBar';
+import { colors } from '../../src/styles/theme';
 
 export default function TabLayout() {
   return (
@@ -13,7 +14,7 @@ export default function TabLayout() {
         tabBar={() => <BottomTabBar />}
         screenOptions={{
           headerShown: false,
-          sceneStyle: { backgroundColor: '#F8FAFC' },
+          sceneStyle: { backgroundColor: colors.background },
         }}
       >
         <Tabs.Screen name="index" options={{ title: 'Home' }} />
@@ -29,7 +30,7 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
   },
 });
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Home, Compass, Plus, MessageSquare, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { navigate, useCurrentRoute } from '../lib/navigation/app-navigation';
@@ -35,11 +35,13 @@ export function BottomTabBar() {
               <TouchableOpacity
                 key={tab.key}
                 onPress={() => setCreateModalOpen(true)}
-                style={styles.actionTabButton}
+                style={styles.tabButton}
                 activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Create"
               >
                 <View style={styles.actionIconContainer}>
-                  <Plus size={24} color="#FFFFFF" strokeWidth={2.5} />
+                  <Plus size={20} color={colors.textWhite} strokeWidth={2} />
                 </View>
                 <Text style={styles.actionLabel}>Create</Text>
               </TouchableOpacity>
@@ -59,8 +61,8 @@ export function BottomTabBar() {
               <View style={styles.iconWrapper}>
                 <TabIcon
                   size={20}
-                  color={isActive ? colors.primary : '#667085'}
-                  strokeWidth={isActive ? 2.5 : 2}
+                  color={isActive ? colors.primary : colors.textSecondary}
+                  strokeWidth={isActive ? 2 : 1.75}
                 />
                 {tab.badge && (
                   <View style={styles.badge}>
@@ -89,31 +91,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    paddingTop: 6,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -3 },
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
-      },
-      android: {
-        elevation: 5,
-      },
-    }),
+    paddingTop: 4,
   },
   tabBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    height: 52,
+    height: 56,
   },
   tabButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
-    paddingVertical: 3,
+    paddingVertical: 4,
   },
   iconWrapper: {
     position: 'relative',
@@ -123,16 +114,15 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 11,
-    marginTop: 2,
-    letterSpacing: -0.2,
+    marginTop: 4,
   },
   tabLabelActive: {
-    fontWeight: '700',
+    fontWeight: '600',
     color: colors.primary,
   },
   tabLabelInactive: {
     fontWeight: '500',
-    color: '#667085',
+    color: colors.textSecondary,
   },
   badge: {
     position: 'absolute',
@@ -141,42 +131,31 @@ const styles = StyleSheet.create({
     minWidth: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: colors.accentMagenta,
+    backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: colors.card,
   },
   badgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    lineHeight: 11,
-  },
-  actionTabButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    marginTop: -18,
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textWhite,
+    lineHeight: 12,
+    fontVariant: ['tabular-nums'],
   },
   actionIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 7,
-    elevation: 6,
   },
   actionLabel: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '600',
     color: colors.primary,
     marginTop: 2,
   },
