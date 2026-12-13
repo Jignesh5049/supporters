@@ -65,12 +65,10 @@ export function ShareModal() {
   const [sentKeys, setSentKeys] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
-    if (!shareModal.isOpen) {
-      setQueryText('');
-      setSendingKey(null);
-      setSentKeys(new Set());
-    }
-  }, [shareModal.isOpen]);
+    setQueryText('');
+    setSendingKey(null);
+    setSentKeys(new Set());
+  }, [shareModal]);
 
   const conversationsQuery = useQuery({
     queryKey: ['share', 'conversations'],
@@ -135,7 +133,9 @@ export function ShareModal() {
   }
 
   const handleSendInApp = async (row: RecipientRow) => {
-    if (sendingKey || sentKeys.has(row.key)) return;
+    // Each open gets a fresh store object, even when reopening the same item.
+    const isCurrentSession = () => useUiStore.getState().shareModal === shareModal;
+    if (!shareModal.isOpen || !isCurrentSession() || sendingKey || sentKeys.has(row.key)) return;
     setSendingKey(row.key);
     try {
       const conversationId =
@@ -145,12 +145,13 @@ export function ShareModal() {
         type: MessageType.Text,
         body: `${shareModal.title}\n${shareModal.url}`,
       });
+      if (!isCurrentSession()) return;
       setSentKeys((prev) => new Set(prev).add(row.key));
       showToast(`Sent to ${row.name}`, 'success');
     } catch (error) {
-      showToast(messageForError(error), 'error');
+      if (isCurrentSession()) showToast(messageForError(error), 'error');
     } finally {
-      setSendingKey(null);
+      if (isCurrentSession()) setSendingKey(null);
     }
   };
 
