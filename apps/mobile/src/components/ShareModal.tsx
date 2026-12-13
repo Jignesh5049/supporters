@@ -224,7 +224,11 @@ export function ShareModal() {
                           onPress={() => void handleSendInApp(row)}
                         >
                           {isSending ? (
-                            <ActivityIndicator size="small" color="#FFFFFF" />
+                            <ActivityIndicator
+                              size="small"
+                              color="#FFFFFF"
+                              accessibilityLabel={`Sending to ${row.name}`}
+                            />
                           ) : isSent ? (
                             <>
                               <Icon as={Check} size={14} />

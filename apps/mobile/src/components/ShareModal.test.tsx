@@ -1,6 +1,5 @@
 import React, { type ReactNode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { ActivityIndicator } from 'react-native';
 import { ShareModal } from './ShareModal';
 import { chatApi } from '../lib/api';
 import { showToast } from '../stores/toast-store';
@@ -78,11 +77,11 @@ it('does not let an old completion change a reopened sheet or its pending send',
     });
     await fireEvent.press(screen.getByText('Send'));
     expect(chatApi.send).toHaveBeenCalledTimes(2);
-    expect(screen.UNSAFE_getByType(ActivityIndicator)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sending to Recipient')).toBeOnTheScreen();
 
     await act(async () => first.finish());
     expect(screen.queryByText('Sent')).toBeNull();
-    expect(screen.UNSAFE_getByType(ActivityIndicator)).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sending to Recipient')).toBeOnTheScreen();
     expect(showToast).not.toHaveBeenCalled();
 
     await act(async () => second.finish());
