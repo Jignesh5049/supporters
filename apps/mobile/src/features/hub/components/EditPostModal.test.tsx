@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal } from 'react-native';
-import { PostStatus, PostType, type Post } from '@supporters/shared';
+import { PostType } from '@supporters/shared';
+import { makePost } from '../../social/fixtures';
 import { EditPostModal } from './EditPostModal';
 
 // ui-native ships untranspiled JSX that the app's Jest preset does not compile.
@@ -18,13 +18,11 @@ jest.mock('@supporters/ui-native/components/textarea', () => ({
   Textarea: jest.requireActual('react-native').TextInput,
 }));
 
-const post = {
+const post = makePost(1, {
   body: 'Original message',
   offerTag: 'Sale',
-  status: PostStatus.Published,
   type: PostType.Offer,
-  media: [],
-} as Post;
+});
 
 it('keeps a saving edit open through backdrop and native dismiss, including on failure', async () => {
   const onClose = jest.fn();
@@ -45,7 +43,11 @@ it('keeps a saving edit open through backdrop and native dismiss, including on f
 
   await view.rerender(ui(true, null));
   await fireEvent.press(screen.getByLabelText('Close'));
-  await fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose');
+  const [nativeModal] = screen.container.queryAll(
+    (element) => typeof element.props.onRequestClose === 'function',
+  );
+  expect(nativeModal).toBeDefined();
+  await fireEvent(nativeModal!, 'requestClose');
   expect(onClose).not.toHaveBeenCalled();
 
   await view.rerender(ui(false, 'Could not save'));
