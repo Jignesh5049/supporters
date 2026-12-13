@@ -30,6 +30,7 @@ function EditForm({
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={onClose}
+        disabled={isSaving}
         accessibilityRole="button"
         accessibilityLabel="Close"
       />
@@ -88,6 +89,10 @@ function EditForm({
 
 /** Edits the text of a post. Its photos, video and type are fixed once created. */
 export function EditPostModal(props: EditPostModalProps) {
+  const requestClose = () => {
+    if (!props.isSaving) props.onClose();
+  };
+
   return (
     <Modal
       visible={props.post !== null}
@@ -95,9 +100,9 @@ export function EditPostModal(props: EditPostModalProps) {
       statusBarTranslucent
       navigationBarTranslucent
       animationType="slide"
-      onRequestClose={props.onClose}
+      onRequestClose={requestClose}
     >
-      {props.post ? <EditForm {...props} post={props.post} /> : null}
+      {props.post ? <EditForm {...props} post={props.post} onClose={requestClose} /> : null}
     </Modal>
   );
 }
