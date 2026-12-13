@@ -18,7 +18,9 @@ export interface OtpVerifyParams {
   phone: string;
   name?: string;
   password?: string;
+  dateOfBirth?: string;
   referralCode?: string;
+  resendAfter?: number;
 }
 
 const formatPhone = (phone: string) =>
@@ -30,7 +32,9 @@ export function OtpVerifyScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [resendIn, setResendIn] = useState<number>(RATE_LIMITS.otpSendCooldownSec);
+  const [resendIn, setResendIn] = useState<number>(
+    params.resendAfter ?? RATE_LIMITS.otpSendCooldownSec,
+  );
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -68,11 +72,12 @@ export function OtpVerifyScreen() {
       phone,
       password: params.password ?? '',
       otp: code,
+      ...(params.dateOfBirth ? { dateOfBirth: params.dateOfBirth } : {}),
       referralCode: params.referralCode,
     });
     setIsSubmitting(false);
     if (result.success) {
-      showToast('Account created. Welcome to Supporters!', 'success');
+      showToast('Account created', 'success');
     } else {
       setError(result.error ?? 'Something went wrong. Try again.');
     }
@@ -80,9 +85,9 @@ export function OtpVerifyScreen() {
 
   const handleResend = async () => {
     setError(null);
-    setResendIn(RATE_LIMITS.otpSendCooldownSec);
     const result = await requestOtp(purpose, phone);
     if (result.success) {
+      setResendIn(result.resendAfter ?? RATE_LIMITS.otpSendCooldownSec);
       showToast('We sent a new code', 'info');
     } else {
       setError(result.error ?? 'Something went wrong. Try again.');
@@ -91,10 +96,7 @@ export function OtpVerifyScreen() {
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="bg-background flex-1"
-      >
+      <KeyboardAvoidingView behavior="padding" className="bg-background flex-1">
         <ScrollView
           contentContainerClassName="flex-grow justify-center px-4 py-6"
           keyboardShouldPersistTaps="handled"
