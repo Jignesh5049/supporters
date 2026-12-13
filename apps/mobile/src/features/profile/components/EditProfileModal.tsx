@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -24,7 +24,7 @@ import { useUpdateMe } from '../../account/me-hooks';
 import { dobInputSchema, formatDobInput, isoToDobInput } from '../../auth/auth-forms';
 import { useUpdateBusinessMutation } from '../../business/hooks';
 import { OptionPicker } from '../../hub/components/OptionPicker';
-import { useCities, useStates } from '../../places/hooks';
+import { useCities, useSavedCity, useStates } from '../../places/hooks';
 import type { ProfileView } from '../profile-model';
 
 interface EditProfileModalProps {
@@ -47,28 +47,22 @@ export function EditProfileModal({ visible, onClose, profile, business }: EditPr
 
   const [personName, setPersonName] = useState(profile.name);
   const [dateOfBirth, setDateOfBirth] = useState(isoToDobInput(profile.dateOfBirth));
-  const [stateCode, setStateCode] = useState(business?.state.code ?? '');
-  const [cityId, setCityId] = useState<string>(profile.cityId ?? '');
+  const [initialCityId] = useState(profile.cityId);
+  // Undefined means the saved home city has not been edited in this draft.
+  const [selectedCity, setSelectedCity] = useState<{ stateCode: string; cityId: string }>();
   const [clearCity, setClearCity] = useState(false);
 
   const [name, setName] = useState(business?.name ?? '');
   const [about, setAbout] = useState(business?.about ?? '');
   const [problem, setProblem] = useState<string | null>(null);
 
+  const savedCity = useSavedCity(!clearCity && !selectedCity ? initialCityId : null, states.data);
+  const stateCode = selectedCity?.stateCode ?? savedCity.data?.stateCode ?? '';
+  const cityId = selectedCity?.cityId ?? initialCityId ?? '';
   const cities = useCities(stateCode || null);
-
-  useEffect(() => {
-    if (visible) {
-      setPersonName(profile.name);
-      setDateOfBirth(isoToDobInput(profile.dateOfBirth));
-      setStateCode(business?.state.code ?? '');
-      setCityId(profile.cityId ?? '');
-      setClearCity(false);
-      setName(business?.name ?? '');
-      setAbout(business?.about ?? '');
-      setProblem(null);
-    }
-  }, [visible, business, profile.name, profile.dateOfBirth, profile.cityId]);
+  const isResolvingSavedCity = Boolean(
+    initialCityId && !selectedCity && (states.isPending || savedCity.isFetching),
+  );
 
   const isSaving = update.isPending || updateMe.isPending;
 
@@ -95,8 +89,8 @@ export function EditProfileModal({ visible, onClose, profile, business }: EditPr
     }
     if (clearCity && profile.cityId !== null) {
       mePatch.cityId = null;
-    } else if (!clearCity && cityId && cityId !== profile.cityId) {
-      mePatch.cityId = cityId;
+    } else if (!clearCity && selectedCity?.cityId && selectedCity.cityId !== profile.cityId) {
+      mePatch.cityId = selectedCity.cityId;
     }
 
     const hasMeChanges = Object.keys(mePatch).length > 0;
@@ -210,8 +204,7 @@ export function EditProfileModal({ visible, onClose, profile, business }: EditPr
                     onPress={() => {
                       setClearCity((prev) => !prev);
                       if (!clearCity) {
-                        setStateCode('');
-                        setCityId('');
+                        setSelectedCity(undefined);
                       }
                     }}
                   >
@@ -232,12 +225,16 @@ export function EditProfileModal({ visible, onClose, profile, business }: EditPr
                     value={stateCode || null}
                     onChange={(code) => {
                       setClearCity(false);
-                      setStateCode(code);
-                      setCityId('');
+                      setSelectedCity({ stateCode: code, cityId: '' });
                     }}
-                    isLoading={states.isPending}
+                    isLoading={states.isPending || isResolvingSavedCity}
                     searchable
                   />
+                  {initialCityId && !selectedCity && !isResolvingSavedCity && !stateCode ? (
+                    <Text style={styles.helperText}>
+                      Your saved city stays unchanged unless you choose another.
+                    </Text>
+                  ) : null}
                   {stateCode ? (
                     <OptionPicker
                       title="City"
@@ -246,7 +243,7 @@ export function EditProfileModal({ visible, onClose, profile, business }: EditPr
                       value={cityId || null}
                       onChange={(id) => {
                         setClearCity(false);
-                        setCityId(id);
+                        setSelectedCity({ stateCode, cityId: id });
                       }}
                       isLoading={cities.isPending}
                       searchable

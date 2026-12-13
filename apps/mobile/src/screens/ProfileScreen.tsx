@@ -102,12 +102,15 @@ export function ProfileScreen() {
             />
           </ScrollView>
 
-          <EditProfileModal
-            visible={isEditModalOpen}
-            onClose={() => setIsEditModalOpen(false)}
-            profile={profile}
-            business={business}
-          />
+          {isEditModalOpen ? (
+            <EditProfileModal
+              key={me?.id}
+              visible
+              onClose={() => setIsEditModalOpen(false)}
+              profile={profile}
+              business={business}
+            />
+          ) : null}
 
           <FollowingModal
             visible={isFollowingModalOpen}
