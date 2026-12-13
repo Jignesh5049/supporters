@@ -16,10 +16,21 @@ describe('buildPostInput', () => {
     });
   });
 
-  it('needs media to publish, but not to save a draft', () => {
-    const values = { ...EMPTY_POST_FORM, body: 'Hello' };
-    expect(buildPostInput(values, PostStatus.Published)).toMatchObject({ ok: false });
-    expect(buildPostInput(values, PostStatus.Draft)).toMatchObject({ ok: true });
+  it('allows text-only or media-only publishes, refuses empty publish, and allows empty drafts', () => {
+    expect(
+      buildPostInput({ ...EMPTY_POST_FORM, body: 'Hello' }, PostStatus.Published),
+    ).toMatchObject({
+      ok: true,
+      input: { body: 'Hello', mediaIds: [], status: 'published' },
+    });
+    expect(
+      buildPostInput({ ...EMPTY_POST_FORM, mediaIds: [MEDIA] }, PostStatus.Published),
+    ).toMatchObject({ ok: true });
+    expect(buildPostInput(EMPTY_POST_FORM, PostStatus.Published)).toMatchObject({
+      ok: false,
+      message: 'Add text or media to publish.',
+    });
+    expect(buildPostInput(EMPTY_POST_FORM, PostStatus.Draft)).toMatchObject({ ok: true });
   });
 
   it('needs an offer tag on offers and drops it from other types', () => {
