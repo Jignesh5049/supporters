@@ -8,6 +8,7 @@ import { Icon } from '@supporters/ui-native/components/icon';
 import { Text } from '@supporters/ui-native/components/text';
 import { EmptyState } from '@supporters/ui-native/patterns';
 import { messageForError } from '../../../lib/api';
+import { initialsOf } from '../../profile/profile-model';
 import { useFollowers } from '../../social/hooks/use-follow';
 
 interface FollowersModalProps {
@@ -17,7 +18,13 @@ interface FollowersModalProps {
   businessName: string;
 }
 
-/** The people who follow a business. The API shows a name only. */
+const dateFormat = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** The people who follow a business. The API shows a name and follow date. */
 export function FollowersModal({
   visible,
   onClose,
@@ -28,7 +35,13 @@ export function FollowersModal({
   const items = followers.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       <SafeAreaView className="bg-background flex-1">
         <View className="border-border flex-row items-center gap-2 border-b px-2 py-2">
           <Button
@@ -61,14 +74,24 @@ export function FollowersModal({
                 <Avatar alt={item.user.name} className="size-10">
                   <AvatarFallback className="bg-primary/10">
                     <Text className="text-primary text-sm font-bold">
-                      {item.user.name.trim().charAt(0).toUpperCase() || '?'}
+                      {initialsOf(item.user.name) || '?'}
                     </Text>
                   </AvatarFallback>
                 </Avatar>
-                <Text className="text-sm font-semibold">{item.user.name}</Text>
+                <View className="flex-1">
+                  <Text className="text-sm font-semibold">{item.user.name}</Text>
+                  {item.followedAt ? (
+                    <Text variant="muted" className="text-xs">
+                      Followed {dateFormat.format(new Date(item.followedAt))}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
             )}
             ListEmptyComponent={<EmptyState title="No followers yet" className="mx-4 my-6" />}
+            ListFooterComponent={
+              followers.isFetchingNextPage ? <ActivityIndicator className="my-4" /> : undefined
+            }
             onEndReached={() => {
               if (followers.hasNextPage && !followers.isFetchingNextPage) followers.fetchNextPage();
             }}

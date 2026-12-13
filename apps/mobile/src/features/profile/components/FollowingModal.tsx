@@ -25,7 +25,13 @@ export function FollowingModal({ visible, onClose, onOpenBusiness }: FollowingMo
   const items = following.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
       <SafeAreaView className="bg-background flex-1">
         <View className="border-border flex-row items-center gap-2 border-b px-2 py-2">
           <Button
