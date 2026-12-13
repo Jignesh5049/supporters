@@ -83,6 +83,8 @@ export function ChatComposer({
         onChangeText={handleChange}
         placeholder="Write a message"
         multiline
+        scrollEnabled
+        textAlignVertical="center"
         maxLength={TEXT_LIMITS.message.max}
         editable={!disabled}
         className="bg-muted text-foreground placeholder:text-muted-foreground max-h-32 min-h-11 flex-1 rounded-2xl px-4 py-2.5 text-sm"
