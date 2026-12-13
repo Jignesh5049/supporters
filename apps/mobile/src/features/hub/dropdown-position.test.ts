@@ -62,4 +62,17 @@ describe('computeDropdownPosition', () => {
       maxHeight: 320,
     });
   });
+
+  it('keeps the picker inside a short viewport with the keyboard open', () => {
+    const viewport = { ...VIEWPORT, windowHeight: 360, keyboardHeight: 220 };
+    const anchor = { x: 16, y: 48, width: 368, height: 44 };
+    const bottomLimit = 360 - 220 - 16;
+
+    for (const target of [anchor, null]) {
+      const style = computeDropdownPosition(target, viewport);
+      expect(style.top).toBe(24);
+      expect(style.maxHeight).toBe(100);
+      expect((style.top ?? 0) + style.maxHeight).toBe(bottomLimit);
+    }
+  });
 });

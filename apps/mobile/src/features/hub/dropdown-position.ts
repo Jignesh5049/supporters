@@ -39,41 +39,53 @@ export function computeDropdownPosition(
   const { windowWidth, windowHeight, insetsTop, insetsBottom, keyboardHeight } = viewport;
   const topLimit = Math.max(insetsTop, MIN_MARGIN);
   const bottomLimit = windowHeight - keyboardHeight - Math.max(insetsBottom, MIN_MARGIN);
+  const availableHeight = Math.max(0, bottomLimit - topLimit);
 
   if (!anchor) {
+    // Use the whole usable viewport when the decorative top offset would hide the picker.
+    const offset = availableHeight >= MIN_DROPDOWN_HEIGHT + 40 ? 40 : 0;
     return {
       position: 'absolute',
       left: 16,
       right: 16,
-      top: topLimit + 40,
-      maxHeight: Math.max(
-        MIN_DROPDOWN_HEIGHT,
-        Math.min(MAX_DROPDOWN_HEIGHT, bottomLimit - topLimit - 40),
-      ),
+      top: topLimit + offset,
+      maxHeight: Math.min(MAX_DROPDOWN_HEIGHT, availableHeight - offset),
     };
   }
 
   const width = Math.min(Math.max(anchor.width, 200), windowWidth - MIN_MARGIN * 2);
   const left = Math.min(Math.max(anchor.x, MIN_MARGIN), windowWidth - MIN_MARGIN - width);
-  const spaceBelow = bottomLimit - (anchor.y + anchor.height + GAP);
+  const belowTop = Math.max(topLimit, anchor.y + anchor.height + GAP);
+  const spaceBelow = bottomLimit - belowTop;
   const spaceAbove = Math.min(anchor.y - GAP, bottomLimit) - topLimit;
 
-  if (spaceBelow >= 200 || spaceBelow >= spaceAbove) {
-    const maxHeight = Math.max(
-      MIN_DROPDOWN_HEIGHT,
-      Math.min(MAX_DROPDOWN_HEIGHT, Math.max(0, spaceBelow)),
-    );
-    const top = Math.max(
-      topLimit,
-      Math.min(anchor.y + anchor.height + GAP, bottomLimit - maxHeight),
-    );
-    return { position: 'absolute', left, top, width, maxHeight };
+  // When neither side has room for the controls, float within the entire usable area.
+  if (Math.max(spaceBelow, spaceAbove) < MIN_DROPDOWN_HEIGHT) {
+    return {
+      position: 'absolute',
+      left,
+      top: topLimit,
+      width,
+      maxHeight: Math.min(MAX_DROPDOWN_HEIGHT, availableHeight),
+    };
   }
 
-  const maxHeight = Math.max(
-    MIN_DROPDOWN_HEIGHT,
-    Math.min(MAX_DROPDOWN_HEIGHT, Math.max(0, spaceAbove)),
-  );
+  if (spaceBelow >= 200 || spaceBelow >= spaceAbove) {
+    return {
+      position: 'absolute',
+      left,
+      top: belowTop,
+      width,
+      maxHeight: Math.min(MAX_DROPDOWN_HEIGHT, spaceBelow, availableHeight),
+    };
+  }
+
   const bottom = Math.max(windowHeight - bottomLimit, windowHeight - (anchor.y - GAP));
-  return { position: 'absolute', left, bottom, width, maxHeight };
+  return {
+    position: 'absolute',
+    left,
+    bottom,
+    width,
+    maxHeight: Math.min(MAX_DROPDOWN_HEIGHT, spaceAbove),
+  };
 }
