@@ -43,12 +43,14 @@ interface BusinessOnboardingWizardProps {
   onCancel?: () => void;
   onCreated?: (business: MyBusiness) => void;
   onDone?: () => void;
+  onCreationPendingChange?: (keepMounted: boolean) => void;
 }
 
 export function BusinessOnboardingWizard({
   onCancel,
   onCreated,
   onDone,
+  onCreationPendingChange,
 }: BusinessOnboardingWizardProps) {
   const createBusiness = useCreateBusinessMutation();
   const categories = useCategoriesQuery();
@@ -146,6 +148,7 @@ export function BusinessOnboardingWizard({
       return;
     }
 
+    onCreationPendingChange?.(true);
     createBusiness.mutate(built.input, {
       onSuccess: (created) => {
         showToast('Your business page is live', 'success');
@@ -153,6 +156,7 @@ export function BusinessOnboardingWizard({
         setCreatedBusiness(created);
       },
       onError: (err) => {
+        onCreationPendingChange?.(false);
         if (err instanceof ApiError && err.fieldErrors.length > 0) {
           const next: Record<string, string> = {};
           for (const fe of err.fieldErrors) {

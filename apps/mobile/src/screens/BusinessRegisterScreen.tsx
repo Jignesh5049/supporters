@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react-native';
 import { Button } from '@supporters/ui-native/components/button';
 import { Icon } from '@supporters/ui-native/components/icon';
@@ -14,8 +13,10 @@ import { goBack } from '../lib/navigation/app-navigation';
 
 /** Full-screen 4-step business registration wizard (`/hub/register`). */
 export function BusinessRegisterScreen() {
-  const queryClient = useQueryClient();
   const business = useMyBusiness();
+  // The create mutation updates ownership before the wizard receives its success callback.
+  // Keep this wizard mounted from submit through the completion actions.
+  const [keepWizardMounted, setKeepWizardMounted] = useState(false);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
@@ -31,11 +32,11 @@ export function BusinessRegisterScreen() {
         </View>
       </View>
 
-      {business.isPending ? (
+      {!keepWizardMounted && business.isPending ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator />
         </View>
-      ) : business.isError && !hasNoBusiness(business.error) ? (
+      ) : !keepWizardMounted && business.isError && !hasNoBusiness(business.error) ? (
         <View className="flex-1 items-center justify-center gap-3 p-6">
           <Text className="text-center">{messageForError(business.error)}</Text>
           <Button variant="outline" onPress={() => business.refetch()}>
@@ -45,7 +46,7 @@ export function BusinessRegisterScreen() {
             <Text>Go back</Text>
           </Button>
         </View>
-      ) : business.data ? (
+      ) : !keepWizardMounted && business.data ? (
         <View className="flex-1 items-center justify-center gap-4 p-6">
           <View className="bg-success/15 h-16 w-16 items-center justify-center rounded-full">
             <Icon as={CheckCircle2} size={36} className="text-success" />
@@ -68,7 +69,7 @@ export function BusinessRegisterScreen() {
       ) : (
         <BusinessOnboardingWizard
           onCancel={() => goBack()}
-          onCreated={() => void queryClient.invalidateQueries()}
+          onCreationPendingChange={setKeepWizardMounted}
           onDone={() => goBack()}
         />
       )}

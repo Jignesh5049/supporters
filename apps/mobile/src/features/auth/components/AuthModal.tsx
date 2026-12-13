@@ -3,6 +3,7 @@ import { Modal } from 'react-native';
 import { router } from 'expo-router';
 import type { Me } from '@supporters/shared';
 import { ApiError, businessesApi } from '../../../lib/api';
+import { startBusinessOnboarding } from '../../../lib/navigation/business-onboarding';
 import { showToast } from '../../../stores/toast-store';
 import { useUiStore } from '../../../stores/ui-store';
 import { AuthView } from './AuthView';
@@ -19,7 +20,7 @@ export function AuthModal() {
     if (afterAuth === 'onboard-business') {
       if (isNewAccount) {
         closeAuthModal();
-        router.push('/hub/register');
+        startBusinessOnboarding();
         return;
       }
       setCheckingBusiness(true);
@@ -30,7 +31,7 @@ export function AuthModal() {
       } catch (error) {
         closeAuthModal();
         if (error instanceof ApiError && error.status === 404) {
-          router.push('/hub/register');
+          startBusinessOnboarding();
         }
       } finally {
         setCheckingBusiness(false);
@@ -68,7 +69,7 @@ export function AuthModal() {
         }}
         onWelcomeSell={() => {
           closeAuthModal();
-          router.push('/hub/register');
+          startBusinessOnboarding();
         }}
         isCheckingBusiness={isCheckingBusiness}
         referralCode={referralCode}
