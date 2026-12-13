@@ -27,6 +27,8 @@ import { seg, toQueryString } from './query-string';
 export interface FeedQuery extends PageQuery {
   /** Guests only: a city id. Signed-in users get their own feed. */
   city?: string;
+  /** Signed-in users only: include previously seen posts ("older" feed mode). */
+  includeSeen?: boolean;
 }
 
 export interface CommentsQuery extends PageQuery {
@@ -57,7 +59,15 @@ export interface SocialApi {
 export function createSocialApi(client: ApiClient): SocialApi {
   return {
     feed: (query = {}) =>
-      client.request(`/feed${toQueryString({ ...query })}`, { schema: pageSchema(feedItemSchema) }),
+      client.request(
+        `/feed${toQueryString({
+          cursor: query.cursor,
+          limit: query.limit,
+          city: query.city,
+          includeSeen: query.includeSeen ? 'true' : undefined,
+        })}`,
+        { schema: pageSchema(feedItemSchema) },
+      ),
     markSeen: (postIds) =>
       client.request('/feed/seen', { method: 'POST', body: feedSeenSchema.parse({ postIds }) }),
 

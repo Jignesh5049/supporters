@@ -6,7 +6,8 @@ import type { PostStatus, SaveTargetType } from '@supporters/shared';
  * so a like or save can patch them all (see post-cache.ts).
  */
 export const socialKeys = {
-  feed: (viewer: string) => ['feed', viewer] as const,
+  feed: (viewer: string, includeSeen = false) =>
+    ['feed', viewer, includeSeen ? 'older' : 'fresh'] as const,
   posts: ['posts'] as const,
   post: (id: string) => ['posts', 'detail', id] as const,
   businessPosts: (businessId: string) => ['posts', 'business', businessId] as const,

@@ -103,7 +103,13 @@ describe('useSuggestions', () => {
 
 describe('useDiscover', () => {
   it('passes the guest city, and none for a signed-in user', async () => {
-    const empty = { trending: [], featured: [], nearYou: { city: null, data: [] }, suggested: [] };
+    const empty = {
+      trending: [],
+      featured: [],
+      nearYou: { city: null, data: [] },
+      suggested: [],
+      businesses: [],
+    };
     mockSearchApi.discover.mockResolvedValue(empty);
     const guest = await renderHook(() => useDiscover(uuid(5)), { wrapper });
     await waitFor(() => expect(guest.result.current.isSuccess).toBe(true));
