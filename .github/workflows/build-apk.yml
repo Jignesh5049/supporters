@@ -1,11 +1,15 @@
 name: Build Android APK
 
-# Internal testing builds only. This produces a DEBUG APK (debuggable, not minified) and keeps it as
-# a workflow artifact for 14 days. It is never published: no GitHub Release, no public download
-# link. It runs on a manual dispatch only. Builds for testers and customers go through EAS
-# (mobile-preview.yml and mobile-release.yml; see docs/release.md).
+# Manual only. Without a tag this keeps a debug APK as a run artifact. With an apk-v tag it
+# builds a signed APK and attaches it to an unpublished GitHub Release. Neither submits to a store.
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing apk-vX.Y.Z tag for a draft Release; leave blank for debug artifact only'
+        type: string
+        required: false
+        default: ''
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -16,6 +20,7 @@ permissions:
 
 jobs:
   build-apk:
+    if: inputs.release_tag == ''
     name: Build Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -31,6 +36,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -75,3 +82,129 @@ jobs:
           name: supporters-apk
           path: build-output/supporters.apk
           retention-days: 14
+
+  build-release-apk:
+    name: Build signed Android APK
+    if: inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: apk-release
+    steps:
+      - name: Checkout selected commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify release tag, source and certificate
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          version="$(jq -er '.expo.version' apps/mobile/app.json)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$RELEASE_TAG" != "apk-v$version" ]]; then
+            echo "::error::Use apk-v$version, matching the Android app version."
+            exit 1
+          fi
+          tagged="$(git ls-remote origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" | awk '{sha=$1} END {print sha}')"
+          if [[ "$tagged" != "$GITHUB_SHA" ]]; then
+            echo "::error::Create the APK tag on the exact commit selected for this run."
+            exit 1
+          fi
+          if [[ ! -s apps/mobile/code-signing/certificate.pem ]]; then
+            echo "::error::The public OTA signing certificate is missing. See docs/release.md."
+            exit 1
+          fi
+
+      - name: Check Expo access is configured
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [[ -z "$EXPO_TOKEN" ]]; then
+            echo "::error::Set EXPO_TOKEN in the apk-release GitHub environment."
+            exit 1
+          fi
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies and run mobile checks
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          for script in typecheck config:check test bundle:check; do
+            pnpm --filter @supporters/mobile run "$script"
+          done
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        with:
+          eas-version: 27.11.0
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build and verify the signed APK
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          eas build --platform android --profile apk-release --non-interactive --wait --json > "$RUNNER_TEMP/apk-build.json"
+          artifact_url="$(jq -er '.[] | select(.platform == "ANDROID" and .status == "FINISHED") | (.artifacts.applicationArchiveUrl // .artifacts.buildUrl) | select(type == "string" and startswith("https://"))' "$RUNNER_TEMP/apk-build.json")"
+          mkdir -p "$GITHUB_WORKSPACE/build-output"
+          cd "$GITHUB_WORKSPACE/build-output"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 --output supporters.apk "$artifact_url"
+          tools_dir="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$tools_dir/apksigner" verify supporters.apk
+          badging="$("$tools_dir/aapt" dump badging supporters.apk)"
+          if grep -q '^application-debuggable' <<< "$badging"; then
+            echo "::error::Refusing to distribute a debuggable APK."
+            exit 1
+          fi
+          sha256sum supporters.apk > supporters.apk.sha256
+
+      - name: Upload verified APK and checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: supporters-release-apk
+          path: build-output/*
+          if-no-files-found: error
+          retention-days: 14
+
+  attach-release-apk:
+    name: Attach APK to draft GitHub Release
+    needs: build-release-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Download verified artifact
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GH_REPO" --name supporters-release-apk --dir build-output
+
+      - name: Create or update the draft without replacing assets
+        run: |
+          set -euo pipefail
+          (cd build-output && sha256sum --check supporters.apk.sha256)
+          tagged="$(git ls-remote "https://github.com/$GH_REPO.git" "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" | awk '{sha=$1} END {print sha}')"
+          [[ "$tagged" == "$GITHUB_SHA" ]]
+          if draft="$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)"; then
+            if [[ "$draft" != true ]]; then
+              echo "::error::Refusing to modify an already published release."
+              exit 1
+            fi
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --draft \
+              --title "Supporters Android APK ($RELEASE_TAG)" \
+              --notes "Signed Android APK. Verify supporters.apk.sha256 before distributing."
+          fi
+          gh release upload "$RELEASE_TAG" build-output/supporters.apk build-output/supporters.apk.sha256
+          gh release view "$RELEASE_TAG" --json url --jq '"Draft release: " + .url' >> "$GITHUB_STEP_SUMMARY"

@@ -36,6 +36,15 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://supporters.in/v1"
       }
+    },
+    "apk-release": {
+      "extends": "production",
+      "autoIncrement": false,
+      "channel": "apk-release",
+      "environment": "production",
+      "android": {
+        "buildType": "apk"
+      }
     }
   },
   "submit": {
