@@ -10,6 +10,9 @@ export interface ProfileView {
   coverUrl: string | null;
   location: string | null;
   joined: string;
+  createdAt: string;
+  dateOfBirth: string | null;
+  cityId: string | null;
   phone: string;
   email: string | null;
   businessId: string | null;
@@ -30,6 +33,9 @@ export function buildProfile(me: Me, business: MyBusiness | null | undefined): P
     coverUrl: business?.cover?.url ?? null,
     location: business ? `${business.city.name}, ${business.state.name}` : null,
     joined: joinedLabel(me.createdAt),
+    createdAt: me.createdAt,
+    dateOfBirth: me.dateOfBirth ?? null,
+    cityId: me.cityId,
     phone: me.phone,
     email: me.email,
     businessId: business?.id ?? null,

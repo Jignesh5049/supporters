@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, Edit3, Settings, Gift, ShieldCheck, MapPin, Calendar } from 'lucide-react-native';
+import { formatDobDisplay } from '../../auth/auth-forms';
 import { initialsOf, type ProfileView } from '../profile-model';
 import { colors, spacing, borderRadius } from '../../../styles/theme';
 
@@ -164,7 +165,12 @@ export function ProfileHero({
             )}
             <View style={styles.metaItem}>
               <Calendar size={12} color={colors.textMuted} />
-              <Text style={styles.metaText}>Joined {profile.joined}</Text>
+              <Text style={styles.metaText}>
+                Joined {profile.joined}
+                {formatDobDisplay(profile.dateOfBirth)
+                  ? ` · Born ${formatDobDisplay(profile.dateOfBirth)}`
+                  : ''}
+              </Text>
             </View>
           </View>
         </View>

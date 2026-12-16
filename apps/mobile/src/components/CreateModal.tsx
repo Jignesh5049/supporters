@@ -8,9 +8,22 @@ import {
   TouchableWithoutFeedback,
   Platform,
 } from 'react-native';
-import { X, ChevronRight, FileText, Package, Wrench, Megaphone, Tag } from 'lucide-react-native';
+import { router } from 'expo-router';
+import {
+  Building2,
+  X,
+  ChevronRight,
+  FileText,
+  Package,
+  Wrench,
+  Megaphone,
+  Tag,
+} from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PostType } from '@supporters/shared';
+import { useMyBusiness } from '../features/business/hooks';
 import { navigate } from '../lib/navigation/app-navigation';
+import { SessionStatus, useSessionStore } from '../stores/session-store';
 import { useUiStore } from '../stores/ui-store';
 import { colors } from '../styles/theme';
 
@@ -18,13 +31,40 @@ export function CreateModal() {
   const insets = useSafeAreaInsets();
   const createModalOpen = useUiStore((state) => state.createModalOpen);
   const setCreateModalOpen = useUiStore((state) => state.setCreateModalOpen);
+  const openAuthModal = useUiStore((state) => state.openAuthModal);
+  const isSignedIn = useSessionStore((state) => state.status === SessionStatus.SignedIn);
+  const myBusiness = useMyBusiness();
+  const hasBusiness = isSignedIn && Boolean(myBusiness.data);
 
   const handleSelectOption = (tab: string) => {
     setCreateModalOpen(false);
     if (tab === 'requirement') {
-      navigate('home', { openRequirement: true });
+      if (!isSignedIn) {
+        openAuthModal({ view: 'login' });
+        return;
+      }
+      router.push('/requirements/new');
+      return;
+    }
+
+    if (!isSignedIn) {
+      openAuthModal({ view: 'login', afterAuth: 'onboard-business' });
+      return;
+    }
+
+    if (!hasBusiness) {
+      navigate('business_register');
+      return;
+    }
+
+    if (tab === 'product') {
+      router.push('/hub/products');
+    } else if (tab === 'service') {
+      router.push('/hub/services');
+    } else if (tab === 'offer') {
+      navigate('create', { initialType: PostType.Offer });
     } else {
-      navigate('create', { initialTab: tab });
+      navigate('create', { initialType: PostType.Update });
     }
   };
 
@@ -32,52 +72,32 @@ export function CreateModal() {
     {
       id: 'requirement',
       title: 'Post a Requirement',
-      badge: 'Buyer & Sourcing',
-      badgeBg: '#FEF3C7',
-      badgeColor: '#D97706',
-      desc: 'Looking for products or materials? Post requirements for sellers to reach out',
+      desc: 'Looking for products or materials? Request quotes from sellers',
       Icon: FileText,
-      iconBg: '#F59E0B',
     },
     {
       id: 'product',
       title: 'List a Product',
-      badge: 'B2B & Retail',
-      badgeBg: '#EEF2FF',
-      badgeColor: '#4338CA',
-      desc: 'Showcase physical items, wholesale inventory, MOQ & specs',
+      desc: 'Add physical items, wholesale inventory, MOQ & specs',
       Icon: Package,
-      iconBg: colors.primary,
     },
     {
       id: 'service',
       title: 'Add a Service',
-      badge: 'Custom Quotes',
-      badgeBg: '#E0F7FE',
-      badgeColor: '#0284C7',
-      desc: 'Highlight bespoke manufacturing, repairs, consulting or turnkey work',
+      desc: 'List manufacturing, repairs, consulting, or custom work',
       Icon: Wrench,
-      iconBg: colors.accentCyan,
     },
     {
       id: 'post',
       title: 'Share an Update',
-      badge: 'Social Feed',
-      badgeBg: '#F3E8FF',
-      badgeColor: '#7E22CE',
-      desc: 'Post factory dispatch, milestones, photos or attach catalog items',
+      desc: 'Post dispatch photos, milestones, or attach catalog items',
       Icon: Megaphone,
-      iconBg: '#6366F1',
     },
     {
       id: 'offer',
       title: 'Post Limited Offer',
-      badge: 'Spotlight Deals',
-      badgeBg: colors.accentMagentaLight,
-      badgeColor: colors.accentMagenta,
-      desc: 'Promote clearance discounts, festive wholesale lots or flash offers',
+      desc: 'Share clearance discounts, wholesale lots, or timed offers',
       Icon: Tag,
-      iconBg: colors.accentMagenta,
     },
   ];
 
@@ -85,6 +105,8 @@ export function CreateModal() {
     <Modal
       visible={createModalOpen}
       transparent
+      statusBarTranslucent
+      navigationBarTranslucent
       animationType="slide"
       onRequestClose={() => setCreateModalOpen(false)}
     >
@@ -94,20 +116,42 @@ export function CreateModal() {
         </TouchableWithoutFeedback>
 
         <View style={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-          {/* Header indicator */}
           <View style={styles.dragIndicator} />
 
           <View style={styles.headerRow}>
-            <View>
-              <Text style={styles.sheetTitle}>Create Listing or Post</Text>
-              <Text style={styles.sheetSubtitle}>
-                Broadcast your verified offerings to buyers & businesses
-              </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.sheetTitle}>New listing or post</Text>
+              <Text style={styles.sheetSubtitle}>Post a requirement, catalog item, or update</Text>
             </View>
-            <TouchableOpacity onPress={() => setCreateModalOpen(false)} style={styles.closeBtn}>
-              <X size={20} color="#667085" />
+            <TouchableOpacity
+              onPress={() => setCreateModalOpen(false)}
+              style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
+              <X size={20} color={colors.textSecondary} strokeWidth={1.75} />
             </TouchableOpacity>
           </View>
+
+          {isSignedIn && !hasBusiness && !myBusiness.isPending ? (
+            <TouchableOpacity
+              onPress={() => {
+                setCreateModalOpen(false);
+                navigate('business_register');
+              }}
+              style={styles.businessBanner}
+              activeOpacity={0.85}
+            >
+              <View style={styles.bannerIcon}>
+                <Building2 size={16} color={colors.primary} strokeWidth={1.75} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.bannerTitle}>Add your business page first</Text>
+                <Text style={styles.bannerDesc}>Required to list products, services, or posts</Text>
+              </View>
+              <Text style={styles.bannerCta}>Add Business</Text>
+            </TouchableOpacity>
+          ) : null}
 
           <View style={styles.optionsList}>
             {options.map((opt) => {
@@ -119,25 +163,18 @@ export function CreateModal() {
                   style={styles.optionCard}
                   activeOpacity={0.8}
                 >
-                  <View style={[styles.iconContainer, { backgroundColor: opt.iconBg }]}>
-                    <OptIcon size={22} color="#FFFFFF" />
+                  <View style={styles.iconContainer}>
+                    <OptIcon size={18} color={colors.textPrimary} strokeWidth={1.75} />
                   </View>
 
                   <View style={styles.optionDetails}>
-                    <View style={styles.titleRow}>
-                      <Text style={styles.optionTitle}>{opt.title}</Text>
-                      <View style={[styles.badgeContainer, { backgroundColor: opt.badgeBg }]}>
-                        <Text style={[styles.badgeText, { color: opt.badgeColor }]}>
-                          {opt.badge}
-                        </Text>
-                      </View>
-                    </View>
+                    <Text style={styles.optionTitle}>{opt.title}</Text>
                     <Text style={styles.optionDesc} numberOfLines={2}>
                       {opt.desc}
                     </Text>
                   </View>
 
-                  <ChevronRight size={18} color="#9CA3AF" />
+                  <ChevronRight size={18} color={colors.textMuted} strokeWidth={1.75} />
                 </TouchableOpacity>
               );
             })}
@@ -159,19 +196,19 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
   },
   sheetContent: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: colors.card,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     paddingTop: 12,
     paddingHorizontal: 16,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.15,
+        shadowOpacity: 0.12,
         shadowRadius: 10,
       },
       android: {
@@ -183,7 +220,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#D1D5DB',
+    backgroundColor: colors.border,
     alignSelf: 'center',
     marginBottom: 12,
   },
@@ -194,35 +231,76 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sheetTitle: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '700',
     color: colors.textPrimary,
   },
   sheetSubtitle: {
     fontSize: 12,
     color: colors.textSecondary,
-    marginTop: 2,
+    marginTop: 4,
   },
   closeBtn: {
-    padding: 4,
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  businessBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.primaryLight,
+  },
+  bannerIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  bannerDesc: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  bannerCta: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
   },
   optionsList: {
-    gap: 10,
+    gap: 8,
     marginBottom: 8,
   },
   optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 12,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: colors.card,
   },
   iconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -231,29 +309,15 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     marginRight: 8,
   },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
   optionTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '600',
     color: colors.textPrimary,
   },
-  badgeContainer: {
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 6,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
   optionDesc: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
     marginTop: 2,
-    lineHeight: 15,
+    lineHeight: 16,
   },
 });

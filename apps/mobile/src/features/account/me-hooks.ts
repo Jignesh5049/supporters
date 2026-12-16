@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChangePasswordInput, UpdateInterestsInput, UpdateMeInput } from '@supporters/shared';
 import { ApiError, ApiErrorCode, meApi, messageForError } from '../../lib/api';
 import { useSessionStore } from '../../stores/session-store';
+import { searchKeys } from '../search/hooks';
 import { useViewerId } from '../social/use-viewer';
 
 export const meKeys = {
@@ -54,9 +55,16 @@ export function passwordErrorMessage(error: unknown): string {
 
 /** PATCH /v1/me; the session store takes the answer so every screen shows the new name. */
 export function useUpdateMe() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: UpdateMeInput) => meApi.update(input),
-    onSuccess: (me) => useSessionStore.getState().setSignedIn(me),
+    onSuccess: (me, variables) => {
+      useSessionStore.getState().setSignedIn(me);
+      if (variables.cityId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: ['feed'] });
+        void queryClient.invalidateQueries({ queryKey: searchKeys.all });
+      }
+    },
   });
 }
 

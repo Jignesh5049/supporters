@@ -7,6 +7,7 @@ import {
   emptyBusinessForm,
   normalisePhone,
   normaliseTime,
+  validateBusinessStep,
   type BusinessFormValues,
 } from './business-form';
 
@@ -47,10 +48,11 @@ describe('buildCreateBusinessInput', () => {
     });
   });
 
-  it('names the missing required field', () => {
-    expect(buildCreateBusinessInput(filled({ name: '' }))).toEqual({
+  it('names the missing required field and populates fieldErrors', () => {
+    expect(buildCreateBusinessInput(filled({ name: '' }))).toMatchObject({
       ok: false,
       message: 'Enter your business name.',
+      fieldErrors: { name: 'Enter your business name.' },
     });
     expect(buildCreateBusinessInput(filled({ type: '' }))).toMatchObject({ ok: false });
     expect(buildCreateBusinessInput(filled({ categoryId: '' }))).toMatchObject({
@@ -69,13 +71,49 @@ describe('buildCreateBusinessInput', () => {
     );
   });
 
-  it('refuses a phone, a PIN code and a link the schema rejects, naming the field', () => {
+  it('includes subcategoryId, establishedYear, tags, gstin, linkedin and x when provided', () => {
+    const result = buildCreateBusinessInput(
+      filled({
+        subcategoryId: uuid(801),
+        establishedYear: '2012',
+        tags: ' cotton, yarn , cotton ',
+        gstin: '27AAPFU0939F1ZV',
+        linkedin: 'https://linkedin.com/company/asha',
+        x: 'https://x.com/asha',
+      }),
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      input: {
+        subcategoryId: uuid(801),
+        establishedYear: 2012,
+        tags: ['cotton', 'yarn'],
+        gstin: '27AAPFU0939F1ZV',
+        socials: {
+          linkedin: 'https://linkedin.com/company/asha',
+          x: 'https://x.com/asha',
+        },
+      },
+    });
+  });
+
+  it('refuses a phone, a PIN code, GSTIN, year and a link the schema rejects', () => {
     expect(buildCreateBusinessInput(filled({ contactPhone: '12345' }))).toMatchObject({
       ok: false,
       message: expect.stringContaining('Contact phone'),
+      fieldErrors: { contactPhone: expect.any(String) },
     });
     expect(buildCreateBusinessInput(filled({ pincode: '12' }))).toMatchObject({
       message: expect.stringContaining('PIN code'),
+      fieldErrors: { pincode: expect.any(String) },
+    });
+    expect(buildCreateBusinessInput(filled({ gstin: 'INVALID' }))).toMatchObject({
+      ok: false,
+      fieldErrors: { gstin: expect.any(String) },
+    });
+    expect(buildCreateBusinessInput(filled({ establishedYear: '1700' }))).toMatchObject({
+      ok: false,
+      fieldErrors: { establishedYear: expect.any(String) },
     });
     expect(buildCreateBusinessInput(filled({ website: 'javascript:alert(1)' }))).toMatchObject({
       ok: false,
@@ -98,7 +136,7 @@ describe('buildCreateBusinessInput', () => {
   it('asks for both times of a day, and a closing time after the opening time', () => {
     const half = filled();
     half.hours.wed = { opens: '09:00', closes: '' };
-    expect(buildCreateBusinessInput(half)).toEqual({
+    expect(buildCreateBusinessInput(half)).toMatchObject({
       ok: false,
       message: 'Enter both opening and closing time for Wednesday.',
     });
@@ -109,17 +147,36 @@ describe('buildCreateBusinessInput', () => {
 });
 
 describe('buildUpdateBusinessInput', () => {
-  it('round-trips the owner business without changes', () => {
-    const business = makeMyBusiness();
+  it('round-trips the owner business without dropping linkedin or x', () => {
+    const business = makeMyBusiness({
+      subcategory: { id: uuid(801), name: 'Cotton', slug: 'cotton', parentId: uuid(800) },
+      establishedYear: 2015,
+      tags: ['wholesale', 'b2b'],
+      gstin: '27AAPFU0939F1ZV',
+      socials: {
+        instagram: 'https://instagram.com/asha',
+        linkedin: 'https://linkedin.com/company/asha',
+        x: 'https://x.com/asha',
+      },
+    });
     const result = buildUpdateBusinessInput(businessToForm(business));
     expect(result).toMatchObject({
       ok: true,
       input: {
         name: 'Asha Traders',
+        subcategoryId: uuid(801),
+        establishedYear: 2015,
+        tags: ['wholesale', 'b2b'],
+        gstin: '27AAPFU0939F1ZV',
         contactPhone: '+919876543210',
         categoryId: business.category.id,
         cityId: business.city.id,
         isContactPublic: true,
+        socials: {
+          instagram: 'https://instagram.com/asha',
+          linkedin: 'https://linkedin.com/company/asha',
+          x: 'https://x.com/asha',
+        },
       },
     });
   });
@@ -132,12 +189,29 @@ describe('buildUpdateBusinessInput', () => {
     expect(result.ok && result.input.openingHours).toHaveLength(3);
   });
 
-  it('clears emptied optional fields with null', () => {
-    const form = { ...businessToForm(makeMyBusiness()), about: '', contactPhone: '', address: '' };
+  it('clears emptied optional fields with null and tags with []', () => {
+    const form = {
+      ...businessToForm(makeMyBusiness({ tags: ['b2b'], gstin: '27AAPFU0939F1ZV' })),
+      about: '',
+      contactPhone: '',
+      address: '',
+      subcategoryId: '',
+      establishedYear: '',
+      gstin: '',
+      tags: '',
+    };
     const result = buildUpdateBusinessInput(form);
     expect(result).toMatchObject({
       ok: true,
-      input: { about: null, contactPhone: null, address: null },
+      input: {
+        about: null,
+        contactPhone: null,
+        address: null,
+        subcategoryId: null,
+        establishedYear: null,
+        gstin: null,
+        tags: [],
+      },
     });
   });
 
@@ -150,5 +224,18 @@ describe('buildUpdateBusinessInput', () => {
     expect(buildUpdateBusinessInput(form)).toMatchObject({
       input: { logoMediaId: uuid(5), coverMediaId: uuid(6) },
     });
+  });
+});
+
+describe('validateBusinessStep', () => {
+  it('validates step 1 basics, step 3 contact/gstin, and step 4 socials independently', () => {
+    expect(validateBusinessStep(1, filled())).toEqual({ ok: true });
+    expect(validateBusinessStep(1, filled({ name: '' })).ok).toBe(false);
+    expect(validateBusinessStep(3, filled({ pincode: '12' })).ok).toBe(false);
+    expect(validateBusinessStep(3, filled()).ok).toBe(true);
+    expect(validateBusinessStep(4, filled({ linkedin: 'not-a-url' })).ok).toBe(false);
+    expect(validateBusinessStep(4, filled({ linkedin: 'https://linkedin.com/in/asha' })).ok).toBe(
+      true,
+    );
   });
 });

@@ -24,7 +24,7 @@ interface DiscoverSectionsProps {
 
 /** Category chips, then each Discover row that has items. */
 export function DiscoverSections({ discover, categories, isSignedIn }: DiscoverSectionsProps) {
-  const { trending, featured, nearYou, suggested } = discover;
+  const { trending, featured, nearYou, suggested, businesses } = discover;
   return (
     <View className="gap-6">
       {categories.length > 0 ? (
@@ -67,6 +67,12 @@ export function DiscoverSections({ discover, categories, isSignedIn }: DiscoverS
           moreHref={searchPath({ city: nearYou.city.id, state: nearYou.city.stateCode })}
         />
       ) : null}
+      <BusinessSection
+        title="All businesses"
+        description="Explore businesses on Supporters"
+        businesses={businesses}
+        moreHref={searchPath({ type: 'business' })}
+      />
     </View>
   );
 }

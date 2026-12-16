@@ -111,7 +111,7 @@ export function HubProductsScreen() {
             title="Create your business first"
             description="Products belong to your business page."
             actionLabel="Create your business"
-            onAction={() => router.push('/hub/edit')}
+            onAction={() => router.push('/hub/register')}
           />
         </View>
       ) : (

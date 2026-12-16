@@ -19,9 +19,11 @@ import {
   CreditCard,
   Gift,
   Briefcase,
+  Building2,
   Crown,
   CircleHelp,
   Info,
+  LogIn,
   Settings,
   LogOut,
 } from 'lucide-react-native';
@@ -30,7 +32,7 @@ import { useMyBusiness } from '../features/business/hooks';
 import { initialsOf } from '../features/profile/profile-model';
 import { signOutOfApp } from '../lib/auth/app-auth';
 import { navigate } from '../lib/navigation/app-navigation';
-import { useSessionStore } from '../stores/session-store';
+import { SessionStatus, useSessionStore } from '../stores/session-store';
 import { useUiStore } from '../stores/ui-store';
 import { colors } from '../styles/theme';
 
@@ -38,6 +40,8 @@ export function DrawerMenu() {
   const insets = useSafeAreaInsets();
   const drawerOpen = useUiStore((state) => state.drawerOpen);
   const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
+  const openAuthModal = useUiStore((state) => state.openAuthModal);
+  const isSignedIn = useSessionStore((state) => state.status === SessionStatus.SignedIn);
   const me = useSessionStore((state) => state.user);
   const business = useMyBusiness().data;
   const signOut = signOutOfApp;
@@ -75,6 +79,8 @@ export function DrawerMenu() {
     <Modal
       visible={drawerOpen}
       transparent
+      statusBarTranslucent
+      navigationBarTranslucent
       animationType="fade"
       onRequestClose={() => setDrawerOpen(false)}
     >
@@ -86,20 +92,22 @@ export function DrawerMenu() {
         <View
           style={[
             styles.drawerContent,
-            { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10 },
+            { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, 8) },
           ]}
         >
           {/* Header Close */}
           <View style={styles.drawerHeader}>
             <Text style={styles.drawerTitle}>Menu</Text>
             <TouchableOpacity onPress={() => setDrawerOpen(false)} style={styles.closeButton}>
-              <X size={20} color="#667085" />
+              <X size={20} color={colors.textSecondary} strokeWidth={1.75} />
             </TouchableOpacity>
           </View>
 
           {/* Profile Card */}
           <TouchableOpacity
-            onPress={() => handleNavigate('profile')}
+            onPress={() =>
+              isSignedIn ? handleNavigate('profile') : openAuthModal({ view: 'login' })
+            }
             style={styles.profileCard}
             activeOpacity={0.8}
           >
@@ -113,90 +121,139 @@ export function DrawerMenu() {
             <View style={styles.profileInfo}>
               <View style={styles.nameRow}>
                 <Text style={styles.userName}>{me?.name ?? 'Guest'}</Text>
-                {business?.isVerified && <CheckCircle2 size={15} color={colors.accentCyan} />}
+                {business?.isVerified && (
+                  <CheckCircle2 size={15} color={colors.primary} accessibilityLabel="Verified" />
+                )}
               </View>
+              {!isSignedIn ? (
+                <Text style={styles.signInSubtle}>Sign in to your account</Text>
+              ) : null}
               {business && <Text style={styles.userHandle}>{business.name}</Text>}
-              {business?.isVerified && (
-                <View style={styles.verifiedBadge}>
-                  <Text style={styles.verifiedText}>Verified Business</Text>
-                </View>
-              )}
             </View>
           </TouchableOpacity>
 
           <ScrollView showsVerticalScrollIndicator={false} style={styles.menuList}>
-            {/* Collection */}
-            <Text style={styles.sectionHeader}>COLLECTION</Text>
+            {isSignedIn ? (
+              <>
+                <Text style={styles.sectionHeader}>Collection</Text>
 
-            <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('saved')}>
-              <Bookmark size={18} color={colors.primary} />
-              <Text style={styles.menuItemText}>Saved Collection</Text>
-            </TouchableOpacity>
+                <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('saved')}>
+                  <Bookmark size={18} color={colors.textSecondary} strokeWidth={1.75} />
+                  <Text style={styles.menuItemText}>Saved Collection</Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => handleNavigate('requirements')}
-            >
-              <FileText size={18} color="#0284C7" />
-              <Text style={styles.menuItemText}>Buyer Requirements</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => handleNavigate('requirements')}
+                >
+                  <FileText size={18} color={colors.textSecondary} strokeWidth={1.75} />
+                  <Text style={styles.menuItemText}>Buyer Requirements</Text>
+                </TouchableOpacity>
 
-            {/* Earnings & Business */}
-            <Text style={styles.sectionHeader}>EARNINGS & BUSINESS</Text>
+                <Text style={styles.sectionHeader}>Earnings & business</Text>
 
-            <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('wallet')}>
-              <CreditCard size={18} color={colors.primary} />
-              <Text style={styles.menuItemText}>App Wallet</Text>
-            </TouchableOpacity>
+                <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('wallet')}>
+                  <CreditCard size={18} color={colors.textSecondary} strokeWidth={1.75} />
+                  <Text style={styles.menuItemText}>App Wallet</Text>
+                </TouchableOpacity>
 
-            <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('referral')}>
-              <Gift size={18} color={colors.accentMagenta} />
-              <Text style={[styles.menuItemText, { color: colors.accentMagenta }]}>
-                Refer & Earn
-              </Text>
-              <View style={styles.rewardTag}>
-                <Text style={styles.rewardTagText}>Up to ₹500</Text>
-              </View>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => handleNavigate('referral')}
+                >
+                  <Gift size={18} color={colors.textSecondary} strokeWidth={1.75} />
+                  <Text style={styles.menuItemText}>Refer & Earn</Text>
+                  <View style={styles.rewardTag}>
+                    <Text style={styles.rewardTagText}>Up to ₹500</Text>
+                  </View>
+                </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => handleNavigate('business_hub')}
-            >
-              <Briefcase size={18} color="#0D9488" />
-              <Text style={styles.menuItemText}>Business Hub (Manager)</Text>
-            </TouchableOpacity>
+                {business ? (
+                  <>
+                    <TouchableOpacity
+                      style={styles.menuItem}
+                      onPress={() => handleNavigate('business_hub')}
+                    >
+                      <Briefcase size={18} color={colors.textSecondary} strokeWidth={1.75} />
+                      <Text style={styles.menuItemText}>Business Hub</Text>
+                    </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.menuItem}
-              onPress={() => handleNavigate('subscription')}
-            >
-              <Crown size={18} color="#F59E0B" />
-              <Text style={styles.menuItemText}>Supporters Pro</Text>
-            </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.menuItem}
+                      onPress={() => handleNavigate('subscription')}
+                    >
+                      <Crown size={18} color={colors.textSecondary} strokeWidth={1.75} />
+                      <Text style={styles.menuItemText}>Supporters Premium</Text>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.menuItem, styles.addBusinessItem]}
+                    onPress={() => handleNavigate('business_register')}
+                  >
+                    <Building2 size={18} color={colors.primary} strokeWidth={1.75} />
+                    <Text
+                      style={[styles.menuItemText, { color: colors.primary, fontWeight: '600' }]}
+                    >
+                      Add Business
+                    </Text>
+                  </TouchableOpacity>
+                )}
 
-            {/* Account & Settings */}
-            <Text style={styles.sectionHeader}>ACCOUNT</Text>
+                <Text style={styles.sectionHeader}>Account</Text>
 
-            <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('settings')}>
-              <Settings size={18} color="#667085" />
-              <Text style={styles.menuItemText}>Settings & Preferences</Text>
-            </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => handleNavigate('settings')}
+                >
+                  <Settings size={18} color={colors.textSecondary} strokeWidth={1.75} />
+                  <Text style={styles.menuItemText}>Settings & Preferences</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <Text style={styles.sectionHeader}>Get started</Text>
+
+                <TouchableOpacity
+                  style={styles.menuItem}
+                  onPress={() => openAuthModal({ view: 'login' })}
+                >
+                  <LogIn size={18} color={colors.primary} strokeWidth={1.75} />
+                  <Text style={[styles.menuItemText, { color: colors.primary, fontWeight: '600' }]}>
+                    Sign in
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.menuItem, styles.addBusinessItem]}
+                  onPress={() => openAuthModal({ view: 'login', afterAuth: 'onboard-business' })}
+                >
+                  <Building2 size={18} color={colors.primary} strokeWidth={1.75} />
+                  <Text style={[styles.menuItemText, { color: colors.primary, fontWeight: '600' }]}>
+                    Add Business
+                  </Text>
+                </TouchableOpacity>
+
+                <Text style={styles.sectionHeader}>Support</Text>
+              </>
+            )}
 
             <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('help')}>
-              <CircleHelp size={18} color={colors.textSecondary} />
+              <CircleHelp size={18} color={colors.textSecondary} strokeWidth={1.75} />
               <Text style={styles.menuItemText}>Help Center</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.menuItem} onPress={() => handleNavigate('about')}>
-              <Info size={18} color={colors.textSecondary} />
+              <Info size={18} color={colors.textSecondary} strokeWidth={1.75} />
               <Text style={styles.menuItemText}>About Supporters</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.menuItem} onPress={handleLogout}>
-              <LogOut size={18} color={colors.danger} />
-              <Text style={[styles.menuItemText, { color: colors.danger }]}>Sign Out</Text>
-            </TouchableOpacity>
+            {isSignedIn ? (
+              <TouchableOpacity style={styles.menuItem} onPress={handleLogout}>
+                <LogOut size={18} color={colors.danger} strokeWidth={1.75} />
+                <Text style={[styles.menuItemText, { color: colors.danger }]}>Sign Out</Text>
+              </TouchableOpacity>
+            ) : null}
           </ScrollView>
         </View>
       </View>
@@ -220,33 +277,35 @@ const styles = StyleSheet.create({
   drawerContent: {
     width: '82%',
     maxWidth: 320,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     height: '100%',
     shadowColor: '#000',
     shadowOffset: { width: 4, height: 0 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.12,
     shadowRadius: 12,
     elevation: 16,
   },
   drawerHeader: {
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingBottom: 14,
+    paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F2F5',
+    borderBottomColor: colors.border,
   },
   drawerTitle: {
     fontSize: 18,
-    fontWeight: '800',
-    color: '#101828',
-    letterSpacing: -0.3,
+    fontWeight: '700',
+    color: colors.textPrimary,
   },
   closeButton: {
-    padding: 6,
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: 8,
-    backgroundColor: '#F8F9FC',
+    backgroundColor: colors.surface,
   },
   profileCard: {
     flexDirection: 'row',
@@ -255,10 +314,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 8,
-    backgroundColor: '#F8F9FC',
-    borderRadius: 14,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#EAECF0',
+    borderColor: colors.border,
     gap: 12,
   },
   avatarFallback: {
@@ -266,13 +325,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.primaryLight,
   },
-  avatarInitials: { fontSize: 16, fontWeight: '800', color: colors.primary },
+  avatarInitials: { fontSize: 16, fontWeight: '700', color: colors.primary },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: colors.card,
   },
   profileInfo: {
     flex: 1,
@@ -285,25 +344,24 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#101828',
+    color: colors.textPrimary,
   },
   userHandle: {
     fontSize: 12,
-    color: '#667085',
-    marginTop: 1,
+    color: colors.textSecondary,
+    marginTop: 2,
   },
-  verifiedBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.accentCyanLight,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginTop: 4,
-  },
-  verifiedText: {
-    fontSize: 10,
-    fontWeight: '700',
+  signInSubtle: {
+    fontSize: 12,
     color: colors.primary,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  addBusinessItem: {
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginTop: 4,
   },
   menuList: {
     flex: 1,
@@ -311,37 +369,39 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   sectionHeader: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#98A2B3',
-    letterSpacing: 0.8,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textMuted,
     marginTop: 16,
-    marginBottom: 6,
+    marginBottom: 4,
     paddingHorizontal: 12,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 11,
+    paddingVertical: 12,
     paddingHorizontal: 12,
-    borderRadius: 10,
+    borderRadius: 8,
     gap: 12,
   },
   menuItemText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#344054',
+    fontSize: 14,
+    fontWeight: '500',
+    color: colors.textPrimary,
     flex: 1,
   },
   rewardTag: {
-    backgroundColor: colors.accentMagentaLight,
-    paddingHorizontal: 6,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 6,
   },
   rewardTagText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.accentMagenta,
+    fontSize: 11,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
 });

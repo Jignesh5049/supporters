@@ -10,6 +10,7 @@ import { Text } from '@supporters/ui-native/components/text';
 import { Textarea } from '@supporters/ui-native/components/textarea';
 import { cn } from '@supporters/ui-native/lib/utils';
 import { TEXT_LIMITS } from '@supporters/shared';
+import { useUiStore } from '../../../stores/ui-store';
 import { showToast } from '../../../stores/toast-store';
 import { messageForError } from '../../../lib/api';
 import { FormField } from '../../hub/components/FormField';
@@ -87,7 +88,10 @@ export function ReviewsTab({ businessId, mode }: ReviewsTabProps) {
 
       {mode === 'viewer' ? <MyReviewPanel businessId={businessId} /> : null}
       {mode === 'guest' ? (
-        <Button variant="outline" onPress={() => router.push('/sign-in')}>
+        <Button
+          variant="outline"
+          onPress={() => useUiStore.getState().openAuthModal({ view: 'login' })}
+        >
           <Text>Sign in to review a business you have traded with</Text>
         </Button>
       ) : null}

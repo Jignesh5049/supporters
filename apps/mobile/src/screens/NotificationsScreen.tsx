@@ -129,7 +129,7 @@ export function NotificationsScreen() {
         onRefresh={() => void query.refetch()}
         renderItem={({ item: row }) => {
           if (row.kind === 'header') {
-            return <Text style={styles.groupHeader}>{row.group.toUpperCase()}</Text>;
+            return <Text style={styles.groupHeader}>{row.group}</Text>;
           }
           const { item } = row;
           const text = notificationText(item);
@@ -173,7 +173,7 @@ export function NotificationsScreen() {
             </View>
           ) : (
             <View style={styles.emptyContainer}>
-              <BellOff size={32} color="#9CA3AF" />
+              <BellOff size={32} color={colors.textMuted} strokeWidth={1.75} />
               <Text style={styles.emptyText}>
                 {filter === 'all' ? 'No notifications yet' : 'No notifications in this category'}
               </Text>
@@ -194,11 +194,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    paddingTop: 14,
-    paddingBottom: 10,
+    paddingTop: 12,
+    paddingBottom: 12,
   },
   headerTop: {
     flexDirection: 'row',
@@ -210,14 +210,14 @@ const styles = StyleSheet.create({
   titleWithBack: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   backBtn: {
-    padding: 2,
+    padding: 4,
   },
   heading: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '700',
     color: colors.textPrimary,
   },
   markAllBtn: {
@@ -225,8 +225,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   markAllText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: colors.primary,
   },
   categoryScroll: {
@@ -235,8 +235,8 @@ const styles = StyleSheet.create({
   },
   catPill: {
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
   },
   catPillActive: {
     backgroundColor: colors.primary,
@@ -247,11 +247,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   catText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
   },
   catTextActive: {
-    color: '#FFFFFF',
+    color: colors.textWhite,
   },
   catTextInactive: {
     color: colors.textSecondary,
@@ -264,17 +264,16 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   groupHeader: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#9CA3AF',
-    letterSpacing: 0.8,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textMuted,
     marginBottom: 8,
     paddingHorizontal: 4,
   },
   notifCard: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    backgroundColor: colors.card,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 12,
@@ -282,8 +281,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   notifCardUnread: {
-    backgroundColor: '#F8FAFF',
-    borderColor: '#C7D2FE',
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.border,
   },
   avatarCol: {
     marginRight: 12,
@@ -292,7 +291,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.surface,
   },
   iconPlaceholder: {
     width: 40,
@@ -312,7 +311,7 @@ const styles = StyleSheet.create({
   },
   notifTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     color: colors.textPrimary,
     flex: 1,
   },
@@ -321,28 +320,28 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     backgroundColor: colors.primary,
-    marginLeft: 6,
+    marginLeft: 8,
   },
   notifDesc: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textSecondary,
     lineHeight: 16,
-    marginTop: 2,
+    marginTop: 4,
   },
   notifTime: {
-    fontSize: 10,
-    color: '#9CA3AF',
+    fontSize: 11,
+    color: colors.textMuted,
     marginTop: 4,
   },
   spinner: { marginTop: 24 },
   emptyContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    backgroundColor: colors.card,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: 30,
+    padding: 32,
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 12,
     gap: 8,
   },
   emptyText: {

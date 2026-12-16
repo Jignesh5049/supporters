@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LISTING_LIMITS, MEDIA_LIMITS, PRODUCT_UNITS } from '@supporters/shared';
@@ -87,10 +87,7 @@ export function CreateRequirementScreen() {
   return (
     <SafeAreaView className="bg-background flex-1" edges={['top', 'bottom']}>
       <ScreenHeader title="Post a requirement" />
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView className="flex-1" behavior="padding">
         <ScrollView contentContainerClassName="gap-4 p-4" keyboardShouldPersistTaps="handled">
           <FormField
             label="What do you need?"

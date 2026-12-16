@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useMutation } from '@tanstack/react-query';
 import { REPORT_LIMITS, REPORT_REASON_LABELS, type ReportReason } from '@supporters/shared';
 import { Button } from '@supporters/ui-native/components/button';
@@ -46,61 +46,76 @@ export function ReportSheet() {
   }
 
   return (
-    <Modal visible={target !== null} transparent animationType="slide" onRequestClose={handleClose}>
-      <Pressable
-        className="flex-1 bg-black/40"
-        onPress={handleClose}
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-      />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View className="bg-background gap-3 rounded-t-2xl p-4 pb-8">
-          <Text className="text-base font-semibold" accessibilityRole="header">
-            Report this {target ? REPORT_TARGET_NOUNS[target.type] : 'content'}
-          </Text>
-          <Text variant="muted" className="text-xs">
-            Reports are private. The person you report isn&apos;t told who reported them.
-          </Text>
-          <View accessibilityRole="radiogroup" className="gap-2">
-            {REASONS.map((value) => {
-              const isSelected = reason === value;
-              return (
-                <Pressable
-                  key={value}
-                  onPress={() => setReason(value)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: isSelected }}
-                  className={cn(
-                    'min-h-11 justify-center rounded-xl border px-3',
-                    isSelected ? 'border-primary bg-primary/10' : 'border-border',
-                  )}
-                >
-                  <Text className={cn('text-sm', isSelected && 'text-primary font-semibold')}>
-                    {REPORT_REASON_LABELS[value]}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Textarea
-            value={details}
-            onChangeText={setDetails}
-            maxLength={REPORT_LIMITS.details.max}
-            placeholder="Anything else? (optional)"
-            accessibilityLabel="Anything else? (optional)"
-          />
-          {report.error ? (
-            <Text className="text-destructive text-sm" accessibilityLiveRegion="polite">
-              {reportErrorMessage(report.error)}
-            </Text>
-          ) : null}
-          <Button
-            disabled={!reason || report.isPending}
-            onPress={() => report.mutate()}
-            accessibilityLabel="Send report"
+    <Modal
+      visible={target !== null}
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="slide"
+      onRequestClose={handleClose}
+    >
+      <KeyboardAvoidingView behavior="padding" className="flex-1 justify-end bg-black/40">
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={handleClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        />
+        <View className="bg-background max-h-[90%] rounded-t-2xl p-4 pb-8">
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            <Text>{report.isPending ? 'Sending...' : 'Send report'}</Text>
-          </Button>
+            <View className="gap-3">
+              <Text className="text-base font-semibold" accessibilityRole="header">
+                Report this {target ? REPORT_TARGET_NOUNS[target.type] : 'content'}
+              </Text>
+              <Text variant="muted" className="text-xs">
+                Reports are private. The person you report isn&apos;t told who reported them.
+              </Text>
+              <View accessibilityRole="radiogroup" className="gap-2">
+                {REASONS.map((value) => {
+                  const isSelected = reason === value;
+                  return (
+                    <Pressable
+                      key={value}
+                      onPress={() => setReason(value)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: isSelected }}
+                      className={cn(
+                        'min-h-11 justify-center rounded-xl border px-3',
+                        isSelected ? 'border-primary bg-primary/10' : 'border-border',
+                      )}
+                    >
+                      <Text className={cn('text-sm', isSelected && 'text-primary font-semibold')}>
+                        {REPORT_REASON_LABELS[value]}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Textarea
+                value={details}
+                onChangeText={setDetails}
+                maxLength={REPORT_LIMITS.details.max}
+                placeholder="Anything else? (optional)"
+                accessibilityLabel="Anything else? (optional)"
+              />
+              {report.error ? (
+                <Text className="text-destructive text-sm" accessibilityLiveRegion="polite">
+                  {reportErrorMessage(report.error)}
+                </Text>
+              ) : null}
+              <Button
+                disabled={!reason || report.isPending}
+                onPress={() => report.mutate()}
+                accessibilityLabel="Send report"
+              >
+                <Text>{report.isPending ? 'Sending...' : 'Send report'}</Text>
+              </Button>
+            </View>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>

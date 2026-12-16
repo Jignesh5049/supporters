@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
@@ -226,72 +226,74 @@ export function HelpScreen() {
   return (
     <SafeAreaView edges={['top', 'bottom']} className="bg-background flex-1">
       <ScreenHeader title="Help Center" />
-      <ScrollView contentContainerClassName="gap-4 p-4 pb-10" keyboardShouldPersistTaps="handled">
-        <View className="bg-primary-soft gap-3 rounded-3xl p-5">
-          <View className="bg-card size-11 items-center justify-center rounded-2xl">
-            <Icon as={CircleHelp} size={22} className="text-primary" />
-          </View>
-          <Text className="text-xl font-bold">How can we help?</Text>
-          <Text variant="muted" className="text-sm">
-            Find answers about onboarding, verification, messages, and catalogue management.
-          </Text>
-          <View className="justify-center">
-            <Input
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search help topics"
-              className="bg-card pl-10"
-            />
-            <View pointerEvents="none" className="absolute left-3">
-              <Icon as={Search} size={16} className="text-muted-foreground" />
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
+        <ScrollView contentContainerClassName="gap-4 p-4 pb-10" keyboardShouldPersistTaps="handled">
+          <View className="bg-primary-soft gap-3 rounded-3xl p-5">
+            <View className="bg-card size-11 items-center justify-center rounded-2xl">
+              <Icon as={CircleHelp} size={22} className="text-primary" />
+            </View>
+            <Text className="text-xl font-bold">How can we help?</Text>
+            <Text variant="muted" className="text-sm">
+              Find answers about onboarding, verification, messages, and catalogue management.
+            </Text>
+            <View className="justify-center">
+              <Input
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search help topics"
+                className="bg-card pl-10"
+              />
+              <View pointerEvents="none" className="absolute left-3">
+                <Icon as={Search} size={16} className="text-muted-foreground" />
+              </View>
             </View>
           </View>
-        </View>
-        <View className="border-border bg-card gap-2 rounded-2xl border p-3">
-          <Text className="px-2 py-1 text-base font-bold">Frequently asked questions</Text>
-          {visible.map(([category, question, answer], index) => {
-            const expanded = open === index;
-            return (
-              <Pressable
-                key={question}
-                onPress={() => setOpen(expanded ? -1 : index)}
-                className="border-border rounded-xl border p-3"
-              >
-                <View className="flex-row items-center gap-2">
-                  <Text className="bg-primary-soft text-primary rounded-md px-2 py-0.5 text-xs font-semibold">
-                    {category}
-                  </Text>
-                  <Text className="flex-1 text-sm font-semibold">{question}</Text>
-                  <Icon
-                    as={ChevronDown}
-                    size={16}
-                    className={expanded ? 'text-primary' : 'text-muted-foreground'}
-                  />
-                </View>
-                {expanded && (
-                  <Text variant="muted" className="mt-3 text-sm leading-5">
-                    {answer}
-                  </Text>
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-        <View className="border-border bg-card gap-3 rounded-2xl border p-5">
-          <Text className="text-base font-bold">Need more help?</Text>
-          <Text variant="muted" className="text-sm">
-            For account, payment, or app issues, contact the Supporters helpdesk.
-          </Text>
-          <OpenEmail />
-          <Pressable
-            onPress={() => router.push('/report-problem')}
-            className="flex-row items-center gap-2"
-          >
-            <Icon as={AlertTriangle} size={16} className="text-destructive" />
-            <Text className="text-destructive text-sm font-semibold">Report a problem</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
+          <View className="border-border bg-card gap-2 rounded-2xl border p-3">
+            <Text className="px-2 py-1 text-base font-bold">Frequently asked questions</Text>
+            {visible.map(([category, question, answer], index) => {
+              const expanded = open === index;
+              return (
+                <Pressable
+                  key={question}
+                  onPress={() => setOpen(expanded ? -1 : index)}
+                  className="border-border rounded-xl border p-3"
+                >
+                  <View className="flex-row items-center gap-2">
+                    <Text className="bg-primary-soft text-primary rounded-md px-2 py-0.5 text-xs font-semibold">
+                      {category}
+                    </Text>
+                    <Text className="flex-1 text-sm font-semibold">{question}</Text>
+                    <Icon
+                      as={ChevronDown}
+                      size={16}
+                      className={expanded ? 'text-primary' : 'text-muted-foreground'}
+                    />
+                  </View>
+                  {expanded && (
+                    <Text variant="muted" className="mt-3 text-sm leading-5">
+                      {answer}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+          <View className="border-border bg-card gap-3 rounded-2xl border p-5">
+            <Text className="text-base font-bold">Need more help?</Text>
+            <Text variant="muted" className="text-sm">
+              For account, payment, or app issues, contact the Supporters helpdesk.
+            </Text>
+            <OpenEmail />
+            <Pressable
+              onPress={() => router.push('/report-problem')}
+              className="flex-row items-center gap-2"
+            >
+              <Icon as={AlertTriangle} size={16} className="text-destructive" />
+              <Text className="text-destructive text-sm font-semibold">Report a problem</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

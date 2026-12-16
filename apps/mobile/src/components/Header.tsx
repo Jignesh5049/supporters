@@ -1,50 +1,22 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Menu, Bell, ShieldCheck } from 'lucide-react-native';
 import { navigate, useCurrentRoute } from '../lib/navigation/app-navigation';
+import { SessionStatus, useSessionStore } from '../stores/session-store';
 import { useUiStore } from '../stores/ui-store';
 import { useUnreadCount } from '../features/notifications/hooks';
 import { colors } from '../styles/theme';
 
 export function Header() {
   const setDrawerOpen = useUiStore((state) => state.setDrawerOpen);
-  const isHeaderVisible = useUiStore((state) => state.isHeaderVisible);
+  const openAuthModal = useUiStore((state) => state.openAuthModal);
+  const isSignedIn = useSessionStore((state) => state.status === SessionStatus.SignedIn);
   const currentRoute = useCurrentRoute();
 
   const unreadNotificationsCount = useUnreadCount();
-  const anim = useRef(new Animated.Value(1)).current;
-  const shouldShow = currentRoute !== 'home' || isHeaderVisible;
-
-  useEffect(() => {
-    Animated.timing(anim, {
-      toValue: shouldShow ? 1 : 0,
-      duration: 200,
-      useNativeDriver: false,
-    }).start();
-  }, [shouldShow]);
-
-  const height = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 56],
-  });
-
-  const opacity = anim.interpolate({
-    inputRange: [0, 0.3, 1],
-    outputRange: [0, 0, 1],
-  });
 
   return (
-    <Animated.View
-      style={[
-        styles.headerContainer,
-        {
-          height,
-          opacity,
-          borderBottomWidth: shouldShow ? 1 : 0,
-          overflow: 'hidden',
-        },
-      ]}
-    >
+    <View style={styles.headerContainer}>
       {/* Left: Hamburger menu & Supporters Brand Logo */}
       <View style={styles.leftSection}>
         <TouchableOpacity
@@ -53,7 +25,7 @@ export function Header() {
           activeOpacity={0.7}
           accessibilityLabel="Open Navigation Menu"
         >
-          <Menu size={22} color={colors.textSecondary} />
+          <Menu size={22} color={colors.textPrimary} strokeWidth={1.75} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -61,26 +33,34 @@ export function Header() {
           style={styles.brandContainer}
           activeOpacity={0.8}
         >
-          {/* Match the compact web wordmark on mobile. */}
           <View style={styles.brandIcon}>
-            <View style={styles.brandIconInner}>
-              <ShieldCheck size={16} color={colors.accentCyan} />
-            </View>
+            <ShieldCheck size={16} color={colors.textWhite} strokeWidth={2} />
           </View>
           <Text style={styles.brandText}>Supporters</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Right: Notifications */}
+      {/* Right: Sign in (guests) or Notifications */}
       <View style={styles.rightSection}>
-        {currentRoute !== 'notifications' && (
+        {!isSignedIn ? (
+          <TouchableOpacity
+            onPress={() => openAuthModal({ view: 'login' })}
+            style={styles.signInBtn}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Sign in"
+          >
+            <Text style={styles.signInBtnText}>Sign in</Text>
+          </TouchableOpacity>
+        ) : null}
+        {isSignedIn && currentRoute !== 'notifications' && (
           <TouchableOpacity
             onPress={() => navigate('notifications')}
             style={styles.iconButton}
             activeOpacity={0.7}
             accessibilityLabel="Notifications"
           >
-            <Bell size={20} color={colors.textSecondary} />
+            <Bell size={20} color={colors.textPrimary} strokeWidth={1.75} />
             {unreadNotificationsCount > 0 && (
               <View style={styles.notificationBadge}>
                 <Text style={styles.badgeText}>
@@ -91,7 +71,7 @@ export function Header() {
           </TouchableOpacity>
         )}
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
@@ -103,17 +83,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     backgroundColor: colors.card,
+    borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    elevation: 1,
-    shadowColor: colors.textPrimary,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 2,
   },
   leftSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
   },
   brandContainer: {
     flexDirection: 'row',
@@ -125,60 +101,59 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 8,
     backgroundColor: colors.primary,
-    padding: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  brandIconInner: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
   },
   brandText: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: colors.primary,
-    letterSpacing: -0.5,
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    letterSpacing: -0.3,
   },
   rightSection: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
+  signInBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    minHeight: 36,
+    justifyContent: 'center',
+    borderRadius: 8,
+    backgroundColor: colors.primary,
+  },
+  signInBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textWhite,
+  },
   iconButton: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
   },
   notificationBadge: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: 4,
+    right: 4,
     minWidth: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: colors.accentMagenta,
+    backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: colors.card,
   },
   badgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    lineHeight: 11,
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.textWhite,
+    lineHeight: 12,
+    fontVariant: ['tabular-nums'],
   },
 });

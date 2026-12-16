@@ -111,6 +111,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize",
       "permissions": ["CAMERA", "USE_BIOMETRIC", "USE_FINGERPRINT"],
       "intentFilters": [
         {

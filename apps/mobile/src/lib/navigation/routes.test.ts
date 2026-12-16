@@ -4,6 +4,7 @@ describe('hrefForRoute', () => {
   it('maps static screens to their paths', () => {
     expect(hrefForRoute('home')).toBe('/');
     expect(hrefForRoute('saved')).toBe('/saved');
+    expect(hrefForRoute('business_register')).toBe('/hub/register');
     expect(hrefForRoute('business_posts')).toBe('/hub/posts');
     expect(hrefForRoute('verify_otp')).toBe('/verify-otp');
   });
@@ -27,6 +28,7 @@ describe('routeForPath', () => {
   it('finds the screen for a path', () => {
     expect(routeForPath('/')).toBe('home');
     expect(routeForPath('/discover')).toBe('discover');
+    expect(routeForPath('/hub/register')).toBe('business_register');
     expect(routeForPath('/business/asha-traders')).toBe('business_detail');
     expect(routeForPath('/messages/c1')).toBe('chat');
   });
