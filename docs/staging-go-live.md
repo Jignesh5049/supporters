@@ -101,7 +101,7 @@ Create the `staging` Environment first, so the OIDC subject `repo:<org>/<repo>:e
 
 1. Merge to `dev`, or run Actions, Deploy, Run workflow, environment `staging`. The first run creates the volumes, runs all migrations, starts the stack and waits for `/health`; it rolls back by itself if the stack is unhealthy. The log names the problem.
 2. Create the scoped search keys once, from a Session Manager shell: `sudo /opt/supporters/ops.sh staging search-init`. Put the two printed keys in SSM (`MEILI_SEARCH_KEY`, `MEILI_INDEX_KEY`) and deploy again.
-3. **Reference data (known gap, see below):** states, cities and categories have to exist before sign-up and onboarding work.
+3. Load reference data (states, cities, starter categories), needed before sign-up and onboarding work: `sudo /opt/supporters/ops.sh staging seed-reference`. It is idempotent and creates no users.
 4. Create the first admin: `sudo /opt/supporters/ops.sh staging create-admin --help`, then enrol TOTP on first sign-in.
 
 ## 9. Smoke test
@@ -115,9 +115,8 @@ Create the `staging` Environment first, so the OIDC subject `repo:<org>/<repo>:e
 
 ## Known gaps to close before this works end to end
 
-1. **No way to load reference data on a deployed server.** `deploy/ops.sh` has `search-init`, `reindex` and `create-admin`, but no seed command. The seed (`apps/api/prisma/seed.ts`, `reference-data.ts`) runs from a source checkout with `pnpm db:seed`, creates two demo users with a known password, and refuses production. Needed: a built `seed-reference` script in the API image (states, cities, categories only, no demo users) and an `ops.sh seed-reference` command. Until then staging has no cities or categories.
-2. **OTP on staging.** The API refuses the console SMS provider on deployed environments, so until MSG91 and the DLT template are live, sign-up on staging cannot send a code. Options, to decide with the client: wait for MSG91 and DLT (usually one to two weeks), or add a staging-only allow-list of test phone numbers with a fixed code behind an explicit flag that production refuses at boot. The second needs a small code change and a security review; do not enable it without one.
-3. **Domain consistency.** The mobile `preview` and `production` profiles in `apps/mobile/eas.json` name `staging.supporters.in` and `supporters.in`. If the client's domain differs, change them (and the deep-link domain files) before building.
+1. **OTP on staging.** The API refuses the console SMS provider on deployed environments, so until MSG91 and the DLT template are live, sign-up on staging cannot send a code. Options, to decide with the client: wait for MSG91 and DLT (usually one to two weeks), or add a staging-only allow-list of test phone numbers with a fixed code behind an explicit flag that production refuses at boot. The second needs a small code change and a security review; do not enable it without one.
+2. **Domain consistency.** `apps/mobile/eas.json` still names `staging.supporters.in` and `supporters.in` for `EXPO_PUBLIC_API_URL`. If the client's domain differs, change those two values and set `EXPO_PUBLIC_WEB_ORIGIN` (for example `https://staging.<domain>`) on the profile; share links and the app's deep-link domain (`app.config.js`) follow it. The deep-link domain files on the web server must match.
 
 ## Pointing the app at staging
 

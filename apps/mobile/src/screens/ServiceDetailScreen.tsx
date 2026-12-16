@@ -12,6 +12,7 @@ import { RelatedListings } from '../features/catalog/components/RelatedListings'
 import { areaLabel, serviceAvailabilityLabel, servicePriceLabel } from '../features/catalog/labels';
 import { useSavedState } from '../features/social/hooks/use-saved-state';
 import { useRequireAuth } from '../features/social/use-require-auth';
+import { WEB_ORIGIN } from '../config/web-origin';
 
 const paramsSchema = z.object({ id: z.uuid() });
 
@@ -59,7 +60,7 @@ export function ServiceDetailScreen() {
       onShare={() =>
         openShareModal({
           title: data.title,
-          url: `https://supporters.in/service/${encodeURIComponent(data.id)}`,
+          url: `${WEB_ORIGIN}/service/${encodeURIComponent(data.id)}`,
         })
       }
       onEnquiry={() =>

@@ -17,6 +17,7 @@ import {
 } from '../features/catalog/labels';
 import { useSavedState } from '../features/social/hooks/use-saved-state';
 import { useRequireAuth } from '../features/social/use-require-auth';
+import { WEB_ORIGIN } from '../config/web-origin';
 
 const paramsSchema = z.object({ id: z.uuid() });
 
@@ -65,7 +66,7 @@ export function ProductDetailScreen() {
       onShare={() =>
         openShareModal({
           title: data.title,
-          url: `https://supporters.in/product/${encodeURIComponent(data.id)}`,
+          url: `${WEB_ORIGIN}/product/${encodeURIComponent(data.id)}`,
         })
       }
       onEnquiry={() =>

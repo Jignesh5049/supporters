@@ -6,6 +6,8 @@
 #   search-init       create the scoped Meilisearch keys and indexes (prints MEILI_SEARCH_KEY and
 #                     MEILI_INDEX_KEY: store them in SSM, then redeploy)
 #   reindex           rebuild the search indexes from PostgreSQL
+#   seed-reference    load states, cities and the starter categories (idempotent; no users).
+#                     Production needs --production: the category list is a placeholder
 #   create-admin ...  create an admin account (pass --help for its options)
 #   status            container status
 #   logs <service>    the last 200 log lines of a service
@@ -33,6 +35,7 @@ case "$COMMAND" in
     compose run --rm --no-deps -e MEILI_MASTER_KEY -e MEILI_URL=http://meilisearch:7700 --entrypoint node api dist/scripts/init-search.js
     ;;
   reindex) compose run --rm --no-deps --entrypoint node api dist/scripts/reindex-search.js ;;
+  seed-reference) compose run --rm --no-deps --entrypoint node api dist/scripts/seed-reference.js "$@" ;;
   create-admin) compose run --rm --no-deps -it --entrypoint node api dist/scripts/create-admin.js "$@" ;;
   *) echo "unknown command: $COMMAND" >&2; exit 64 ;;
 esac

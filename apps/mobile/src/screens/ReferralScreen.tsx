@@ -21,8 +21,9 @@ import {
   formatRupees,
 } from '../features/wallet/format';
 import { messageForError } from '../lib/api';
+import { WEB_ORIGIN } from '../config/web-origin';
 
-const INVITE_ORIGIN = 'https://supporters.in';
+const INVITE_ORIGIN = WEB_ORIGIN;
 
 /** Referral and earn: my code, what it earned, and each referral with the reason for its status. */
 export function ReferralScreen() {
