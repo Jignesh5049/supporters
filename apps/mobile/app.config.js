@@ -19,7 +19,7 @@ module.exports = ({ config: base }) => {
       : base;
   const hasCertificate = existsSync(join(__dirname, CERTIFICATE));
   if (!hasCertificate) {
-    if (process.env.EAS_BUILD_PROFILE === 'production') {
+    if (['production', 'apk-release'].includes(process.env.EAS_BUILD_PROFILE)) {
       throw new Error(
         `Missing ${CERTIFICATE}: a production build must embed the OTA code-signing certificate. See docs/release.md.`,
       );

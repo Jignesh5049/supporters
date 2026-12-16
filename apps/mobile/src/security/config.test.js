@@ -57,9 +57,13 @@ describe('Android release settings', () => {
 
 describe('transport', () => {
   it('points every non-development EAS profile at https', () => {
+    // A profile inherits the env of the profile it extends.
+    const apiUrl = (profile) =>
+      profile.env?.EXPO_PUBLIC_API_URL ??
+      (profile.extends ? apiUrl(eas.build[profile.extends]) : '');
     const insecure = Object.entries(eas.build)
       .filter(([name]) => name !== 'development')
-      .filter(([, profile]) => !/^https:\/\//.test(profile.env?.EXPO_PUBLIC_API_URL ?? ''))
+      .filter(([, profile]) => !/^https:\/\//.test(apiUrl(profile)))
       .map(([name]) => name);
     expect(insecure).toEqual([]);
   });

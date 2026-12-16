@@ -25,6 +25,15 @@ describe('EAS build profiles', () => {
     expect(eas.build.preview.developmentClient).toBeUndefined();
   });
 
+  it('builds a signed APK separately from store submission', () => {
+    expect(eas.build['apk-release']).toMatchObject({
+      extends: 'production',
+      autoIncrement: false,
+      android: { buildType: 'apk' },
+    });
+    expect(eas.submit['apk-release']).toBeUndefined();
+  });
+
   it('gives every profile its own update channel, named like the profile', () => {
     for (const [name, profile] of Object.entries(eas.build)) {
       expect(profile.channel).toBe(name);
@@ -76,25 +85,28 @@ describe('OTA update signing', () => {
   const dynamicConfig = require('../../app.config.js');
   const certificate = join(root, 'code-signing', 'certificate.pem');
 
-  it('requires the signing certificate for production builds (fails closed)', () => {
-    const before = process.env.EAS_BUILD_PROFILE;
-    process.env.EAS_BUILD_PROFILE = 'production';
-    try {
-      const build = () => dynamicConfig({ config: app });
-      if (existsSync(certificate)) {
-        expect(build().updates.codeSigningCertificate).toBe('./code-signing/certificate.pem');
-        expect(build().updates.codeSigningMetadata).toEqual({
-          keyid: 'main',
-          alg: 'rsa-v1_5-sha256',
-        });
-      } else {
-        expect(build).toThrow(/code-signing\/certificate\.pem/);
+  it.each(['production', 'apk-release'])(
+    'requires the signing certificate for %s (fails closed)',
+    (profile) => {
+      const before = process.env.EAS_BUILD_PROFILE;
+      process.env.EAS_BUILD_PROFILE = profile;
+      try {
+        const build = () => dynamicConfig({ config: app });
+        if (existsSync(certificate)) {
+          expect(build().updates.codeSigningCertificate).toBe('./code-signing/certificate.pem');
+          expect(build().updates.codeSigningMetadata).toEqual({
+            keyid: 'main',
+            alg: 'rsa-v1_5-sha256',
+          });
+        } else {
+          expect(build).toThrow(/code-signing\/certificate\.pem/);
+        }
+      } finally {
+        if (before === undefined) delete process.env.EAS_BUILD_PROFILE;
+        else process.env.EAS_BUILD_PROFILE = before;
       }
-    } finally {
-      if (before === undefined) delete process.env.EAS_BUILD_PROFILE;
-      else process.env.EAS_BUILD_PROFILE = before;
-    }
-  });
+    },
+  );
 
   it('keeps private keys out of the committed code-signing folder', () => {
     const dir = join(root, 'code-signing');
@@ -151,6 +163,16 @@ describe('release workflows', () => {
 
   it('keeps the debug APK workflow off tags so a tag never ships a debug build', () => {
     expect(workflow('build-apk.yml')).not.toMatch(/tags:/);
+  });
+
+  it('attaches only the signed APK to an unpublished draft on manual dispatch', () => {
+    const apk = workflow('build-apk.yml');
+    expect(apk).toContain('workflow_dispatch:');
+    expect(apk).toContain("inputs.release_tag == ''");
+    expect(apk).toContain('needs: build-release-apk');
+    expect(apk).toContain('--verify-tag --draft');
+    expect(apk).toContain('application-debuggable');
+    expect(apk).not.toMatch(/--auto-submit|--clobber|--draft=false/);
   });
 
   it.each([

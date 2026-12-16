@@ -18,6 +18,21 @@ How the Supporters app (`apps/mobile`) gets from a merged PR to the stores. The 
 
 `build-apk.yml` still exists as plan B: a manual **debug** APK workflow artifact (14 days, never published; see "Test builds on your phone"). It no longer runs on tags, so a release tag cannot ship a debug build.
 
+## Signed APK for a draft GitHub Release
+
+The Build Android APK workflow still produces an internal debug artifact when its tag input is blank.
+To attach a signed APK to GitHub Releases, select the intended source ref in the manual workflow and provide
+an existing `apk-vX.Y.Z` tag at that exact commit, with the version matching `apps/mobile/app.json`.
+This prefix does not trigger the Play Store workflow or a version-tag deployment.
+
+Before the first run, create a protected GitHub environment named `apk-release` with the authorized
+Expo `EXPO_TOKEN`, configure the Android signing keystore on EAS, and commit the public OTA certificate
+according to the signing section below. Never commit the private key. The new EAS profile uses the
+production API settings with a separate OTA channel and does not auto-increment the store build version.
+The workflow verifies the APK signature, rejects debuggable APKs, and attaches the APK and SHA-256 checksum
+to an unpublished draft. It never updates a published release or replaces an existing asset. Review the
+draft before publishing; this is a public repository. Nothing submits to a store.
+
 ## What the client must provide
 
 | Item | Who owns it | Used for |
