@@ -275,7 +275,11 @@ export function SettingsScreen() {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+            <TouchableOpacity
+              style={styles.logoutBtn}
+              onPress={handleLogout}
+              testID="settings-sign-out"
+            >
               <LogOut size={16} color={colors.danger} strokeWidth={1.75} />
               <Text style={styles.logoutText}>Sign Out of Supporters</Text>
             </TouchableOpacity>

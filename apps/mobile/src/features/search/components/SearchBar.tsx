@@ -54,6 +54,7 @@ export function SearchBar({ initialQuery = '', onSubmit, autoFocus }: SearchBarP
           autoCapitalize="none"
           autoCorrect={false}
           autoFocus={autoFocus}
+          testID="search-input"
           accessibilityLabel="Search businesses, products, services and posts"
           className="pl-10 pr-10"
         />

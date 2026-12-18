@@ -189,6 +189,7 @@ export function OptionPicker({
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: isSelected }}
+                      testID="option-picker-item"
                       className={cn(
                         'min-h-11 flex-row items-center justify-between px-3.5 py-2.5',
                         isSelected && 'bg-primary/10',

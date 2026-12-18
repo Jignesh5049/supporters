@@ -88,6 +88,7 @@ export function BusinessHero({
                 size="sm"
                 disabled={isFollowBusy}
                 onPress={onToggleFollow}
+                testID="business-follow-button"
                 accessibilityLabel={
                   isFollowing ? `Unfollow ${business.name}` : `Follow ${business.name}`
                 }
@@ -166,7 +167,12 @@ export function BusinessHero({
           </Button>
         </View>
 
-        <Button className="mt-3" onPress={onEnquiry} accessibilityLabel="Send enquiry">
+        <Button
+          className="mt-3"
+          onPress={onEnquiry}
+          accessibilityLabel="Send enquiry"
+          testID="business-enquiry-button"
+        >
           <Text>Send enquiry</Text>
         </Button>
       </View>

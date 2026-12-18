@@ -1,0 +1,58 @@
+# The full 3-step sign-up from the guest home screen, ending on the onboarding screen.
+# Env: NAME (optional), PASSWORD (optional). Uses a random unregistered phone number and reads the
+# OTP through subflows/enter-otp.yaml. The stack must run with BREACHED_PASSWORD_CHECK=false.
+appId: com.supporters.app
+env:
+  NAME: Maestro Tester
+  PASSWORD: Maestro-E2e-7391-Pass
+---
+- runFlow: launch-clean.yaml
+- runScript: ../scripts/random-phone.js # output.phone, a number nobody has registered
+- tapOn:
+    id: header-sign-in
+- tapOn:
+    id: auth-tab-register
+# Step 1 of 3: name and number, then the OTP
+- tapOn:
+    id: signup-name-input
+- inputText: ${NAME}
+- tapOn:
+    id: signup-phone-input
+- inputText: ${output.phone}
+- hideKeyboard
+- tapOn:
+    id: signup-send-code
+- runFlow:
+    file: enter-otp.yaml
+    env:
+      PHONE: ${output.phone}
+# Step 2 of 3: password
+- extendedWaitUntil:
+    visible:
+      id: signup-password-input
+    timeout: 20000
+- tapOn:
+    id: signup-password-input
+- inputText: ${PASSWORD}
+- tapOn:
+    id: signup-confirm-password-input
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: signup-password-continue
+# Step 3 of 3: date of birth, then create the account
+- extendedWaitUntil:
+    visible:
+      id: signup-dob-input
+    timeout: 20000
+- tapOn:
+    id: signup-dob-input
+- inputText: 15/06/1995
+- hideKeyboard
+- tapOn:
+    id: signup-submit
+# A new account goes straight to first-run setup.
+- extendedWaitUntil:
+    visible:
+      id: onboarding-start
+    timeout: 30000

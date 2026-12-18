@@ -1,0 +1,20 @@
+# Journey: browse the home feed and open a post. Needs the demo posts from `pnpm db:seed:demo`.
+appId: com.supporters.app
+tags: [feed, smoke]
+---
+- runFlow: ../subflows/login.yaml
+- tapOn:
+    id: tab-home
+- extendedWaitUntil:
+    visible:
+      id: post-open
+    timeout: 30000
+- tapOn:
+    id: post-open
+- extendedWaitUntil:
+    visible:
+      id: post-detail-screen
+    timeout: 20000
+- back
+- assertVisible:
+    id: tab-home

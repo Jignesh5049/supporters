@@ -1,0 +1,20 @@
+# Journey: open Settings from the menu and sign out; the app goes back to the guest state.
+appId: com.supporters.app
+tags: [auth, smoke]
+---
+- runFlow: ../subflows/login.yaml
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: drawer-settings
+- scrollUntilVisible:
+    element:
+      id: settings-sign-out
+- tapOn:
+    id: settings-sign-out
+# The confirmation is a native alert; its buttons are matched by text.
+- tapOn: Sign out
+- extendedWaitUntil:
+    visible:
+      id: header-sign-in
+    timeout: 30000

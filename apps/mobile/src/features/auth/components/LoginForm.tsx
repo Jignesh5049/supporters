@@ -102,6 +102,7 @@ export function LoginForm({ onSuccess, onForgotPassword }: LoginFormProps) {
                 keyboardType="email-address"
                 textContentType="username"
                 autoComplete="username"
+                testID="login-identifier-input"
                 accessibilityLabel="Mobile number or email"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -151,6 +152,7 @@ export function LoginForm({ onSuccess, onForgotPassword }: LoginFormProps) {
                 secureTextEntry={!showPassword}
                 textContentType="password"
                 autoComplete="current-password"
+                testID="login-password-input"
                 accessibilityLabel="Password"
                 autoCapitalize="none"
                 editable={!isSubmitting}
@@ -183,6 +185,7 @@ export function LoginForm({ onSuccess, onForgotPassword }: LoginFormProps) {
         disabled={isSubmitting}
         activeOpacity={0.85}
         accessibilityRole="button"
+        testID="login-submit"
         accessibilityLabel="Sign in"
       >
         {isSubmitting ? (

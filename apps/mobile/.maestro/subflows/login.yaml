@@ -1,0 +1,27 @@
+# Signs in with a seeded demo account from the guest home screen. The defaults are the demo buyer
+# that `pnpm db:seed` creates; the password is the shared local-only demo password, not a secret.
+# Override with `maestro test -e E2E_LOGIN=... -e E2E_PASSWORD=...`.
+appId: com.supporters.app
+env:
+  E2E_LOGIN: '9000000002'
+  E2E_PASSWORD: supporters-demo-password
+---
+- runFlow: launch-clean.yaml
+- tapOn:
+    id: header-sign-in
+- tapOn:
+    id: login-identifier-input
+- inputText: ${E2E_LOGIN}
+- tapOn:
+    id: login-password-input
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: login-submit
+# Signed in = the guest "Sign in" button is gone and the tab bar shows.
+- extendedWaitUntil:
+    notVisible:
+      id: header-sign-in
+    timeout: 30000
+- assertVisible:
+    id: tab-profile

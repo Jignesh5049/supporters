@@ -205,6 +205,7 @@ export function DrawerMenu() {
                 <TouchableOpacity
                   style={styles.menuItem}
                   onPress={() => handleNavigate('settings')}
+                  testID="drawer-settings"
                 >
                   <Settings size={18} color={colors.textSecondary} strokeWidth={1.75} />
                   <Text style={styles.menuItemText}>Settings & Preferences</Text>

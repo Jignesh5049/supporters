@@ -151,7 +151,11 @@ export function PostDetailScreen() {
   const items = comments.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
-    <KeyboardAvoidingView behavior="padding" className="bg-background flex-1">
+    <KeyboardAvoidingView
+      behavior="padding"
+      className="bg-background flex-1"
+      testID="post-detail-screen"
+    >
       <Header />
       <FlatList
         data={items}

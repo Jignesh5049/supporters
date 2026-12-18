@@ -288,6 +288,7 @@ function Step1ContactForm({
                 placeholder="e.g. Ramesh Patel"
                 placeholderTextColor="#9CA3AF"
                 autoCapitalize="words"
+                testID="signup-name-input"
                 accessibilityLabel="Full name"
                 editable={!isSubmitting}
               />
@@ -319,6 +320,7 @@ function Step1ContactForm({
                 keyboardType="phone-pad"
                 textContentType="telephoneNumber"
                 autoComplete="tel-national"
+                testID="signup-phone-input"
                 accessibilityLabel="Mobile number"
                 autoCorrect={false}
                 editable={!isSubmitting}
@@ -342,6 +344,7 @@ function Step1ContactForm({
         disabled={isSubmitting}
         activeOpacity={0.85}
         accessibilityRole="button"
+        testID="signup-send-code"
         accessibilityLabel={isSameVerifiedPhone ? 'Continue' : 'Send Verification Code'}
       >
         {isSubmitting ? (
@@ -460,6 +463,7 @@ function Step1OtpForm({
                 autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
                 maxLength={OTP.digits}
                 autoFocus
+                testID="signup-otp-input"
                 accessibilityLabel="Confirmation code"
                 editable={!isSubmitting}
               />
@@ -482,6 +486,7 @@ function Step1OtpForm({
         disabled={isSubmitting}
         activeOpacity={0.85}
         accessibilityRole="button"
+        testID="signup-verify-otp"
         accessibilityLabel="Verify and Continue"
       >
         {isSubmitting ? (
@@ -546,6 +551,7 @@ function Step2PasswordForm({
                 textContentType="newPassword"
                 autoComplete="new-password"
                 autoCapitalize="none"
+                testID="signup-password-input"
                 accessibilityLabel="Password"
               />
               <TouchableOpacity
@@ -591,6 +597,7 @@ function Step2PasswordForm({
                 textContentType="newPassword"
                 autoComplete="new-password"
                 autoCapitalize="none"
+                testID="signup-confirm-password-input"
                 accessibilityLabel="Confirm password"
               />
               <TouchableOpacity
@@ -638,6 +645,7 @@ function Step2PasswordForm({
           }
           activeOpacity={0.85}
           accessibilityRole="button"
+          testID="signup-password-continue"
           accessibilityLabel="Continue"
         >
           <View style={styles.buttonRow}>
@@ -739,6 +747,7 @@ function Step3DetailsForm({
                 placeholderTextColor="#9CA3AF"
                 keyboardType="number-pad"
                 maxLength={10}
+                testID="signup-dob-input"
                 accessibilityLabel="Date of birth"
                 editable={!isSubmitting}
               />
@@ -846,6 +855,7 @@ function Step3DetailsForm({
           disabled={isSubmitting}
           activeOpacity={0.85}
           accessibilityRole="button"
+          testID="signup-submit"
           accessibilityLabel="Create Account"
         >
           {isSubmitting ? (

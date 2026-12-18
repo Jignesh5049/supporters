@@ -115,7 +115,7 @@ export function BusinessDetailScreen() {
     );
 
   return (
-    <SafeAreaView className="bg-background flex-1">
+    <SafeAreaView className="bg-background flex-1" testID="business-screen">
       <TopBar title={data.name} />
       <KeyboardAvoidingView behavior="padding" className="flex-1">
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">

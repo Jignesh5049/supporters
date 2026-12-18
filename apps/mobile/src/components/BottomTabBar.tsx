@@ -38,6 +38,7 @@ export function BottomTabBar() {
                 style={styles.tabButton}
                 activeOpacity={0.85}
                 accessibilityRole="button"
+                testID="tab-create"
                 accessibilityLabel="Create"
               >
                 <View style={styles.actionIconContainer}>
@@ -55,6 +56,7 @@ export function BottomTabBar() {
             <TouchableOpacity
               key={tab.key}
               onPress={() => navigate(tab.key as any)}
+              testID={`tab-${tab.key}`}
               style={styles.tabButton}
               activeOpacity={0.7}
             >
