@@ -88,12 +88,14 @@ export function ChatComposer({
         maxLength={TEXT_LIMITS.message.max}
         editable={!disabled}
         className="bg-muted text-foreground placeholder:text-muted-foreground max-h-32 min-h-11 flex-1 rounded-2xl px-4 py-2.5 text-sm"
+        testID="chat-composer-input"
         accessibilityLabel="Message"
       />
       <Button
         size="icon"
         onPress={handleSend}
         disabled={!canSend}
+        testID="chat-send"
         accessibilityLabel="Send message"
       >
         <Icon as={SendHorizontal} size={18} className="text-primary-foreground" />

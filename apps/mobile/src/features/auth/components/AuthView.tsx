@@ -124,6 +124,7 @@ export function AuthView({
                   onPress={() => onViewChange('login')}
                   activeOpacity={0.85}
                   accessibilityRole="tab"
+                  testID="auth-tab-login"
                   accessibilityState={{ selected: view === 'login' }}
                 >
                   <Text style={[styles.tabText, view === 'login' && styles.tabTextActive]}>
@@ -135,6 +136,7 @@ export function AuthView({
                   onPress={() => onViewChange('register')}
                   activeOpacity={0.85}
                   accessibilityRole="tab"
+                  testID="auth-tab-register"
                   accessibilityState={{ selected: view === 'register' }}
                 >
                   <Text style={[styles.tabText, view === 'register' && styles.tabTextActive]}>

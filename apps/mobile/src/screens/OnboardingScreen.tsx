@@ -91,6 +91,7 @@ export function OnboardingScreen() {
                       setCityId(null);
                     }}
                     accessibilityRole="button"
+                    testID="onboarding-state-chip"
                     accessibilityState={{ selected: isSelected }}
                   >
                     <Text style={[styles.cityChipText, isSelected && styles.cityChipTextSelected]}>
@@ -112,6 +113,7 @@ export function OnboardingScreen() {
                     style={[styles.cityChip, isSelected && styles.cityChipSelected]}
                     onPress={() => setCityId(city.id)}
                     accessibilityRole="button"
+                    testID="onboarding-city-chip"
                     accessibilityState={{ selected: isSelected }}
                   >
                     <Text style={[styles.cityChipText, isSelected && styles.cityChipTextSelected]}>
@@ -139,6 +141,7 @@ export function OnboardingScreen() {
                   style={[styles.categoryRow, isSelected && styles.categoryRowSelected]}
                   onPress={() => toggle(cat.id)}
                   accessibilityRole="checkbox"
+                  testID="onboarding-category-row"
                   accessibilityState={{ checked: isSelected }}
                 >
                   <Text
@@ -159,6 +162,7 @@ export function OnboardingScreen() {
       <View style={styles.footer}>
         <TouchableOpacity
           style={[styles.continueButton, isSubmitting && styles.buttonDisabled]}
+          testID="onboarding-start"
           onPress={() => void save()}
           disabled={isSubmitting}
           accessibilityRole="button"
@@ -172,7 +176,12 @@ export function OnboardingScreen() {
             </View>
           )}
         </TouchableOpacity>
-        <TouchableOpacity onPress={finish} disabled={isSubmitting} accessibilityRole="button">
+        <TouchableOpacity
+          onPress={finish}
+          disabled={isSubmitting}
+          accessibilityRole="button"
+          testID="onboarding-skip"
+        >
           <Text style={styles.skipText}>Skip for now</Text>
         </TouchableOpacity>
       </View>

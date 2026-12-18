@@ -45,6 +45,7 @@ export function BusinessResultRow({ business }: { business: BusinessCard }) {
     <Pressable
       onPress={() => router.push(`/business/${seg(business.slug)}`)}
       accessibilityRole="button"
+      testID="search-result-business"
       accessibilityLabel={`Open ${business.name}`}
       className="border-border min-h-11 flex-row items-center gap-3 border-b px-4 py-3"
     >

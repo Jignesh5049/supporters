@@ -1,0 +1,9 @@
+# Journey: search from Discover and open a business. Needs `pnpm db:seed:demo` and a search index
+# (`pnpm search:reindex`); "Sharma Spice Mills" is one of the demo businesses.
+appId: com.supporters.app
+tags: [discover, smoke]
+---
+- runFlow: ../subflows/login.yaml
+- runFlow: ../subflows/open-business.yaml
+- assertVisible:
+    id: business-follow-button

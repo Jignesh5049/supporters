@@ -42,6 +42,7 @@ export function DiscoverScreen() {
         <Text variant="h4">Discover</Text>
         <Pressable
           onPress={() => router.push('/search')}
+          testID="discover-search-bar"
           accessibilityRole="search"
           accessibilityLabel="Search businesses, products, services and posts"
           className="border-input bg-background mt-2 min-h-11 flex-row items-center gap-2 rounded-md border px-3"

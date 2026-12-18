@@ -226,6 +226,7 @@ function EnquiryForm({ target, onClose }: { target: EnquiryTarget; onClose: () =
               maxLength={ENQUIRY_MESSAGE.max}
               numberOfLines={5}
               placeholder="Quantity, specifications, delivery timeline, GST invoice…"
+              testID="enquiry-message-input"
               accessibilityLabel="Message"
             />
           </FormField>
@@ -273,7 +274,12 @@ function EnquiryForm({ target, onClose }: { target: EnquiryTarget; onClose: () =
           >
             <Text>Cancel</Text>
           </Button>
-          <Button className="flex-1" onPress={handleSubmit} disabled={create.isPending}>
+          <Button
+            className="flex-1"
+            onPress={handleSubmit}
+            disabled={create.isPending}
+            testID="enquiry-submit"
+          >
             <Text>{create.isPending ? 'Sending' : 'Send enquiry'}</Text>
           </Button>
         </View>

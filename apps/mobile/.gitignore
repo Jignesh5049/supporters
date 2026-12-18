@@ -48,3 +48,6 @@ yarn-error.*
 code-signing/*key*
 code-signing/*.pem
 !code-signing/certificate.pem
+
+# Maestro end-to-end state (logs, pid files)
+.maestro/.state/

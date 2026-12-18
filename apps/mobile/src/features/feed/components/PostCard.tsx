@@ -110,6 +110,7 @@ function PostCardView({
         onPress={onOpenPost ? () => onOpenPost(post.id) : undefined}
         disabled={!onOpenPost}
         accessibilityRole={onOpenPost ? 'button' : undefined}
+        testID="post-open"
         accessibilityLabel={onOpenPost ? 'Open post' : undefined}
       >
         {post.body ? (

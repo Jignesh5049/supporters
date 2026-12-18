@@ -23,6 +23,7 @@ export function Header() {
           onPress={() => setDrawerOpen(true)}
           style={styles.iconButton}
           activeOpacity={0.7}
+          testID="header-menu"
           accessibilityLabel="Open Navigation Menu"
         >
           <Menu size={22} color={colors.textPrimary} strokeWidth={1.75} />
@@ -48,6 +49,7 @@ export function Header() {
             style={styles.signInBtn}
             activeOpacity={0.8}
             accessibilityRole="button"
+            testID="header-sign-in"
             accessibilityLabel="Sign in"
           >
             <Text style={styles.signInBtnText}>Sign in</Text>

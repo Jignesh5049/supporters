@@ -1,0 +1,23 @@
+# Journey: follow a business, see the button flip, unfollow it again (leaves the data as found).
+appId: com.supporters.app
+tags: [social]
+env:
+  E2E_BUSINESS_QUERY: Sharma
+---
+- runFlow: ../subflows/login.yaml
+- runFlow: ../subflows/open-business.yaml
+- tapOn:
+    id: business-follow-button
+# The button's accessibility label changes from "Follow <name>" to "Unfollow <name>".
+- extendedWaitUntil:
+    visible:
+      id: business-follow-button
+      text: 'Unfollow .*'
+    timeout: 15000
+- tapOn:
+    id: business-follow-button
+- extendedWaitUntil:
+    visible:
+      id: business-follow-button
+      text: 'Follow .*'
+    timeout: 15000

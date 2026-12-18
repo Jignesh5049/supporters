@@ -1,0 +1,32 @@
+# Journey: first-run setup after sign-up. Pick a state, a city and an industry, then start exploring.
+# Needs the reference data (states, cities, categories) that `pnpm db:seed` loads.
+appId: com.supporters.app
+tags: [onboarding]
+---
+- runFlow:
+    file: ../subflows/sign-up.yaml
+    env:
+      NAME: Onboarding Tester
+# The first state chip, then the first city of that state, then the first industry.
+- tapOn:
+    id: onboarding-state-chip
+- extendedWaitUntil:
+    visible:
+      id: onboarding-city-chip
+    timeout: 15000
+- tapOn:
+    id: onboarding-city-chip
+- scrollUntilVisible:
+    element:
+      id: onboarding-category-row
+- tapOn:
+    id: onboarding-category-row
+- tapOn:
+    id: onboarding-start
+# Setup done: the home tab with the tab bar.
+- extendedWaitUntil:
+    visible:
+      id: tab-home
+    timeout: 30000
+- assertNotVisible:
+    id: onboarding-start

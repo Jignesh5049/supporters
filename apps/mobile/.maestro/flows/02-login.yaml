@@ -1,0 +1,14 @@
+# Journey: an existing user signs in with mobile number and password; the session survives a restart.
+appId: com.supporters.app
+tags: [auth, smoke]
+---
+- runFlow: ../subflows/login.yaml
+# The refresh token is stored on the device, so a cold start is still signed in.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: tab-profile
+    timeout: 60000
+- assertNotVisible:
+    id: header-sign-in
