@@ -14,4 +14,7 @@ regexes = [
   # (apps/api/src/test/helpers.ts). It protects nothing: the fake provider only exists in tests and
   # local development, and production refuses it.
   '''whsec_test_0123456789abcdef0123456789abcdef''',
+  # The throwaway password the Maestro end-to-end flows sign test users up with
+  # (apps/mobile/.maestro/subflows/sign-up.yaml). It only exists on the local or CI test stack.
+  '''Maestro-E2e-7391-Pass''',
 ]
