@@ -10,6 +10,8 @@ name: Mobile end-to-end (Maestro)
 # apps/mobile/.maestro. OTPs come from the API's own dev log, never from an SMS. No secrets are
 # used; every credential is a local throwaway. It never talks to staging or production.
 on:
+  push:
+    branches: [e2e-first-run]
   workflow_dispatch:
     inputs:
       tags:
