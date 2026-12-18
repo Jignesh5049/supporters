@@ -55,3 +55,6 @@ overrides:
   # ws 7.x and 8.x before the fixes (GHSA-37g9-w4hg-h9qr).
   'ws@>=7.0.0 <7.5.14': 7.5.14
   'ws@>=8.0.0 <8.23.0': 8.23.1
+  # vite dev server remote code execution (GHSA-p4f5-76q4-ffq7), reached through
+  # @sentry/nextjs > @sentry/cloudflare and the test runners. Remove when the parents bump it.
+  'vite@>=8.3.0 <8.3.7': 8.3.7
