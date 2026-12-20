@@ -23,6 +23,7 @@ coverage/
 
 # Secrets and keys
 *.pem
+!apps/mobile/code-signing/certificate.pem
 
 # Logs
 npm-debug.log*
