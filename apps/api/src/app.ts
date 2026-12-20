@@ -39,7 +39,13 @@ import {
   HibpPasswordChecker,
 } from './modules/auth/passwords';
 import { SessionService } from './modules/auth/session.service';
-import { ConsoleSmsSender, Msg91SmsSender, type SmsSender } from './modules/auth/sms';
+import {
+  ConnectOtpSmsSender,
+  ConsoleSmsSender,
+  Msg91SmsSender,
+  type SmsLogger,
+  type SmsSender,
+} from './modules/auth/sms';
 import { discoverRoutes } from './modules/discover/discover.routes';
 import { DiscoverService } from './modules/discover/discover.service';
 import { analyticsRoutes } from './modules/analytics/analytics.routes';
@@ -187,6 +193,7 @@ const SENSITIVE_FIELDS = [
   'authkey',
   'mobile',
   'MSG91_AUTH_KEY',
+  'CONNECTOTP_API_KEY',
 ];
 
 /** Backend spec, Data protection: logs never carry credentials, tokens, OTPs, contact or payout details. */
@@ -199,7 +206,14 @@ export const REDACT_PATHS = [
   ...SENSITIVE_FIELDS.flatMap((field) => [field, `*.${field}`, `*.*.${field}`]),
 ];
 
-function smsFromEnv(env: Env): SmsSender {
+function smsFromEnv(env: Env, log: SmsLogger): SmsSender {
+  if (env.SMS_PROVIDER === 'connectotp' && env.CONNECTOTP_API_KEY) {
+    return new ConnectOtpSmsSender({
+      apiKey: env.CONNECTOTP_API_KEY,
+      baseUrl: env.CONNECTOTP_BASE_URL,
+      log,
+    });
+  }
   if (env.SMS_PROVIDER === 'msg91' && env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID) {
     return new Msg91SmsSender({ authKey: env.MSG91_AUTH_KEY, templateId: env.MSG91_TEMPLATE_ID });
   }
@@ -261,7 +275,7 @@ export async function buildApp(options: BuildAppOptions) {
     app.prisma,
     app.valkey,
     app.limiter,
-    options.sms ?? smsFromEnv(env),
+    options.sms ?? smsFromEnv(env, app.log),
     env.OTP_HMAC_KEY,
     app.log,
   );

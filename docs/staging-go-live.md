@@ -10,15 +10,15 @@ first.** No real secret goes into git, a chat, a ticket or `terraform.tfvars`.
 
 ## 0. What must exist first (client)
 
-| Needed                                                                                       | Why                                                                                          | Blocks          |
-| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------- |
-| AWS account owned by the client, root MFA on, Identity Center access for whoever applies     | Everything runs in it (Mumbai, `ap-south-1`)                                                 | step 2 onwards  |
-| A domain, with registrar access to set name servers                                          | `staging.<domain>`, `media-staging.<domain>`, `origin-staging.<domain>`                      | step 2          |
-| An ops mailbox for alarms (`alert_emails`)                                                   | SNS alarm and budget mails                                                                   | step 4          |
-| The GitHub repository name and permission to create Environments                             | OIDC trust and the `staging` environment                                                     | step 7          |
-| MSG91 account and a DLT-approved OTP template                                                | Real OTP SMS. **Without it nobody can sign up on staging** (see "OTP on staging")            | sign-up         |
-| SES production access                                                                        | Real email. Until it is granted, mail goes only to verified addresses                        | email           |
-| Razorpay and RazorpayX test keys (`rzp_test_`)                                               | Premium and payout flows against the real providers                                          | Premium, payouts |
+| Needed                                                                                     | Why                                                                                            | Blocks           |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ---------------- |
+| AWS account owned by the client, root MFA on, Identity Center access for whoever applies   | Everything runs in it (Mumbai, `ap-south-1`)                                                   | step 2 onwards   |
+| A domain, with registrar access to set name servers                                        | `staging.<domain>`, `media-staging.<domain>`, `origin-staging.<domain>`                        | step 2           |
+| An ops mailbox for alarms (`alert_emails`)                                                 | SNS alarm and budget mails                                                                     | step 4           |
+| The GitHub repository name and permission to create Environments                           | OIDC trust and the `staging` environment                                                       | step 7           |
+| ConnectOTP account, prepaid credits and an `otp:send` secret key (MSG91 + DLT comes later) | Real OTP SMS. **Without an SMS provider nobody can sign up on staging** (see "OTP on staging") | sign-up          |
+| SES production access                                                                      | Real email. Until it is granted, mail goes only to verified addresses                          | email            |
+| Razorpay and RazorpayX test keys (`rzp_test_`)                                             | Premium and payout flows against the real providers                                            | Premium, payouts |
 
 ## 1. Tools on the machine that runs Terraform
 
@@ -76,7 +76,7 @@ aws ssm put-parameter --name /supporters/staging/<NAME> --type SecureString \
   --key-id alias/supporters-staging --overwrite --value file://value.txt
 ```
 
-Delete the temporary files afterwards. `MEILI_SEARCH_KEY` and `MEILI_INDEX_KEY` can hold a 16+ character placeholder until step 8. Leave the Razorpay, RazorpayX, MSG91 and Sentry parameters unset until you have them: the app boots without them and the related endpoints answer 503.
+Delete the temporary files afterwards. `MEILI_SEARCH_KEY` and `MEILI_INDEX_KEY` can hold a 16+ character placeholder until step 8. Leave the Razorpay, RazorpayX, MSG91, ConnectOTP and Sentry parameters unset until you have them: the app boots without them and the related endpoints answer 503.
 
 ## 6. Database role
 
@@ -87,12 +87,12 @@ From a Session Manager shell on the server (`aws ssm start-session --target <ins
 
 Settings, Secrets and variables, Actions:
 
-| Where                 | Name                  | Value                                                                    |
-| --------------------- | --------------------- | ------------------------------------------------------------------------ |
-| Repository variable   | `DEPLOY_ENABLED`      | `true` (set this last)                                                   |
-| Repository variable   | `AWS_REGION`          | `ap-south-1`                                                             |
-| Environment `staging` | `AWS_DEPLOY_ROLE_ARN` | `github_deploy_role_arn`                                                 |
-| Environment `staging` | `EC2_INSTANCE_ID`     | `instance_id`                                                            |
+| Where                 | Name                  | Value                                                                         |
+| --------------------- | --------------------- | ----------------------------------------------------------------------------- |
+| Repository variable   | `DEPLOY_ENABLED`      | `true` (set this last)                                                        |
+| Repository variable   | `AWS_REGION`          | `ap-south-1`                                                                  |
+| Environment `staging` | `AWS_DEPLOY_ROLE_ARN` | `github_deploy_role_arn`                                                      |
+| Environment `staging` | `EC2_INSTANCE_ID`     | `instance_id`                                                                 |
 | Environment `staging` | `PUBLIC_URL`          | `https://staging.<domain>` (enables the outside-in health check and rollback) |
 
 Create the `staging` Environment first, so the OIDC subject `repo:<org>/<repo>:environment:staging` matches.
@@ -115,7 +115,11 @@ Create the `staging` Environment first, so the OIDC subject `repo:<org>/<repo>:e
 
 ## Known gaps to close before this works end to end
 
-1. **OTP on staging.** The API refuses the console SMS provider on deployed environments, so until MSG91 and the DLT template are live, sign-up on staging cannot send a code. Options, to decide with the client: wait for MSG91 and DLT (usually one to two weeks), or add a staging-only allow-list of test phone numbers with a fixed code behind an explicit flag that production refuses at boot. The second needs a small code change and a security review; do not enable it without one.
+1. **OTP on staging.** The API refuses the console SMS provider on deployed environments. Decision: use ConnectOTP for now (no DLT needed on our side; MSG91 and its DLT registration stay as the later provider). To enable it:
+   1. Create an account at https://connectotp.com, buy prepaid credits and create a secret key with the `otp:send` scope. Cost is about 0.27 INR per SMS plus 18% GST; when credits run out OTPs silently stop arriving (the API logs `insufficient_credits` at fatal level and sends it to Sentry), so watch the balance.
+   2. Store the key (never in git, chat or shell history you share): `aws ssm put-parameter --name /supporters/staging/CONNECTOTP_API_KEY --type SecureString --overwrite --value "<sk_live_...>"` (use `--cli-input-json` or a prompt-read variable to keep it out of history).
+   3. Set `SMS_PROVIDER=connectotp` for staging the same way as the other parameters, then redeploy. Staging accepts `sk_test_` keys (nothing is sent); production refuses them at boot.
+   4. Privacy: phone numbers and OTP codes are processed by ConnectOTP as a third party. List it in the privacy policy and the DPDP processing records before real users sign up.
 2. **Domain consistency.** `apps/mobile/eas.json` still names `staging.supporters.in` and `supporters.in` for `EXPO_PUBLIC_API_URL`. If the client's domain differs, change those two values and set `EXPO_PUBLIC_WEB_ORIGIN` (for example `https://staging.<domain>`) on the profile; share links and the app's deep-link domain (`app.config.js`) follow it. The deep-link domain files on the web server must match.
 
 ## Pointing the app at staging

@@ -113,7 +113,7 @@ resource "aws_vpc_security_group_ingress_rule" "app_https_from_cloudfront" {
   to_port           = 443
 }
 
-# The server must reach ECR, SSM, S3, SES, Razorpay, MSG91 and Expo Push, and there is no NAT,
+# The server must reach ECR, SSM, S3, SES, Razorpay, MSG91, ConnectOTP and Expo Push, and there is no NAT,
 # so it needs outbound internet access directly.
 resource "aws_vpc_security_group_egress_rule" "app_all" {
   security_group_id = aws_security_group.app.id

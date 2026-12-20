@@ -72,6 +72,15 @@ OTPs print to the terminal (`[dev sms] ...`); MSG91 replaces this on staging and
 - **The client must provide**: a MSG91 account with an auth key, and a TRAI DLT registration: principal entity, a 6-character sender/header, and an approved OTP content template (the OTP is the `##OTP##` variable) whose template id goes in `MSG91_TEMPLATE_ID`. DLT approval takes days, so start early. Message text must match the approved template exactly or carriers drop it.
 - On first use, send to a real number on staging and confirm the response is `{"type":"success"}` and the template renders; the response shape was written from MSG91's public docs, not tested live.
 
+## SMS (ConnectOTP)
+
+`SMS_PROVIDER=connectotp` sends OTPs through [ConnectOTP](https://docs.connectotp.com) (`ConnectOtpSmsSender`), which texts +91 numbers from its own DLT-registered sender (it shows as CNCTOT), so no DLT registration is needed on our side. MSG91 stays as the later provider.
+
+- Needs `CONNECTOTP_API_KEY` (`sk_live_...`, scope `otp:send`); `CONNECTOTP_BASE_URL` is optional (default `https://api.connectotp.com`). Boot fails if the key is missing or malformed, and on production if it is `sk_test_...` (a test key sends no SMS). Staging may use either.
+- Sends the E.164 phone and the code `otp.service` generated, with `valid_minutes` = our OTP TTL rounded up (max 60) and `Idempotency-Key` = the OTP row id. 4 s timeout; timeouts, network errors and 5xx are retried twice with backoff using the same key (so no second SMS); 4xx are never retried. The send is not awaited by `/v1/auth/otp/send`, so the response stays uniform and never depends on the provider.
+- Failures are logged with the provider's `request_id` and error code only, never the phone, code or key. `insufficient_credits`, `invalid_api_key`, `api_key_expired`, `insufficient_scope` and `org_paused` are logged at fatal level and sent to Sentry (when a DSN is set): the account needs attention. `phone_rate_limited` (5 per phone per hour) is logged at error level.
+- Unverified against the live service until an account exists. First check on staging: send to a real number, confirm the SMS arrives from CNCTOT.
+
 ## Notifications in short
 
 - Domain events (`enquiry.created`, `enquiry.replied`, `message.created`, `follow.created`, `post.liked`, `comment.created`, `security.login`, `security.password_changed`) are written to `outbox_events` in the same transaction as the change (`recordEvent` in `src/modules/notifications/outbox.ts`). Payloads hold ids only.
@@ -156,6 +165,7 @@ Full notes, lifecycle table and the open questions for the client's accountant: 
 - `GET /v1/admin/payments` and `POST /v1/admin/payments/:id/refund` (first purchase, 7 days, full amount, audit-logged).
 - `premium.activated` (once per subscription, for referrals) and `premium.refunded` go through the outbox; payloads are in `docs/payments.md` and `packages/shared`.
 - Locally: `PAYMENTS_PROVIDER=fake` and any `RAZORPAY_WEBHOOK_SECRET` of 16+ characters; `POST /v1/dev/payments/fake/complete` "pays" a pending checkout through the real webhook path.
+
 ## Referrals, wallet and payouts in short
 
 - Every user has an 8-character referral code (`GET /v1/me/referrals`, created on first use, case-insensitive). It is entered at signup only (`referralCode` on `POST /v1/auth/register`); an unknown code is a 400 before the OTP is spent.

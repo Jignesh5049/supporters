@@ -10,11 +10,11 @@ Status: proposal. Nothing here has been applied to AWS. Detail lives in [`infra/
 
 ## 1. Environments and promotion
 
-| Environment | Source | Deploys | Purpose |
-| --- | --- | --- | --- |
-| local | any branch | none | `docker compose`/pnpm dev |
-| staging | `dev` | automatic on every merge to `dev` (`deploy.yml`) | integration, client demos, mobile `preview` builds |
-| production | `main`, tagged `vX.Y.Z` | tag push or manual run, **required reviewer** on the `production` GitHub Environment | live |
+| Environment | Source                  | Deploys                                                                              | Purpose                                            |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| local       | any branch              | none                                                                                 | `docker compose`/pnpm dev                          |
+| staging     | `dev`                   | automatic on every merge to `dev` (`deploy.yml`)                                     | integration, client demos, mobile `preview` builds |
+| production  | `main`, tagged `vX.Y.Z` | tag push or manual run, **required reviewer** on the `production` GitHub Environment | live                                               |
 
 Recommendation:
 
@@ -83,25 +83,25 @@ Add, cheapest first:
 
 From `infra/README.md`; confirm in the AWS Pricing Calculator before sign-off.
 
-| | Staging (night stop) | Production launch tier |
-| --- | --- | --- |
-| EC2 (t4g.small / t4g.large), volume, public IPv4 | about 12 | about 55-60 |
-| RDS db.t4g.micro, 20 GB | about 10 | about 16 |
-| WAF (5 rules + ACL) | about 10 | about 10 |
-| S3, CloudFront, Route 53 | about 2 | about 6 |
-| KMS keys, CloudWatch, flow logs, ECR | about 5 | about 10 |
-| GuardDuty, Inspector, CloudTrail, Budgets | (account-level, in production) | about 8-10 |
-| **Total** | **about 35-40** | **about 100-110** |
+|                                                  | Staging (night stop)           | Production launch tier |
+| ------------------------------------------------ | ------------------------------ | ---------------------- |
+| EC2 (t4g.small / t4g.large), volume, public IPv4 | about 12                       | about 55-60            |
+| RDS db.t4g.micro, 20 GB                          | about 10                       | about 16               |
+| WAF (5 rules + ACL)                              | about 10                       | about 10               |
+| S3, CloudFront, Route 53                         | about 2                        | about 6                |
+| KMS keys, CloudWatch, flow logs, ECR             | about 5                        | about 10               |
+| GuardDuty, Inspector, CloudTrail, Budgets        | (account-level, in production) | about 8-10             |
+| **Total**                                        | **about 35-40**                | **about 100-110**      |
 
 Total for both environments about **$140-150/month** at launch, versus the spec's $70 for production alone (the spec leaves WAF and security services out and under-prices on-demand EC2). Levers: Compute Savings Plan after 2-3 months (about -30% on EC2), AWS Activate credits, drop WAF on staging (-$10), Multi-AZ RDS adds about $16 when the client wants it.
 
 ## 9. What to do first (recommended order)
 
-1. **Unblock the client items** (calendar time, not effort): AWS account + Identity Center, domain/registrar access, ops mailbox, MSG91 + DLT registration (1-2 weeks, the real critical path for sign-up), SES production access request, Razorpay test keys.
+1. **Unblock the client items** (calendar time, not effort): AWS account + Identity Center, domain/registrar access, ops mailbox, MSG91 + DLT registration (weeks, the real critical path for sign-up on production; staging uses ConnectOTP meanwhile), SES production access request, Razorpay test keys.
 2. Merge PR #159 (reference-data seed and web-origin) and the lock-file PR.
 3. Bootstrap + first `plan` for staging; fix whatever the real API rejects.
 4. Apply staging, set secrets, first manual deploy, smoke test per `staging-go-live.md`.
-5. Decide the staging OTP approach (below). Without MSG91 live, nobody can sign up on staging.
+5. Staging OTP approach is decided (below, decision 2: ConnectOTP). Without an SMS provider configured, nobody can sign up on staging.
 6. External uptime check, alert routing, Sentry DSNs.
 7. Restore drill on staging; then production apply.
 8. Promote-not-rebuild and the infra `plan` job.
@@ -109,7 +109,7 @@ Total for both environments about **$140-150/month** at launch, versus the spec'
 ## Decisions for the user
 
 1. **One AWS account or two?** Recommendation: one account (cost, simplicity) now, with the roots already split so moving production later is a state move.
-2. **Staging OTP until MSG91/DLT is live:** wait, or build a flag-gated test-phone allow-list (needs a security review, production must refuse it at boot)? Recommendation: build it, because DLT takes weeks and blocks all staging testing. It is small.
+2. **Staging OTP until MSG91/DLT is live: decided, ConnectOTP for now.** It texts +91 numbers from its own DLT-registered sender, so no DLT is needed on our side, and no test-phone allow-list or fixed-code bypass is built. MSG91 stays as the later provider (`SMS_PROVIDER=msg91`). Cost about 0.27 INR per SMS plus 18% GST on prepaid credits (a few hundred INR a month at staging volume). Phone numbers and OTP codes are processed by a third party, so the privacy policy and DPDP records must list ConnectOTP. See staging-go-live.md, "OTP on staging".
 3. **Monthly budget to tell the client:** plan on about $110 production (about $145 with staging), not the spec's $70. Which figure goes in `monthly_budget_usd`?
 4. **RPO/RTO:** are 15 minutes / 4 hours acceptable for launch, with Multi-AZ deferred?
 5. **Release flow:** merge-commit `dev` -> `main` and tag from `main`, with production gated by you as reviewer. OK?

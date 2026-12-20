@@ -88,7 +88,7 @@ const envSchema = z
       .optional(),
     /** Check new passwords against Have I Been Pwned's k-anonymity range API. */
     BREACHED_PASSWORD_CHECK: booleanString.default(true),
-    SMS_PROVIDER: z.enum(['console', 'msg91']).default('console'),
+    SMS_PROVIDER: z.enum(['console', 'msg91', 'connectotp']).default('console'),
     /** MSG91 (India, DLT). All three are required when SMS_PROVIDER is msg91. */
     MSG91_AUTH_KEY: z.string().min(8).optional(),
     MSG91_TEMPLATE_ID: z.string().min(1).max(64).optional(),
@@ -96,6 +96,10 @@ const envSchema = z
       .string()
       .regex(/^[A-Za-z0-9]{6}$/, 'must be the 6-character DLT header')
       .optional(),
+    /** ConnectOTP (https://docs.connectotp.com). The key is required when SMS_PROVIDER is connectotp. */
+    /** Checked only when SMS_PROVIDER is connectotp: the SSM placeholder must not break other setups. */
+    CONNECTOTP_API_KEY: z.string().optional(),
+    CONNECTOTP_BASE_URL: z.url().default('https://api.connectotp.com'),
     /** The one private media bucket (backend spec, Security: Uploads). */
     S3_BUCKET: z.string().min(3).max(63),
     S3_REGION: z.string().min(1).default('ap-south-1'),
@@ -266,6 +270,27 @@ const envSchema = z
         if (!env[name]) {
           ctx.addIssue({ code: 'custom', path: [name], message: 'is required for msg91' });
         }
+      }
+    }
+    if (env.SMS_PROVIDER === 'connectotp') {
+      if (!env.CONNECTOTP_API_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CONNECTOTP_API_KEY'],
+          message: 'is required for connectotp',
+        });
+      } else if (!/^sk_(live|test)_\S{8,}$/.test(env.CONNECTOTP_API_KEY)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CONNECTOTP_API_KEY'],
+          message: 'must start with sk_live_ or sk_test_',
+        });
+      } else if (env.NODE_ENV === 'production' && env.CONNECTOTP_API_KEY.startsWith('sk_test_')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CONNECTOTP_API_KEY'],
+          message: 'a sk_test_ key sends no SMS and is refused in production',
+        });
       }
     }
     if (isDeployed && env.PAYMENTS_PROVIDER === 'fake') {

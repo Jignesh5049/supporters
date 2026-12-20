@@ -61,7 +61,7 @@ export class OtpService {
   async issue(purpose: OtpPurpose, phone: string) {
     const code = randomDigits(OTP.digits);
     const now = new Date();
-    await this.prisma.$transaction([
+    const [, row] = await this.prisma.$transaction([
       this.prisma.otpCode.updateMany({
         where: { target: phone, purpose, consumedAt: null },
         data: { consumedAt: now },
@@ -77,9 +77,11 @@ export class OtpService {
     ]);
     // Not awaited: response time must not depend on the SMS provider, or it
     // would reveal whether a code was sent. Production moves this to a queue.
-    this.sms.sendOtp(phone, code).catch((error: unknown) => {
-      this.log.error({ err: error, purpose }, 'otp sms failed');
-    });
+    this.sms
+      .sendOtp(phone, code, { idempotencyKey: row.id, ttlSec: OTP.ttlSec })
+      .catch((error: unknown) => {
+        this.log.error({ err: error, purpose }, 'otp sms failed');
+      });
   }
 
   private async verifyAttempt(purpose: OtpPurpose, target: string, code: string, now: Date) {

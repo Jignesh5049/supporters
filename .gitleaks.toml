@@ -17,4 +17,7 @@ regexes = [
   # The throwaway password the Maestro end-to-end flows sign test users up with
   # (apps/mobile/.maestro/subflows/sign-up.yaml). It only exists on the local or CI test stack.
   '''Maestro-E2e-7391-Pass''',
+  # Fake ConnectOTP key fixtures in apps/api/src/modules/auth/connectotp.test.ts (they look like
+  # provider keys on purpose, to exercise the format check). They protect nothing.
+  '''sk_(live|test)_0123456789abcdef''',
 ]
