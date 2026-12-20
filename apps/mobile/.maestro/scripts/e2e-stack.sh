@@ -48,6 +48,7 @@ case "${1:-}" in
     set_env SMS_PROVIDER console
     # No outbound call to Have I Been Pwned from CI, and the test password is not a real secret.
     set_env BREACHED_PASSWORD_CHECK false
+    pnpm db:generate
     pnpm db:deploy
     pnpm db:seed
     pnpm db:seed:demo
