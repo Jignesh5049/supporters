@@ -142,6 +142,7 @@ jobs:
           # The OTP helper log and the API log hold throwaway test OTPs only.
           path: |
             apps/mobile/.maestro/.state/report
+            ~/.maestro/tests
             apps/mobile/.maestro/.state/metro.log
             apps/mobile/.maestro/.state/api.log
           if-no-files-found: warn

@@ -185,7 +185,11 @@ export function AuthView({
                       <Text style={styles.welcomeDesc}>
                         Browse the feed, search products and services, and send enquiries.
                       </Text>
-                      <TouchableOpacity style={styles.welcomeOutlineBtn} onPress={onWelcomeExplore}>
+                      <TouchableOpacity
+                        style={styles.welcomeOutlineBtn}
+                        onPress={onWelcomeExplore}
+                        testID="welcome-explore"
+                      >
                         <Text style={styles.welcomeOutlineText}>Explore Supporters</Text>
                       </TouchableOpacity>
                     </View>
@@ -198,7 +202,11 @@ export function AuthView({
                       <Text style={styles.welcomeDesc}>
                         Create your business page to list products and services and get found.
                       </Text>
-                      <TouchableOpacity style={styles.welcomePrimaryBtn} onPress={onWelcomeSell}>
+                      <TouchableOpacity
+                        style={styles.welcomePrimaryBtn}
+                        onPress={onWelcomeSell}
+                        testID="welcome-sell"
+                      >
                         <Text style={styles.welcomePrimaryText}>Create business page</Text>
                       </TouchableOpacity>
                     </View>

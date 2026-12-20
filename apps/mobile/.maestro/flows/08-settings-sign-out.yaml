@@ -13,7 +13,8 @@ tags: [auth, smoke]
 - tapOn:
     id: settings-sign-out
 # The confirmation is a native alert; its buttons are matched by text.
-- tapOn: Sign out
+# Android may upper-case dialog buttons, so match the label case-insensitively.
+- tapOn: '(?i)sign out'
 - extendedWaitUntil:
     visible:
       id: header-sign-in

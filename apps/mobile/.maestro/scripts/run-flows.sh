@@ -23,5 +23,6 @@ maestro test \
   --format junit \
   --output "$report/junit.xml" \
   --debug-output "$report/debug" \
+  --test-output-dir "$report/output" \
   "$@" \
   "$root/apps/mobile/.maestro"

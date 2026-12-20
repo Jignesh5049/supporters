@@ -5,6 +5,12 @@ env:
 ---
 - tapOn:
     id: tab-discover
+- waitForAnimationToEnd
+- takeScreenshot: after-discover-tab
+- extendedWaitUntil:
+    visible:
+      id: discover-search-bar
+    timeout: 30000
 - tapOn:
     id: discover-search-bar
 - tapOn:
