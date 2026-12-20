@@ -51,7 +51,13 @@ env:
 - hideKeyboard
 - tapOn:
     id: signup-submit
-# A new account goes straight to first-run setup.
+# A new account sees the "Account ready" step in the sign-in modal; Explore opens first-run setup.
+- extendedWaitUntil:
+    visible:
+      id: welcome-explore
+    timeout: 30000
+- tapOn:
+    id: welcome-explore
 - extendedWaitUntil:
     visible:
       id: onboarding-start

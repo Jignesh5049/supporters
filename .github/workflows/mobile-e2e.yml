@@ -104,6 +104,8 @@ jobs:
 
       - name: Start Metro and warm up the JavaScript bundle
         working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_E2E: 'true'
         run: |
           set -euo pipefail
           mkdir -p .maestro/.state
@@ -142,6 +144,7 @@ jobs:
           # The OTP helper log and the API log hold throwaway test OTPs only.
           path: |
             apps/mobile/.maestro/.state/report
+            ~/.maestro/tests
             apps/mobile/.maestro/.state/metro.log
             apps/mobile/.maestro/.state/api.log
           if-no-files-found: warn
