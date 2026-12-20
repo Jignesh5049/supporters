@@ -1,6 +1,7 @@
 import '../global.css';
 import '../src/lib/nativewind';
 import React, { useEffect } from 'react';
+import { LogBox } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
@@ -27,6 +28,10 @@ import { RealtimeBridge } from '../src/features/messages/components/RealtimeBrid
 
 /** Expo Router renders this when any screen below throws; every route inherits it. */
 export { ErrorFallback as ErrorBoundary };
+
+// End-to-end runs (Maestro, debug build only) hide LogBox: its toasts and full-screen errors cover
+// the tab bar and native dialogs and swallow taps. __DEV__ is false in release builds.
+if (__DEV__ && process.env.EXPO_PUBLIC_E2E === 'true') LogBox.ignoreAllLogs();
 
 // Crash reporting starts before the first render so launch crashes are caught too.
 initSentry();

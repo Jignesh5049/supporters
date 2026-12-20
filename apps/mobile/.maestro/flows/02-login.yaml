@@ -10,5 +10,7 @@ tags: [auth, smoke]
     visible:
       id: tab-profile
     timeout: 60000
-- assertNotVisible:
-    id: header-sign-in
+- extendedWaitUntil:
+    notVisible:
+      id: header-sign-in
+    timeout: 30000

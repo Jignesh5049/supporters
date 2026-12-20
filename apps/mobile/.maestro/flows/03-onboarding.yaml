@@ -7,9 +7,9 @@ tags: [onboarding]
     file: ../subflows/sign-up.yaml
     env:
       NAME: Onboarding Tester
-# The first state chip, then the first city of that state, then the first industry.
-- tapOn:
-    id: onboarding-state-chip
+# A state that has cities in the seed data (Andaman and Nicobar, the first chip, has none), then
+# its first city, then the first industry.
+- tapOn: Rajasthan
 - extendedWaitUntil:
     visible:
       id: onboarding-city-chip

@@ -104,6 +104,8 @@ jobs:
 
       - name: Start Metro and warm up the JavaScript bundle
         working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_E2E: 'true'
         run: |
           set -euo pipefail
           mkdir -p .maestro/.state
