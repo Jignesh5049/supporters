@@ -41,6 +41,7 @@ variable "secret_names" {
     "RAZORPAYX_KEY_SECRET",
     "RAZORPAYX_ACCOUNT_NUMBER",
     "MSG91_AUTH_KEY",
+    "CONNECTOTP_API_KEY",
     "VAPID_PRIVATE_KEY",
     "EXPO_ACCESS_TOKEN",
     "SENTRY_DSN",

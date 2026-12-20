@@ -107,6 +107,8 @@ services:
       - MSG91_AUTH_KEY
       - MSG91_TEMPLATE_ID
       - MSG91_SENDER_ID
+      - CONNECTOTP_API_KEY
+      - CONNECTOTP_BASE_URL
       - S3_REGION
       - S3_ENDPOINT
       - S3_FORCE_PATH_STYLE

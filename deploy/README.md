@@ -8,15 +8,15 @@ CloudFront ──443, X-Origin-Verify──▶ Caddy ──/v1/*, /health──�
                                                  worker (same image as api) ──▶ valkey, meilisearch, RDS
 ```
 
-| File | What it is |
-| --- | --- |
-| `compose.prod.yml` | The stack: `caddy`, `web`, `api`, `worker`, `valkey`, `meilisearch`, plus the one-shot `migrate` job |
-| `start.sh` | Rolls the stack to an image tag: secrets from SSM, migration once, health-checked rollout, rollback |
-| `caddy/` | Caddy build (Route 53 DNS plugin), `Caddyfile` and its TLS snippets |
-| `cloudwatch/amazon-cloudwatch-agent.json` | Container logs (30-day retention) and memory/disk metrics |
-| `compose.smoke.yml`, `smoke.sh` | Local production-like test with fake secrets, PostgreSQL and MinIO |
-| `env.example` | Every parameter the stack reads |
-| `migrate/` | Pins the Prisma CLI used by the migrate image |
+| File                                      | What it is                                                                                           |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `compose.prod.yml`                        | The stack: `caddy`, `web`, `api`, `worker`, `valkey`, `meilisearch`, plus the one-shot `migrate` job |
+| `start.sh`                                | Rolls the stack to an image tag: secrets from SSM, migration once, health-checked rollout, rollback  |
+| `caddy/`                                  | Caddy build (Route 53 DNS plugin), `Caddyfile` and its TLS snippets                                  |
+| `cloudwatch/amazon-cloudwatch-agent.json` | Container logs (30-day retention) and memory/disk metrics                                            |
+| `compose.smoke.yml`, `smoke.sh`           | Local production-like test with fake secrets, PostgreSQL and MinIO                                   |
+| `env.example`                             | Every parameter the stack reads                                                                      |
+| `migrate/`                                | Pins the Prisma CLI used by the migrate image                                                        |
 
 ## Contract with the Terraform stack (`infra/`)
 
@@ -40,38 +40,38 @@ What this directory expects from the infrastructure, and what it provides.
 
 ## Environments
 
-| | staging | production |
-| --- | --- | --- |
-| Deploys | automatically on merge to `dev` | a `v*` tag, or a manual run with a required reviewer |
-| SSM path | `/supporters/staging` | `/supporters/production` |
-| Server | `t4g.small` + `db.t4g.micro` | `t4g.large` + `db.t4g.micro` |
+|          | staging                         | production                                           |
+| -------- | ------------------------------- | ---------------------------------------------------- |
+| Deploys  | automatically on merge to `dev` | a `v*` tag, or a manual run with a required reviewer |
+| SSM path | `/supporters/staging`           | `/supporters/production`                             |
+| Server   | `t4g.small` + `db.t4g.micro`    | `t4g.large` + `db.t4g.micro`                         |
 
 ## Deploy workflow
 
 `.github/workflows/deploy.yml` builds the four images on a Graviton (arm64) runner, scans each with Trivy (**a CRITICAL finding that has a fix stops the release**; HIGH findings are listed), pushes to ECR through **GitHub OIDC** (no long-lived keys), copies the release's `/deploy/` files out of the `migrate` image onto the server and runs `start.sh` through SSM Run Command. `start.sh` rolls back by itself when the new containers are not healthy; the workflow also checks `$PUBLIC_URL/health` from outside and rolls back to the previous tag if that fails.
 
-| Trigger | Environment | Image tag |
-| --- | --- | --- |
-| push to `dev` | `staging`, automatic | `sha-<12 chars of the commit>` |
-| push of a tag `vX.Y.Z` | `production`, after a reviewer approves | the tag |
-| manual run | the chosen environment (production waits for a reviewer) | `sha-<commit>`, or an existing tag given as `image_tag` (that is the rollback) |
-| pull request | none: images are built and scanned, nothing is pushed | `pr-<n>` |
+| Trigger                | Environment                                              | Image tag                                                                      |
+| ---------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| push to `dev`          | `staging`, automatic                                     | `sha-<12 chars of the commit>`                                                 |
+| push of a tag `vX.Y.Z` | `production`, after a reviewer approves                  | the tag                                                                        |
+| manual run             | the chosen environment (production waits for a reviewer) | `sha-<commit>`, or an existing tag given as `image_tag` (that is the rollback) |
+| pull request           | none: images are built and scanned, nothing is pushed    | `pr-<n>`                                                                       |
 
 The workflow is **inert until configured**: without the repository variable `DEPLOY_ENABLED=true`, a push or manual run ends with a notice in the run summary, and pull requests still get the build-and-scan check. `deploy-smoke.yml` runs `smoke.sh` on pull requests with no credentials.
 
 **One-time setup in GitHub** (Settings → Secrets and variables → Actions, and Environments):
 
-| Where | Name | Value |
-| --- | --- | --- |
-| Repository variable | `DEPLOY_ENABLED` | `true` when you want deploys to run |
-| Repository variable | `AWS_REGION` | `ap-south-1` (the default) |
-| Environment `staging`, `production` | `AWS_DEPLOY_ROLE_ARN` | the OIDC role for that environment (`arn:aws:iam::<account-id>:role/...`) |
-| Environment `staging`, `production` | `EC2_INSTANCE_ID` | `i-...` of that environment's server |
-| Environment (optional) | `PUBLIC_URL` | `https://<domain>`: enables the outside-in health check and rollback |
-| Environment (optional) | `ECR_REPOSITORY_NS` | repository namespace, default `supporters` |
-| Environment (optional) | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` | the browser DSN is baked into that environment's web image |
-| Environment secret (optional) | `SENTRY_AUTH_TOKEN` | enables source map upload during the web build; without it no maps are uploaded or shipped |
-| Environment `production` | required reviewers | at least one person; also restrict deployment branches/tags to `v*` |
+| Where                               | Name                                                     | Value                                                                                      |
+| ----------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Repository variable                 | `DEPLOY_ENABLED`                                         | `true` when you want deploys to run                                                        |
+| Repository variable                 | `AWS_REGION`                                             | `ap-south-1` (the default)                                                                 |
+| Environment `staging`, `production` | `AWS_DEPLOY_ROLE_ARN`                                    | the OIDC role for that environment (`arn:aws:iam::<account-id>:role/...`)                  |
+| Environment `staging`, `production` | `EC2_INSTANCE_ID`                                        | `i-...` of that environment's server                                                       |
+| Environment (optional)              | `PUBLIC_URL`                                             | `https://<domain>`: enables the outside-in health check and rollback                       |
+| Environment (optional)              | `ECR_REPOSITORY_NS`                                      | repository namespace, default `supporters`                                                 |
+| Environment (optional)              | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` | the browser DSN is baked into that environment's web image                                 |
+| Environment secret (optional)       | `SENTRY_AUTH_TOKEN`                                      | enables source map upload during the web build; without it no maps are uploaded or shipped |
+| Environment `production`            | required reviewers                                       | at least one person; also restrict deployment branches/tags to `v*`                        |
 
 The OIDC role trusts `token.actions.githubusercontent.com` with the subject `repo:<owner>/<repo>:environment:<name>` and may only push to the four ECR repositories and run `ssm:SendCommand` / `ssm:GetCommandInvocation` against its own instance. It never receives the SSM secrets: the server reads those with its own instance role.
 
@@ -114,6 +114,7 @@ Order matters. Staging first.
    ```
 
    Create the application database role by hand with `CONNECT` and DML rights only (see `infra/README.md`) and store its URL as `DATABASE_URL`. `MEILI_SEARCH_KEY` and `MEILI_INDEX_KEY` can hold a placeholder of 16+ characters for now.
+
 3. Run the **Deploy** workflow for the environment (or push to `dev` for staging). The first run creates the volumes, runs all migrations, starts the stack and fails the health wait if a parameter is wrong. The log names the problem.
 4. Create the scoped search keys and indexes once, from a Session Manager shell (`aws ssm start-session --target <instance-id>`):
 
@@ -122,7 +123,8 @@ Order matters. Staging first.
    ```
 
    Put the two printed keys in SSM (`MEILI_SEARCH_KEY`, `MEILI_INDEX_KEY`) and run the deploy again so the API and worker get them.
-4b. Load reference data: `sudo /opt/supporters/ops.sh staging seed-reference`.
+   4b. Load reference data: `sudo /opt/supporters/ops.sh staging seed-reference`.
+
 5. Create the first admin: `sudo /opt/supporters/ops.sh staging create-admin --help`.
 6. Smoke the public URL: `https://<domain>/health`, `https://<domain>/`, and sign up.
 
@@ -130,14 +132,14 @@ Order matters. Staging first.
 
 `ops.sh <env> <command>` runs a one-off command in the current API image with the same secrets, on the same networks:
 
-| Command | What it does |
-| --- | --- |
-| `search-init` | Creates the scoped Meilisearch keys and indexes (needs `MEILI_MASTER_KEY`, which only this command passes) |
-| `reindex` | Rebuilds the search indexes from PostgreSQL |
-| `seed-reference` | Loads states, cities and the starter categories (idempotent, no users). Production needs `--production` because the category list is a placeholder |
-| `create-admin ...` | Creates an admin account (`node dist/scripts/create-admin.js`) |
-| `status` | `docker compose ps` for the stack |
-| `logs <service>` | Recent container logs |
+| Command            | What it does                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search-init`      | Creates the scoped Meilisearch keys and indexes (needs `MEILI_MASTER_KEY`, which only this command passes)                                         |
+| `reindex`          | Rebuilds the search indexes from PostgreSQL                                                                                                        |
+| `seed-reference`   | Loads states, cities and the starter categories (idempotent, no users). Production needs `--production` because the category list is a placeholder |
+| `create-admin ...` | Creates an admin account (`node dist/scripts/create-admin.js`)                                                                                     |
+| `status`           | `docker compose ps` for the stack                                                                                                                  |
+| `logs <service>`   | Recent container logs                                                                                                                              |
 
 ### Viewing logs
 
@@ -150,6 +152,7 @@ Order matters. Staging first.
   ```
 
   Every API request carries `requestId` (also returned to clients in `x-request-id`): `filter log like /<requestId>/`.
+
 - **On the server** (Session Manager): `sudo /opt/supporters/ops.sh <env> logs api`. Docker keeps 5 × 10 MB per container.
 
 ### Rolling back
@@ -183,18 +186,18 @@ deploy/smoke.sh                      # builds the four images, ~5 minutes cold
 SMOKE_SKIP_BUILD=1 deploy/smoke.sh   # reuse them
 ```
 
-Uses fake secrets, PostgreSQL and MinIO, Caddy's internal CA, and checks the origin-secret rejection, `/health`, `/ready`, a signup through Caddy, and the web home page. Needs Docker and `openssl`. Because the API refuses to boot in staging or production until MSG91 exists, the smoke test runs it with `NODE_ENV=development`.
+Uses fake secrets, PostgreSQL and MinIO, Caddy's internal CA, and checks the origin-secret rejection, `/health`, `/ready`, a signup through Caddy, and the web home page. Needs Docker and `openssl`. Because the API refuses to boot in staging or production until an SMS provider exists (ConnectOTP or MSG91), the smoke test runs it with `NODE_ENV=development`.
 
 ## Common failures
 
-| Symptom | Likely cause and fix |
-| --- | --- |
-| `missing required parameters: ...` | The SSM parameter is empty or absent. Names only are logged. |
-| `MIGRATION FAILED` | Read the migrate output above it. The old release is untouched. Fix forward (a new migration) and redeploy; a failed migration is never retried by itself. |
-| API unhealthy, log says `Invalid environment: ...` | A variable is wrong; the message names the variable, never its value. API in `staging`/`production` also refuses `SMS_PROVIDER=console`. The worker refuses the passthrough media processor there, and uploads stay `processing` while no worker is running, so check that the `worker` container is up. |
-| API cannot reach RDS (`self-signed certificate in certificate chain`) | `/etc/supporters/rds-global-bundle.pem` missing or stale: delete it and redeploy (it is re-downloaded). |
-| Caddy restarts, log says `acme` or `route53` errors | The instance role lacks the Route 53 permission, IMDS hop limit is not 2, or `ACME_DNS_ZONE_ID`/`ORIGIN_DOMAIN` is wrong. Caddy keeps its certificate in `caddy-data`. |
-| CloudFront returns 502 | Caddy is not up, the certificate for `origin.<domain>` is missing, or the security group is not allowing CloudFront. |
-| CloudFront returns 504 or a 5xx for every request while Caddy is healthy | `X-Origin-Verify` in CloudFront does not match `ORIGIN_VERIFY_SECRET`: Caddy drops those requests. |
-| `another deploy is running` (exit 75) | Wait, or check `docker ps` for a stuck `migrate` container. |
-| Disk full | `docker image prune` (images only, never `--volumes`). The deploy already prunes old images. |
+| Symptom                                                                  | Likely cause and fix                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `missing required parameters: ...`                                       | The SSM parameter is empty or absent. Names only are logged.                                                                                                                                                                                                                                             |
+| `MIGRATION FAILED`                                                       | Read the migrate output above it. The old release is untouched. Fix forward (a new migration) and redeploy; a failed migration is never retried by itself.                                                                                                                                               |
+| API unhealthy, log says `Invalid environment: ...`                       | A variable is wrong; the message names the variable, never its value. API in `staging`/`production` also refuses `SMS_PROVIDER=console`. The worker refuses the passthrough media processor there, and uploads stay `processing` while no worker is running, so check that the `worker` container is up. |
+| API cannot reach RDS (`self-signed certificate in certificate chain`)    | `/etc/supporters/rds-global-bundle.pem` missing or stale: delete it and redeploy (it is re-downloaded).                                                                                                                                                                                                  |
+| Caddy restarts, log says `acme` or `route53` errors                      | The instance role lacks the Route 53 permission, IMDS hop limit is not 2, or `ACME_DNS_ZONE_ID`/`ORIGIN_DOMAIN` is wrong. Caddy keeps its certificate in `caddy-data`.                                                                                                                                   |
+| CloudFront returns 502                                                   | Caddy is not up, the certificate for `origin.<domain>` is missing, or the security group is not allowing CloudFront.                                                                                                                                                                                     |
+| CloudFront returns 504 or a 5xx for every request while Caddy is healthy | `X-Origin-Verify` in CloudFront does not match `ORIGIN_VERIFY_SECRET`: Caddy drops those requests.                                                                                                                                                                                                       |
+| `another deploy is running` (exit 75)                                    | Wait, or check `docker ps` for a stuck `migrate` container.                                                                                                                                                                                                                                              |
+| Disk full                                                                | `docker image prune` (images only, never `--volumes`). The deploy already prunes old images.                                                                                                                                                                                                             |
