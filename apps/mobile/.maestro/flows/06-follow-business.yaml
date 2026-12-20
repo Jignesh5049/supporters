@@ -1,5 +1,5 @@
 # Journey: follow a business, see the button flip, unfollow it again (leaves the data as found).
-appId: com.supporters.app
+appId: in.supporters.app
 tags: [social]
 env:
   E2E_BUSINESS_QUERY: Sharma

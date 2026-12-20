@@ -1,5 +1,5 @@
 # Journey: browse the home feed and open a post. Needs the demo posts from `pnpm db:seed:demo`.
-appId: com.supporters.app
+appId: in.supporters.app
 tags: [feed, smoke]
 ---
 - runFlow: ../subflows/login.yaml

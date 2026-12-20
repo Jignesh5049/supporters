@@ -1,5 +1,5 @@
 # From the home screen, searches for E2E_BUSINESS_QUERY and opens the first business hit.
-appId: com.supporters.app
+appId: in.supporters.app
 env:
   E2E_BUSINESS_QUERY: Sharma
 ---

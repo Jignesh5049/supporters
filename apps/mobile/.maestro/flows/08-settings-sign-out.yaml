@@ -1,5 +1,5 @@
 # Journey: open Settings from the menu and sign out; the app goes back to the guest state.
-appId: com.supporters.app
+appId: in.supporters.app
 tags: [auth, smoke]
 ---
 - runFlow: ../subflows/login.yaml

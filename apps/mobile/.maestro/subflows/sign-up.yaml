@@ -1,7 +1,7 @@
 # The full 3-step sign-up from the guest home screen, ending on the onboarding screen.
 # Env: NAME (optional), PASSWORD (optional). Uses a random unregistered phone number and reads the
 # OTP through subflows/enter-otp.yaml. The stack must run with BREACHED_PASSWORD_CHECK=false.
-appId: com.supporters.app
+appId: in.supporters.app
 env:
   NAME: Maestro Tester
   PASSWORD: Maestro-E2e-7391-Pass
