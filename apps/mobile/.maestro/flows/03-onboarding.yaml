@@ -10,10 +10,11 @@ tags: [onboarding]
 # A state that has cities in the seed data (Andaman and Nicobar, the first chip, has none), then
 # its first city, then the first industry.
 - tapOn: Rajasthan
-- extendedWaitUntil:
-    visible:
+# The city chips render below the state chips, off screen.
+- scrollUntilVisible:
+    element:
       id: onboarding-city-chip
-    timeout: 15000
+    timeout: 30000
 - tapOn:
     id: onboarding-city-chip
 - scrollUntilVisible:
