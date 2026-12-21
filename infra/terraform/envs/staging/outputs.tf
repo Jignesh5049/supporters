@@ -48,3 +48,13 @@ output "github_deploy_role_arn" {
   value       = module.deploy_access.role_arn
 }
 
+
+output "ecr_repository_urls" {
+  description = "ECR repository URL per image (null unless manage_account_resources is true)."
+  value       = one(module.registry[*].repository_urls)
+}
+
+output "budget_alerts_topic_arn" {
+  description = "SNS topic for the 90% budget alert; subscribe a phone with aws sns subscribe --protocol sms (null unless manage_account_resources is true)."
+  value       = one(module.baseline[*].budget_alerts_topic_arn)
+}

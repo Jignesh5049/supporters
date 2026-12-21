@@ -183,3 +183,33 @@ module "night_schedule" {
   start_hour    = var.night_schedule_start_hour
   enabled       = var.night_schedule_enabled
 }
+
+# Account-wide resources. Production owns them by default; while staging is the only environment,
+# set manage_account_resources = true here and leave it false in production (see infra/README.md).
+module "registry" {
+  count  = var.manage_account_resources ? 1 : 0
+  source = "../../modules/registry"
+
+  prefix      = var.ecr_repository_prefix
+  kms_key_arn = module.secrets.kms_key_arn
+}
+
+module "baseline" {
+  count  = var.manage_account_resources ? 1 : 0
+  source = "../../modules/baseline"
+
+  name               = "supporters"
+  kms_key_arn        = module.secrets.kms_key_arn
+  alerts_topic_arn   = module.monitoring.alerts_topic_arn
+  monthly_budget_usd = var.monthly_budget_usd
+  budget_emails      = var.alert_emails
+}
+
+module "email" {
+  count  = var.manage_account_resources ? 1 : 0
+  source = "../../modules/email"
+
+  domain             = var.domain
+  zone_id            = data.aws_route53_zone.this.zone_id
+  dmarc_report_email = var.dmarc_report_email
+}

@@ -50,5 +50,5 @@ output "github_deploy_role_arn" {
 
 output "ecr_repository_urls" {
   description = "ECR repository URL per image."
-  value       = module.registry.repository_urls
+  value       = one(module.registry[*].repository_urls)
 }

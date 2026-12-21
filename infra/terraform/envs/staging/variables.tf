@@ -91,3 +91,21 @@ variable "night_schedule_start_hour" {
   type        = number
   default     = 8
 }
+
+variable "manage_account_resources" {
+  description = "Create the account-wide resources here: the ECR repositories, the SES domain identity and records, and the CloudTrail, GuardDuty and Budgets baseline. Exactly one root per account sets this to true; the other must leave it false (they would collide)."
+  type        = bool
+  default     = false
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly cost target in USD when manage_account_resources is true. AWS Budgets alerts at 80%, 90% and 100%."
+  type        = number
+  default     = 50
+}
+
+variable "dmarc_report_email" {
+  description = "Mailbox for DMARC aggregate reports when manage_account_resources is true. Empty omits the rua tag."
+  type        = string
+  default     = ""
+}

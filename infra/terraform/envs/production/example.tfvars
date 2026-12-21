@@ -25,3 +25,6 @@ monthly_budget_usd = 100
 
 # GitHub repository whose "production" environment may deploy.
 github_repository = "<org>/<repo>"
+
+# Set to false if envs/staging manages the account-wide resources (ECR, SES, CloudTrail, GuardDuty, Budgets).
+manage_account_resources = true
