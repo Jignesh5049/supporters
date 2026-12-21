@@ -1,5 +1,5 @@
 # Journey: a new buyer creates an account with a mobile number and an OTP, and lands on onboarding.
-appId: com.supporters.app
+appId: in.supporters.app
 tags: [auth, smoke]
 ---
 - runFlow: ../subflows/sign-up.yaml

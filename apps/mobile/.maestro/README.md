@@ -87,7 +87,7 @@ users in the throwaway database, which is discarded with the containers.
 - Add a `testID` to the element if it has none, and use `id:` in the flow.
 - Start with `runFlow: ../subflows/login.yaml` for a signed-in flow, or `launch-clean.yaml`.
 - Use `extendedWaitUntil` with a timeout for anything that waits on the network.
-- The app id is `com.supporters.app`. A preview build (`com.supporters.app.preview`) needs the id
+- The app id is `in.supporters.app`. A preview build (`in.supporters.app.preview`) needs the id
   changed in each flow header.
 
 ## Maestro Cloud instead of the emulator job

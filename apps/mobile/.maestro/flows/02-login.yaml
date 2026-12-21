@@ -1,5 +1,5 @@
 # Journey: an existing user signs in with mobile number and password; the session survives a restart.
-appId: com.supporters.app
+appId: in.supporters.app
 tags: [auth, smoke]
 ---
 - runFlow: ../subflows/login.yaml

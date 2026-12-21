@@ -1,6 +1,6 @@
 # A fresh install state: wipes app data (session, MMKV, query cache) and starts the app at the
 # guest home screen. Every flow starts here so no flow depends on another one.
-appId: com.supporters.app
+appId: in.supporters.app
 ---
 - launchApp:
     clearState: true

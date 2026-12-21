@@ -2,6 +2,8 @@
 
 How the Supporters app (`apps/mobile`) gets from a merged PR to the stores. The pipeline is built and tested, but **nothing has been run against EAS**: the client has not yet provided the accounts below. Spec: [mobile spec, Build and release](specs/mobile-spec.md#build-and-release). Store privacy answers: [release/store-privacy.md](release/store-privacy.md).
 
+> **Android package id is final: `in.supporters.app`.** It replaces the earlier `com.supporters.app` and matches the client's domain `supporters.in`. Google Play locks the package name once the app is published, so it can never change afterwards. The Play app record **must be created with exactly `in.supporters.app`**. The preview build uses `in.supporters.app.preview`. The iOS bundle identifier is unchanged (`com.supporters.app`) because iOS is out of scope for the launch.
+
 ## What is in the repo
 
 | Piece | File | Notes |
@@ -39,7 +41,7 @@ draft before publishing; this is a public repository. Nothing submits to a store
 | --- | --- | --- |
 | Apple Developer Program membership (organisation) | Client | App Store Connect app, certificates, TestFlight. Needs a D-U-N-S number for an organisation. |
 | App Store Connect app record for `com.supporters.app` | Client creates, we fill | Gives the numeric `ascAppId` for `eas.json`. |
-| Google Play Console developer account | Client | Play app record for `com.supporters.app`, tracks, Play App Signing. |
+| Google Play Console developer account | Client | Play app record for `in.supporters.app`, tracks, Play App Signing. |
 | Play service account (JSON key) | Client creates in Play Console → API access | Uploaded to EAS credentials, **not** kept in git. |
 | Expo organisation and project | Client owns the org; project id is already in `app.json` | Builds and updates. The org owner invites our developers. |
 | Expo access token (robot user) | Client | `EXPO_TOKEN` secret in the GitHub `production` and `preview` environments. |
@@ -63,7 +65,7 @@ Never write real Apple ids, key paths or JSON keys into `eas.json`. The guard te
 
 ## Test builds on your phone
 
-Every push to `dev` that touches `apps/mobile`, `packages/shared`, `packages/ui-native` or `packages/design-tokens` starts an EAS `preview` build in the cloud, so you never build locally. You can also start one from Actions → "Mobile preview build" → Run workflow. The app installs as **Supporters Preview** (id `com.supporters.app.preview`), next to any store build, talks to the staging API and uses the `preview` update channel. The repository is public, so the APK is **never** attached to a GitHub Release or a public link: only the Expo account that owns the project can open the install page.
+Every push to `dev` that touches `apps/mobile`, `packages/shared`, `packages/ui-native` or `packages/design-tokens` starts an EAS `preview` build in the cloud, so you never build locally. You can also start one from Actions → "Mobile preview build" → Run workflow. The app installs as **Supporters Preview** (id `in.supporters.app.preview`), next to any store build, talks to the staging API and uses the `preview` update channel. The repository is public, so the APK is **never** attached to a GitHub Release or a public link: only the Expo account that owns the project can open the install page.
 
 Set up once:
 

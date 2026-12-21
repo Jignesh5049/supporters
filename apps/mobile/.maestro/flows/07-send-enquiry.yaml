@@ -1,6 +1,6 @@
 # Journey: send an enquiry to a business and land in the conversation. Picks the first product or
 # service the business lists, so it does not depend on a product title.
-appId: com.supporters.app
+appId: in.supporters.app
 tags: [enquiry, smoke]
 env:
   E2E_BUSINESS_QUERY: Sharma

@@ -3,7 +3,7 @@ import { Text } from '@supporters/ui-native/components/text';
 import { Linking, Platform, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const ANDROID_PACKAGE = 'com.supporters.app';
+const ANDROID_PACKAGE = 'in.supporters.app';
 
 /** Shown when the API answers 426: this app version is no longer supported. */
 export function UpdateRequiredScreen() {

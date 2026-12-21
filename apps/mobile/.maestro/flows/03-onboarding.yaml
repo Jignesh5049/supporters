@@ -1,6 +1,6 @@
 # Journey: first-run setup after sign-up. Pick a state, a city and an industry, then start exploring.
 # Needs the reference data (states, cities, categories) that `pnpm db:seed` loads.
-appId: com.supporters.app
+appId: in.supporters.app
 tags: [onboarding]
 ---
 - runFlow:

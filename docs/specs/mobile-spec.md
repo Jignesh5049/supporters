@@ -192,7 +192,7 @@ EAS Build produces every binary and EAS Update ships signed JavaScript-only fixe
 | `preview`     | Release APK              | Staging          | Internal testers through EAS internal distribution                         |
 | `production`  | AAB (Android), IPA (iOS) | Production       | Play Store (internal → closed → production tracks), TestFlight → App Store |
 
-- App identity: Android package `com.supporters.app` (already set) and iOS bundle id `com.supporters.app`. Signing credentials are managed by EAS and never stored in git.
+- App identity: Android package `in.supporters.app` (final, see [release runbook](../release.md)) and iOS bundle id `com.supporters.app`. Signing credentials are managed by EAS and never stored in git.
 - Versioning: semver `version` for users, with `runtimeVersion` from the fingerprint policy so OTA updates only reach compatible binaries.
 - OTA rules: JS and asset fixes only. Anything that touches native modules, permissions or the SDK needs a new store build. Roll out at 10%, then 50%, then 100%, watching Sentry crash-free sessions (target 99.5% or higher).
 - Store readiness: privacy policy URL, a Play Data Safety form and an iOS privacy manifest that match the data we actually collect, an in-app account deletion link (required by both stores), and Android targetSdk 36 (the Expo SDK 58 default).
