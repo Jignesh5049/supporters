@@ -1,5 +1,5 @@
 #!/bin/bash
-# First-boot setup for the Supporters app server (Amazon Linux 2023, arm64).
+# First-boot setup for the Supporters app server (Amazon Linux 2023, arm64 or x86_64).
 # Installs Docker and the CloudWatch agent and prepares /opt/supporters. It does NOT start the
 # application: images and the compose file arrive through the deploy pipeline (SSM Run Command).
 set -euo pipefail
@@ -25,10 +25,11 @@ compose_dir=/usr/local/lib/docker/cli-plugins
 compose_base="https://github.com/docker/compose/releases/download/${docker_compose_version}"
 mkdir -p "$compose_dir"
 tmp=$(mktemp -d)
-curl -fsSL -o "$tmp/docker-compose-linux-aarch64" "$compose_base/docker-compose-linux-aarch64"
-curl -fsSL -o "$tmp/docker-compose-linux-aarch64.sha256" "$compose_base/docker-compose-linux-aarch64.sha256"
-(cd "$tmp" && sha256sum -c docker-compose-linux-aarch64.sha256)
-install -m 0755 "$tmp/docker-compose-linux-aarch64" "$compose_dir/docker-compose"
+compose_file="docker-compose-linux-$(uname -m)"
+curl -fsSL -o "$tmp/$compose_file" "$compose_base/$compose_file"
+curl -fsSL -o "$tmp/$compose_file.sha256" "$compose_base/$compose_file.sha256"
+(cd "$tmp" && sha256sum -c $compose_file.sha256)
+install -m 0755 "$tmp/$compose_file" "$compose_dir/docker-compose"
 rm -rf "$tmp"
 
 # Application directory. The deploy pipeline writes the compose file here.

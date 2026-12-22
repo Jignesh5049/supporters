@@ -1,13 +1,16 @@
 data "aws_region" "current" {}
 data "aws_caller_identity" "current" {}
 
-# Latest Amazon Linux 2023 arm64 image. The instance ignores later AMI releases (see the
+# Latest Amazon Linux 2023 image for the instance type's architecture. The instance ignores later AMI releases (see the
 # lifecycle block) so a new image never replaces a running server; patch with dnf instead.
-data "aws_ssm_parameter" "al2023_arm64" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
+data "aws_ssm_parameter" "al2023" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-${local.arch}"
 }
 
 locals {
+  # Graviton families have a "g" after the generation number (t4g, m7g, c7gn); the rest are x86.
+  arch = can(regex("^[a-z]+[0-9]+g[a-z]*\\.", var.instance_type)) ? "arm64" : "x86_64"
+
   region     = data.aws_region.current.region
   account_id = data.aws_caller_identity.current.account_id
   acme       = var.acme_route53_zone_arn != "" && length(var.acme_challenge_record_names) > 0
@@ -199,7 +202,7 @@ resource "aws_iam_instance_profile" "this" {
 # Server
 # ---------------------------------------------------------------------------
 resource "aws_instance" "this" {
-  ami                    = data.aws_ssm_parameter.al2023_arm64.insecure_value
+  ami                    = data.aws_ssm_parameter.al2023.insecure_value
   instance_type          = var.instance_type
   subnet_id              = var.subnet_id
   vpc_security_group_ids = [var.security_group_id]
