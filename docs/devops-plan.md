@@ -1,6 +1,6 @@
 # DevOps plan (draft for discussion)
 
-Status: proposal. Nothing here has been applied to AWS. Detail lives in [`infra/README.md`](../infra/README.md), [`deploy/README.md`](../deploy/README.md) and the order of work in [`staging-go-live.md`](staging-go-live.md); this page is the decisions and the sequence.
+Status: proposal, partly superseded. **Launch decision:** one environment, `production`, on `supporters.in`, about $50/month; `dev` deploys nowhere and tags on `main` deploy. Sections 1, 8 and 9 below describe the two-environment plan to return to as the site grows; the order of work is in [`staging-go-live.md`](staging-go-live.md).
 
 ## Where the code stands
 

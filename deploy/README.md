@@ -48,13 +48,15 @@ What this directory expects from the infrastructure, and what it provides.
 
 ## Deploy workflow
 
+There is one deployed environment, `production` (the live site). The `staging` values accepted by the scripts are for splitting environments later. Where this page says `staging` for a command, use `production` today. The order to set everything up is in [`docs/staging-go-live.md`](../docs/staging-go-live.md).
+
 `.github/workflows/deploy.yml` builds the four images on a Graviton (arm64) runner, scans each with Trivy (**a CRITICAL finding that has a fix stops the release**; HIGH findings are listed), pushes to ECR through **GitHub OIDC** (no long-lived keys), copies the release's `/deploy/` files out of the `migrate` image onto the server and runs `start.sh` through SSM Run Command. `start.sh` rolls back by itself when the new containers are not healthy; the workflow also checks `$PUBLIC_URL/health` from outside and rolls back to the previous tag if that fails.
 
 | Trigger                | Environment                                              | Image tag                                                                      |
 | ---------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| push to `dev`          | `staging`, automatic                                     | `sha-<12 chars of the commit>`                                                 |
-| push of a tag `vX.Y.Z` | `production`, after a reviewer approves                  | the tag                                                                        |
-| manual run             | the chosen environment (production waits for a reviewer) | `sha-<commit>`, or an existing tag given as `image_tag` (that is the rollback) |
+| push to `dev` | none | |
+| push of a tag `vX.Y.Z` on a commit of `main` | `production`, after a reviewer approves | the tag |
+| manual run (on `main`) | `production`, after a reviewer approves | `sha-<commit>`, or an existing tag given as `image_tag` (that is the rollback) |
 | pull request           | none: images are built and scanned, nothing is pushed    | `pr-<n>`                                                                       |
 
 The workflow is **inert until configured**: without the repository variable `DEPLOY_ENABLED=true`, a push or manual run ends with a notice in the run summary, and pull requests still get the build-and-scan check. `deploy-smoke.yml` runs `smoke.sh` on pull requests with no credentials.
@@ -65,13 +67,13 @@ The workflow is **inert until configured**: without the repository variable `DEP
 | ----------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Repository variable                 | `DEPLOY_ENABLED`                                         | `true` when you want deploys to run                                                        |
 | Repository variable                 | `AWS_REGION`                                             | `ap-south-1` (the default)                                                                 |
-| Environment `staging`, `production` | `AWS_DEPLOY_ROLE_ARN`                                    | the OIDC role for that environment (`arn:aws:iam::<account-id>:role/...`)                  |
-| Environment `staging`, `production` | `EC2_INSTANCE_ID`                                        | `i-...` of that environment's server                                                       |
+| Environment `production` | `AWS_DEPLOY_ROLE_ARN`                                    | the OIDC role for that environment (`arn:aws:iam::<account-id>:role/...`)                  |
+| Environment `production` | `EC2_INSTANCE_ID`                                        | `i-...` of that environment's server                                                       |
 | Environment (optional)              | `PUBLIC_URL`                                             | `https://<domain>`: enables the outside-in health check and rollback                       |
 | Environment (optional)              | `ECR_REPOSITORY_NS`                                      | repository namespace, default `supporters`                                                 |
 | Environment (optional)              | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` | the browser DSN is baked into that environment's web image                                 |
 | Environment secret (optional)       | `SENTRY_AUTH_TOKEN`                                      | enables source map upload during the web build; without it no maps are uploaded or shipped |
-| Environment `production`            | required reviewers                                       | at least one person; also restrict deployment branches/tags to `v*`                        |
+| Environment `production`            | required reviewers                                       | at least one person; allow deployments from branch `main` and tags `v*` only                        |
 
 The OIDC role trusts `token.actions.githubusercontent.com` with the subject `repo:<owner>/<repo>:environment:<name>` and may only push to the four ECR repositories and run `ssm:SendCommand` / `ssm:GetCommandInvocation` against its own instance. It never receives the SSM secrets: the server reads those with its own instance role.
 
@@ -101,7 +103,7 @@ A rollout restarts containers one service at a time, so expect a few seconds of 
 
 ## First deploy of an environment
 
-Order matters. Staging first.
+Order matters.
 
 1. Terraform applied (`infra/README.md`). Check the instance shows up in Systems Manager.
 2. Fill in the secret parameters (`env.example`). Generate keys locally, never on a shared machine:
@@ -115,7 +117,7 @@ Order matters. Staging first.
 
    Create the application database role by hand with `CONNECT` and DML rights only (see `infra/README.md`) and store its URL as `DATABASE_URL`. `MEILI_SEARCH_KEY` and `MEILI_INDEX_KEY` can hold a placeholder of 16+ characters for now.
 
-3. Run the **Deploy** workflow for the environment (or push to `dev` for staging). The first run creates the volumes, runs all migrations, starts the stack and fails the health wait if a parameter is wrong. The log names the problem.
+3. Release from `main` (merge `dev`, tag `vX.Y.Z`) or run the **Deploy** workflow on `main`. The first run creates the volumes, runs all migrations, starts the stack and fails the health wait if a parameter is wrong. The log names the problem.
 4. Create the scoped search keys and indexes once, from a Session Manager shell (`aws ssm start-session --target <instance-id>`):
 
    ```bash
