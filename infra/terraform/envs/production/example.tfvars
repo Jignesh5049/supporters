@@ -9,7 +9,9 @@ dns_provider = "route53"
 domain = "<domain>"
 
 # Launch tier. Move to the growth tier only when load needs it (product spec, Hosting on AWS).
-instance_type     = "t4g.large"
+# t4g.small while the site is small (budget about $50/month); t4g.medium from about 1-3k monthly
+# active users.
+instance_type     = "t4g.small"
 db_instance_class = "db.t4g.micro"
 
 # Change to rotate the X-Origin-Verify secret (the spec rotates it quarterly).
@@ -24,10 +26,10 @@ chat_signing_public_key_pem = ""
 
 # Alarm, GuardDuty and budget emails. Each address confirms an SNS subscription once.
 alert_emails       = ["<ops-mailbox>"]
-monthly_budget_usd = 100
+monthly_budget_usd = 50
 
 # GitHub repository whose "production" environment may deploy.
 github_repository = "<org>/<repo>"
 
-# Set to false if envs/staging manages the account-wide resources (ECR, SES, CloudTrail, GuardDuty, Budgets).
+# Leave true: production is the only environment and owns ECR, SES, CloudTrail, GuardDuty, Budgets.
 manage_account_resources = true

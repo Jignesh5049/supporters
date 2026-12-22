@@ -1,14 +1,14 @@
 name: Deploy
 
-# Staging deploys on every merge to dev. Production deploys on a version tag (v1.2.3) or a manual
-# run, and waits for a required reviewer on the `production` GitHub environment.
+# There is one deployed environment, `production` (the live site). It deploys on a version tag
+# (v1.2.3) pushed from main, or a manual run (rollback, or a redeploy of a commit on main), and waits
+# for a required reviewer on the `production` GitHub environment. Merges to dev deploy nowhere.
 #
 # Inert until configured: with the repository variable DEPLOY_ENABLED unset, push and manual runs
 # only print a notice (and pull requests only build and scan the images, which needs nothing).
 # What to configure is in deploy/README.md, "Deploy workflow".
 on:
   push:
-    branches: [dev]
     tags: ['v*']
   pull_request:
     paths:
@@ -21,11 +21,6 @@ on:
       - '.github/workflows/deploy*.yml'
   workflow_dispatch:
     inputs:
-      environment:
-        description: Environment to deploy to (production waits for a reviewer)
-        type: choice
-        options: [staging, production]
-        required: true
       image_tag:
         description: Redeploy an existing image tag (a rollback). Empty builds the selected ref.
         type: string
@@ -33,7 +28,7 @@ on:
 
 # One deploy per environment at a time, and a deploy is never cancelled half way.
 concurrency:
-  group: deploy-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && inputs.environment) || (startsWith(github.ref, 'refs/tags/') && 'production') || 'staging' }}
+  group: deploy-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Least privilege: jobs only read the repo unless they say otherwise.
@@ -57,7 +52,6 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
           SHA: ${{ github.sha }}
-          INPUT_ENVIRONMENT: ${{ inputs.environment }}
           INPUT_TAG: ${{ inputs.image_tag }}
           DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
         run: |
@@ -67,16 +61,12 @@ jobs:
           build=true
           case "$EVENT" in
             push)
-              if [ "$REF_TYPE" = tag ]; then
-                if ! [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-                  echo "::error::Tag $REF_NAME is not a version tag like v1.2.3"; exit 1
-                fi
-                environment=production; tag="$REF_NAME"
-              else
-                environment=staging
-              fi ;;
+              if ! [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+                echo "::error::Tag $REF_NAME is not a version tag like v1.2.3"; exit 1
+              fi
+              environment=production; tag="$REF_NAME" ;;
             workflow_dispatch)
-              environment="$INPUT_ENVIRONMENT"
+              environment=production
               if [ -n "$INPUT_TAG" ]; then
                 if ! [[ "$INPUT_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
                   echo "::error::Invalid image tag"; exit 1
@@ -101,6 +91,22 @@ jobs:
             echo "build=$build"
           } >> "$GITHUB_OUTPUT"
 
+      # Anything built for the live site must already be on main. A rollback reuses an image that
+      # passed this check when it was built.
+      - name: Require the commit to be on main
+        if: steps.plan.outputs.enabled == 'true' && steps.plan.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          status=$(gh api "repos/$REPO/compare/main...$SHA" --jq .status)
+          case "$status" in
+            identical | behind) ;;
+            *) echo "::error::$SHA is not on main (compare status: $status). Release from main: merge dev into main, then tag."; exit 1 ;;
+          esac
+
   # Pull requests: prove the images still build and have no critical findings. Nothing is pushed
   # and no credentials are involved. Arm64 runners match the Graviton server.
   build-check:
@@ -115,7 +121,7 @@ jobs:
           REGISTRY: local
           PUSH: '0'
           PLATFORM: linux/arm64
-        run: deploy/build-images.sh staging "pr-${{ github.event.pull_request.number }}"
+        run: deploy/build-images.sh production "pr-${{ github.event.pull_request.number }}"
 
   # Build, scan, push to ECR and roll onto the server. One job, so the reviewer approves the
   # production environment once, before anything is built or pushed.
