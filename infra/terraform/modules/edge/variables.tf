@@ -102,3 +102,9 @@ variable "manage_dns" {
   type        = bool
   default     = true
 }
+
+variable "cloudfront_enabled" {
+  description = "Create the CloudFront distributions. False is a temporary mode for an account AWS has not verified for CloudFront yet: no CDN, no WAF in front of the site, and public/ media is read straight from S3."
+  type        = bool
+  default     = true
+}

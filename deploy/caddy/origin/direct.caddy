@@ -1,0 +1,3 @@
+# Temporary: AWS has not verified the account for CloudFront, so browsers connect straight to this
+# server and no request carries the secret. There is no WAF in this mode. Terraform sets it with
+# cloudfront_enabled = false (docs/launch-log.md, "Temporary direct mode").

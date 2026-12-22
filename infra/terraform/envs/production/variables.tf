@@ -112,3 +112,15 @@ variable "app_zone_index" {
     error_message = "app_zone_index must be 0, 1 or 2."
   }
 }
+
+variable "cloudfront_enabled" {
+  description = "Serve the site through CloudFront and WAF. Set it to false only until AWS verifies the account for CloudFront: <domain> then points straight at the server and public media is read from S3. Steps to turn it back on: docs/launch-log.md, Temporary direct mode."
+  type        = bool
+  default     = true
+}
+
+variable "direct_https_ipv4_cidrs" {
+  description = "Who may reach the server while cloudfront_enabled is false. Everyone by default; list tester addresses (x.x.x.x/32) to restrict it."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}

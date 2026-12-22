@@ -1,16 +1,16 @@
 output "app_distribution_id" {
   description = "Id of the app distribution (<domain>). Used by the 5xx alarm and cache invalidations."
-  value       = aws_cloudfront_distribution.app.id
+  value       = one(aws_cloudfront_distribution.app[*].id)
 }
 
 output "app_distribution_arn" {
   description = "ARN of the app distribution."
-  value       = aws_cloudfront_distribution.app.arn
+  value       = one(aws_cloudfront_distribution.app[*].arn)
 }
 
 output "media_distribution_id" {
   description = "Id of the media distribution (media.<domain>)."
-  value       = aws_cloudfront_distribution.media.id
+  value       = one(aws_cloudfront_distribution.media[*].id)
 }
 
 output "chat_key_group_id" {
@@ -41,9 +41,13 @@ output "certificate_validation_records" {
 
 output "dns_records" {
   description = "Records that point the public hostnames at CloudFront and the server."
-  value = [
-    { name = var.app_domain, type = "CNAME", value = aws_cloudfront_distribution.app.domain_name, ttl = 300, purpose = "web app and /v1 API" },
-    { name = var.media_domain, type = "CNAME", value = aws_cloudfront_distribution.media.domain_name, ttl = 300, purpose = "media (uploads)" },
-    { name = var.origin_domain, type = "A", value = var.origin_ip, ttl = 300, purpose = "server origin (CloudFront connects here; Caddy gets its certificate for it)" },
-  ]
+  value = concat(
+    var.cloudfront_enabled ? [
+      { name = var.app_domain, type = "CNAME", value = aws_cloudfront_distribution.app[0].domain_name, ttl = 300, purpose = "web app and /v1 API" },
+      { name = var.media_domain, type = "CNAME", value = aws_cloudfront_distribution.media[0].domain_name, ttl = 300, purpose = "media (uploads)" },
+      ] : [
+      { name = var.app_domain, type = "A", value = var.origin_ip, ttl = 300, purpose = "web app and /v1 API, straight to the server (temporary, until CloudFront is on)" },
+    ],
+    [{ name = var.origin_domain, type = "A", value = var.origin_ip, ttl = 300, purpose = "server origin (CloudFront connects here; Caddy gets its certificate for it)" }],
+  )
 }

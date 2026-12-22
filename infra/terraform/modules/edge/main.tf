@@ -52,6 +52,8 @@ resource "aws_cloudfront_cache_policy" "immutable_static" {
 # App distribution: <domain> -> Caddy on the server
 # ---------------------------------------------------------------------------
 resource "aws_cloudfront_distribution" "app" {
+  count = var.cloudfront_enabled ? 1 : 0
+
   comment         = "${var.name} app (web and /v1 API)"
   enabled         = true
   is_ipv6_enabled = true
@@ -193,6 +195,8 @@ resource "aws_cloudfront_key_group" "chat" {
 }
 
 resource "aws_cloudfront_distribution" "media" {
+  count = var.cloudfront_enabled ? 1 : 0
+
   comment         = "${var.name} media (private bucket via OAC)"
   enabled         = true
   is_ipv6_enabled = true
@@ -254,25 +258,45 @@ resource "aws_cloudfront_distribution" "media" {
 data "aws_iam_policy_document" "bucket" {
   source_policy_documents = [var.bucket_base_policy_json]
 
-  statement {
-    sid       = "CloudFrontReadPublicMedia"
-    actions   = ["s3:GetObject"]
-    resources = ["${var.bucket_arn}/public/*"]
+  dynamic "statement" {
+    for_each = var.cloudfront_enabled ? [1] : []
 
-    principals {
-      type        = "Service"
-      identifiers = ["cloudfront.amazonaws.com"]
+    content {
+      sid       = "CloudFrontReadPublicMedia"
+      actions   = ["s3:GetObject"]
+      resources = ["${var.bucket_arn}/public/*"]
+
+      principals {
+        type        = "Service"
+        identifiers = ["cloudfront.amazonaws.com"]
+      }
+
+      condition {
+        test     = "StringEquals"
+        variable = "AWS:SourceArn"
+        values   = [aws_cloudfront_distribution.media[0].arn]
+      }
     }
+  }
 
-    condition {
-      test     = "StringEquals"
-      variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.media.arn]
+  # Direct mode: browsers read public/ straight from S3. chat/, kyc/ and invoices/ stay private.
+  dynamic "statement" {
+    for_each = var.cloudfront_enabled ? [] : [1]
+
+    content {
+      sid       = "AnyoneReadPublicMedia"
+      actions   = ["s3:GetObject"]
+      resources = ["${var.bucket_arn}/public/*"]
+
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
     }
   }
 
   dynamic "statement" {
-    for_each = local.signed_chat ? [1] : []
+    for_each = local.signed_chat && var.cloudfront_enabled ? [1] : []
 
     content {
       sid       = "CloudFrontReadSignedChatMedia"
@@ -287,7 +311,7 @@ data "aws_iam_policy_document" "bucket" {
       condition {
         test     = "StringEquals"
         variable = "AWS:SourceArn"
-        values   = [aws_cloudfront_distribution.media.arn]
+        values   = [aws_cloudfront_distribution.media[0].arn]
       }
     }
   }
@@ -302,29 +326,29 @@ resource "aws_s3_bucket_policy" "media" {
 # DNS
 # ---------------------------------------------------------------------------
 resource "aws_route53_record" "app" {
-  for_each = toset(var.manage_dns ? ["A", "AAAA"] : [])
+  for_each = toset(var.manage_dns && var.cloudfront_enabled ? ["A", "AAAA"] : [])
 
   zone_id = var.zone_id
   name    = var.app_domain
   type    = each.value
 
   alias {
-    name                   = aws_cloudfront_distribution.app.domain_name
-    zone_id                = aws_cloudfront_distribution.app.hosted_zone_id
+    name                   = aws_cloudfront_distribution.app[0].domain_name
+    zone_id                = aws_cloudfront_distribution.app[0].hosted_zone_id
     evaluate_target_health = false
   }
 }
 
 resource "aws_route53_record" "media" {
-  for_each = toset(var.manage_dns ? ["A", "AAAA"] : [])
+  for_each = toset(var.manage_dns && var.cloudfront_enabled ? ["A", "AAAA"] : [])
 
   zone_id = var.zone_id
   name    = var.media_domain
   type    = each.value
 
   alias {
-    name                   = aws_cloudfront_distribution.media.domain_name
-    zone_id                = aws_cloudfront_distribution.media.hosted_zone_id
+    name                   = aws_cloudfront_distribution.media[0].domain_name
+    zone_id                = aws_cloudfront_distribution.media[0].hosted_zone_id
     evaluate_target_health = false
   }
 }

@@ -11,3 +11,4 @@ FROM caddy:${CADDY_VERSION}-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d4610990
 COPY --from=builder /usr/bin/caddy /usr/bin/caddy
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY tls /etc/caddy/tls
+COPY origin /etc/caddy/origin

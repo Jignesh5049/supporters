@@ -121,6 +121,41 @@ The first PR into `main` surfaced two existing high alerts from `dev`:
   requires SHA-1 and only sends 5 hex characters (k-anonymity). The release was merged with this
   check red by decision; dismissing the alert as a false positive in GitHub is the repo owner's call.
 
+## Temporary direct mode (no CloudFront)
+
+**Status: temporary, decided 2026-12-22. Turn it off before launch.** AWS has not verified the account
+for CloudFront, so for testing the site runs without it. One Terraform setting controls all of it:
+`cloudfront_enabled = false` in `envs/production/terraform.tfvars`.
+
+| What                | Direct mode (now)                                        | Normal (launch)                              |
+| ------------------- | -------------------------------------------------------- | -------------------------------------------- |
+| `supporters.in`     | A record to the server, `13.235.184.116`                 | CNAME to CloudFront                          |
+| HTTPS port          | open to `direct_https_ipv4_cidrs` (everyone by default)  | CloudFront addresses only                    |
+| Origin secret       | not required (`ORIGIN_MODE=direct`)                      | every request without it is dropped          |
+| Certificate         | Let's Encrypt for `supporters.in`, on the server         | ACM on CloudFront, Let's Encrypt on origin   |
+| Images and videos   | read straight from S3; `public/` is world-readable       | `media.supporters.in`, private bucket        |
+| Bucket encryption   | S3-managed keys (S3 never serves KMS files anonymously)  | our KMS key                                  |
+| WAF, `/admin` IP list | **not in the path**                                    | on                                           |
+
+Only `public/` is readable. `chat/`, `kyc/` and `invoices/` stay private. Do not upload real KYC
+documents or other real personal data in this mode. Open `https://supporters.in` with the `https://`:
+plain `http://` does not redirect.
+
+### Undo it (after AWS verifies the account)
+
+1. Set `cloudfront_enabled = true` in `terraform.tfvars`. Make sure the `origin` A record exists.
+2. `terraform plan`: expect the two distributions, the 5xx alarm and the bucket policy to be created or
+   changed, and only the `app_https_direct` rule to be destroyed. Apply. The site is down from here
+   until step 4.
+3. In Cloudflare, replace the `supporters.in` A record with the CNAME from
+   `terraform output -raw dns_records_table`, and add `media`. Both DNS only (grey cloud).
+4. Redeploy the current tag (Deploy workflow, `image_tag`), so the server picks up the new settings.
+5. Check: `https://supporters.in/health` answers, `https://13.235.184.116` does not connect, an uploaded
+   image loads from `media.supporters.in`, and its direct S3 link is refused.
+6. Delete the test accounts and their content, and any test files, before real users arrive.
+7. Once this is not coming back, remove `cloudfront_enabled`, `direct_https_ipv4_cidrs`,
+   `public_media_read` and `deploy/caddy/origin/direct.caddy` from the code.
+
 ## What exists in AWS now
 
 - **Bootstrap** (local state; back up `infra/terraform/bootstrap/terraform.tfstate` off this PC):
@@ -146,6 +181,7 @@ The first PR into `main` surfaced two existing high alerts from `dev`:
 | MX    | `mail`                                                | `feedback-smtp.ap-south-1.amazonses.com`, priority 10                    | to add; SES MAIL FROM                         |
 | TXT   | `mail`                                                | `v=spf1 include:amazonses.com ~all`                                      | to add; SPF                                   |
 | TXT   | `_dmarc`                                              | `v=DMARC1; p=none`                                                       | to add, only if none exists                   |
+| A     | `supporters.in` (apex, `@`)                           | `13.235.184.116`                                                         | to add now; **temporary**, direct mode        |
 | CNAME | `supporters.in` (apex, flattened)                     | the app CloudFront domain (`terraform output dns_records_table`)         | after CloudFront exists                       |
 | CNAME | `media`                                               | the media CloudFront domain                                              | after CloudFront exists                       |
 
@@ -156,6 +192,7 @@ as a default for anything proxied later.
 
 | Owner         | Item                                                                                                                                                                       |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Before launch** | **Turn off direct mode** (section "Temporary direct mode", "Undo it"): CloudFront and WAF back on, bucket private again, test data deleted.                             |
 | User          | AWS Support case for CloudFront verification, then re-run plan/apply, then add the apex and `media` records.                                                              |
 | User          | Add the remaining Cloudflare records above. Confirm the AWS SNS subscription emails.                                                                                     |
 | User          | Real values for the SSM SecureStrings (JWT keys, OTP HMAC key, TOTP and payout encryption keys, Valkey and Meilisearch keys); ConnectOTP live key (`sk_live_`, production mode refuses test keys). Runbook step 5. |

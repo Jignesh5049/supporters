@@ -23,9 +23,9 @@ resource "aws_s3_bucket_ownership_controls" "this" {
 resource "aws_s3_bucket_public_access_block" "this" {
   bucket                  = aws_s3_bucket.this.id
   block_public_acls       = true
-  block_public_policy     = true
+  block_public_policy     = !var.public_media_read
   ignore_public_acls      = true
-  restrict_public_buckets = true
+  restrict_public_buckets = !var.public_media_read
 }
 
 resource "aws_s3_bucket_versioning" "this" {
@@ -38,16 +38,17 @@ resource "aws_s3_bucket_versioning" "this" {
 
 # SSE-KMS with a customer-managed key keeps the uploaded files encrypted at rest, and CloudFront
 # can still read them: the key policy below lets the CloudFront service decrypt on behalf of
-# this account's distributions.
+# this account's distributions. S3 never serves SSE-KMS objects to anonymous readers, so direct
+# mode (public_media_read) encrypts new objects with S3-managed keys; CloudFront can read those too.
 resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
   bucket = aws_s3_bucket.this.id
 
   rule {
     apply_server_side_encryption_by_default {
-      sse_algorithm     = "aws:kms"
-      kms_master_key_id = aws_kms_key.this.arn
+      sse_algorithm     = var.public_media_read ? "AES256" : "aws:kms"
+      kms_master_key_id = var.public_media_read ? null : aws_kms_key.this.arn
     }
-    bucket_key_enabled = true
+    bucket_key_enabled = !var.public_media_read
   }
 }
 
