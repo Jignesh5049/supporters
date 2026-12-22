@@ -7,7 +7,7 @@
 #   REGISTRY   registry host, e.g. <account-id>.dkr.ecr.ap-south-1.amazonaws.com (required)
 #   NS         repository namespace                        (default supporters)
 #   PUSH       1 to push after a clean scan                (default 0)
-#   PLATFORM   e.g. linux/arm64 for the Graviton server    (default: this machine's)
+#   PLATFORM   e.g. linux/amd64 for the x86 server         (default: this machine's)
 #   SCAN       0 to skip Trivy                             (default 1)
 #
 # A CRITICAL vulnerability that has a fix blocks the release (backend spec, Supply chain). HIGH
