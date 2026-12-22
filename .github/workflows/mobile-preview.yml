@@ -1,6 +1,6 @@
 name: Mobile preview build
 
-# Test builds for a phone, without building anything locally. An EAS `preview` build (staging API,
+# Test builds for a phone, without building anything locally. An EAS `preview` build (live API,
 # signed release APK, its own `.preview` application id) starts on every push to `dev` that touches
 # the mobile app or the packages it uses, or on a manual dispatch. EAS builds in the cloud and
 # serves the install page to the Expo account owner; the APK is never attached to a GitHub Release
@@ -36,7 +36,7 @@ jobs:
   build:
     name: EAS preview build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     environment: preview
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -101,3 +101,32 @@ jobs:
             echo "Scan it with the phone camera, download the APK and allow installs from this source."
             echo "Full steps: docs/release.md, Test builds on your phone."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # --no-wait above only proves the build was queued. Follow it here, so a build that fails on
+      # EAS fails this run too.
+      - name: Wait for the EAS result
+        if: steps.token.outputs.present == 'true'
+        working-directory: apps/mobile
+        run: |
+          failed=0
+          for id in $(jq -r '.[].id' "$RUNNER_TEMP/build.json"); do
+            while true; do
+              if ! eas build:view "$id" --json > "$RUNNER_TEMP/view.json"; then
+                echo "Could not read build $id, trying again"
+                sleep 30
+                continue
+              fi
+              status="$(jq -r .status "$RUNNER_TEMP/view.json")"
+              case "$status" in
+                FINISHED) echo "Build $id finished" | tee -a "$GITHUB_STEP_SUMMARY"; break ;;
+                ERRORED | CANCELED)
+                  reason="$(jq -r '.error.message // "no reason given"' "$RUNNER_TEMP/view.json")"
+                  echo "::error::EAS build $id: $status. $reason"
+                  echo "Build $id: $status. $reason" >> "$GITHUB_STEP_SUMMARY"
+                  failed=1
+                  break ;;
+                *) echo "$status"; sleep 30 ;;
+              esac
+            done
+          done
+          if [ "$failed" -ne 0 ]; then exit 1; fi

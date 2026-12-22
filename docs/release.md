@@ -79,8 +79,10 @@ Set up once:
 Each build:
 
 1. Merge to `dev` (or run the workflow by hand). Open the run and read the **job summary**: it prints the EAS build link. Without the `EXPO_TOKEN` secret the job is skipped and the summary says so; it never fails.
-2. The build takes roughly 10 to 20 minutes. Open the link on the phone (signed in to expo.dev), tap **Install** when it is finished, or scan the QR code on the page from a laptop.
+2. The build takes roughly 10 to 20 minutes (longer if the free EAS queue is busy). The run stays open until EAS finishes and turns red, with the reason in the summary, if the build fails. Open the link on the phone (signed in to expo.dev), tap **Install** when it is finished, or scan the QR code on the page from a laptop.
 3. Download the APK, tap it, and confirm the install.
+
+The preview id and name come from `APP_VARIANT=preview` in the `preview` profile of `eas.json`. `eas update` does not read that profile, so set `APP_VARIANT=preview` in the shell before publishing to the `preview` channel; otherwise the update targets a different runtime version and no preview app picks it up.
 
 Plan B, no Expo account: Actions → "Build Android APK" → Run workflow. It makes a **debug** APK and keeps it as a workflow artifact for 14 days (sign in to GitHub to download it; never a public link). Debug builds are for the team only.
 
