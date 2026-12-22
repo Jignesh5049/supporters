@@ -88,7 +88,13 @@ const envSchema = z
       .optional(),
     /** Check new passwords against Have I Been Pwned's k-anonymity range API. */
     BREACHED_PASSWORD_CHECK: booleanString.default(true),
-    SMS_PROVIDER: z.enum(['console', 'msg91', 'connectotp']).default('console'),
+    /**
+     * Off: nobody can register; accounts come from scripts/create-user.ts only (a closed test on the
+     * live site). Existing accounts sign in as usual.
+     */
+    SIGNUPS_ENABLED: booleanString.default(true),
+    /** 'none' sends no texts, so password reset and account deletion codes never arrive. */
+    SMS_PROVIDER: z.enum(['console', 'msg91', 'connectotp', 'none']).default('console'),
     /** MSG91 (India, DLT). All three are required when SMS_PROVIDER is msg91. */
     MSG91_AUTH_KEY: z.string().min(8).optional(),
     MSG91_TEMPLATE_ID: z.string().min(1).max(64).optional(),
@@ -264,6 +270,13 @@ const envSchema = z
     }
     if (isDeployed && DEV_ONLY_SMS_PROVIDERS.has(env.SMS_PROVIDER)) {
       ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'console is dev-only' });
+    }
+    if (isDeployed && env.SMS_PROVIDER === 'none' && env.SIGNUPS_ENABLED) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMS_PROVIDER'],
+        message: 'none is allowed only with SIGNUPS_ENABLED=false: signing up needs an OTP',
+      });
     }
     if (env.SMS_PROVIDER === 'msg91') {
       for (const name of ['MSG91_AUTH_KEY', 'MSG91_TEMPLATE_ID', 'MSG91_SENDER_ID'] as const) {

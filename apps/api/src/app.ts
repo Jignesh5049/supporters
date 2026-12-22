@@ -43,6 +43,7 @@ import {
   ConnectOtpSmsSender,
   ConsoleSmsSender,
   Msg91SmsSender,
+  NoSmsSender,
   type SmsLogger,
   type SmsSender,
 } from './modules/auth/sms';
@@ -217,6 +218,7 @@ function smsFromEnv(env: Env, log: SmsLogger): SmsSender {
   if (env.SMS_PROVIDER === 'msg91' && env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID) {
     return new Msg91SmsSender({ authKey: env.MSG91_AUTH_KEY, templateId: env.MSG91_TEMPLATE_ID });
   }
+  if (env.SMS_PROVIDER === 'none') return new NoSmsSender();
   return new ConsoleSmsSender();
 }
 

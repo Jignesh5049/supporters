@@ -27,6 +27,15 @@ export class ConsoleSmsSender implements SmsSender {
   }
 }
 
+/** SMS_PROVIDER=none: a closed test with sign-ups off and no provider account. Never logs the code. */
+export class NoSmsSender implements SmsSender {
+  async sendOtp() {
+    throw new AppError(503, ErrorCode.ServiceUnavailable, 'SMS is turned off', {
+      detail: 'SMS_PROVIDER is none',
+    });
+  }
+}
+
 const MSG91_OTP_URL = 'https://control.msg91.com/api/v5/otp';
 const MSG91_TIMEOUT_MS = 5_000;
 

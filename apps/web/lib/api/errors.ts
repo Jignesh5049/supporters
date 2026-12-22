@@ -76,6 +76,7 @@ const MESSAGES: Record<string, string> = {
   OTP_INVALID: 'That code is wrong or has expired.',
   OTP_ATTEMPTS_EXCEEDED: 'Too many wrong codes. Request a new one.',
   PHONE_TAKEN: 'This number already has an account. Sign in instead.',
+  SIGNUPS_CLOSED: 'We are not taking new accounts yet. If you already have one, sign in.',
   PASSWORD_BREACHED: 'This password has appeared in a data breach. Choose another.',
   POLICY_VERSION_OUTDATED: 'Our terms have changed. Reload the page to see the latest version.',
   SERVICE_UNAVAILABLE: 'Supporters is busy right now. Try again shortly.',
