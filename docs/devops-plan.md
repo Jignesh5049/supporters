@@ -1,6 +1,6 @@
 # DevOps plan (draft for discussion)
 
-Status: proposal, partly superseded. **Launch decision:** one environment, `production`, on `supporters.in`, about $50/month; `dev` deploys nowhere and tags on `main` deploy. Sections 1, 8 and 9 below describe the two-environment plan to return to as the site grows; the order of work is in [`staging-go-live.md`](staging-go-live.md).
+Status: proposal, partly superseded. **Launch decision:** one environment, `production`, on `supporters.in`, about $50/month; `dev` deploys nowhere and tags on `main` deploy. Sections 1, 8 and 9 below describe the two-environment plan to return to as the site grows; the order of work is in [`staging-go-live.md`](staging-go-live.md). What was decided and changed during go-live, and what is still open, is in [`launch-log.md`](launch-log.md).
 
 ## Where the code stands
 
