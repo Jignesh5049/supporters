@@ -20,9 +20,11 @@ load_env() {
     log "loading parameters from $ssm_path"
     params=$(aws ssm get-parameters-by-path --region "$AWS_REGION" --path "$ssm_path" --recursive \
       --with-decryption --query 'Parameters[].{n:Name,v:Value}' --output json)
+    # Terraform creates each secret with a placeholder value; one that was never set counts as unset,
+    # so optional settings stay off and required ones are reported missing below.
     # The last path segment is the variable name; names that are not UPPER_SNAKE are skipped.
     # `@sh` quotes the value, so newlines (PEM keys) and quotes survive.
-    exports=$(jq -r '.[] | [(.n | split("/") | last), .v] | select(.[0] | test("^[A-Z][A-Z0-9_]*$")) | "export \(.[0])=\(.[1] | @sh)"' <<<"$params")
+    exports=$(jq -r '.[] | [(.n | split("/") | last), .v] | select(.[0] | test("^[A-Z][A-Z0-9_]*$")) | select(.[1] != "PLACEHOLDER-set-out-of-band") | "export \(.[0])=\(.[1] | @sh)"' <<<"$params")
     [[ -n "$exports" ]] || { log "no parameters found under $ssm_path"; exit 66; }
     eval "$exports"
   fi
