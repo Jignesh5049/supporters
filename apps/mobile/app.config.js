@@ -24,10 +24,13 @@ const withDeepLinkDomain = (base) => ({
 
 module.exports = ({ config: base }) => {
   // Preview builds get their own Android application id and name, so a tester build installs
-  // beside a future store build instead of replacing it.
+  // beside a future store build instead of replacing it. APP_VARIANT comes from the profile's env in
+  // eas.json, which eas-cli also applies on the machine that starts the build. EAS_BUILD_PROFILE
+  // exists only on the EAS builder, so using it here gives the two sides different fingerprints
+  // and EAS rejects the build with "Runtime version mismatch".
   const withDomain = withDeepLinkDomain(base);
   const config =
-    process.env.EAS_BUILD_PROFILE === 'preview'
+    process.env.APP_VARIANT === 'preview'
       ? {
           ...withDomain,
           name: `${base.name} Preview`,

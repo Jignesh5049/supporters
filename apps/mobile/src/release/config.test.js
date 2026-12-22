@@ -64,17 +64,33 @@ describe('preview build identity', () => {
   const dynamicConfig = require('../../app.config.js');
 
   it('installs beside a store build with its own application id', () => {
-    const before = process.env.EAS_BUILD_PROFILE;
-    process.env.EAS_BUILD_PROFILE = 'preview';
+    const before = process.env.APP_VARIANT;
+    process.env.APP_VARIANT = eas.build.preview.env.APP_VARIANT;
     try {
       const config = dynamicConfig({ config: app });
       expect(config.android.package).toBe(`${app.android.package}.preview`);
       expect(config.name).toBe(`${app.name} Preview`);
     } finally {
-      if (before === undefined) delete process.env.EAS_BUILD_PROFILE;
-      else process.env.EAS_BUILD_PROFILE = before;
+      if (before === undefined) delete process.env.APP_VARIANT;
+      else process.env.APP_VARIANT = before;
     }
   });
+
+  it.each(Object.keys(eas.build))(
+    'gives %s the same config on the EAS builder as on the machine that starts the build',
+    (profile) => {
+      const before = process.env.EAS_BUILD_PROFILE;
+      try {
+        delete process.env.EAS_BUILD_PROFILE;
+        const starter = dynamicConfig({ config: app });
+        process.env.EAS_BUILD_PROFILE = profile;
+        expect(dynamicConfig({ config: app })).toEqual(starter);
+      } finally {
+        if (before === undefined) delete process.env.EAS_BUILD_PROFILE;
+        else process.env.EAS_BUILD_PROFILE = before;
+      }
+    },
+  );
 
   it('leaves the store application id alone for production', () => {
     expect(dynamicConfig({ config: app }).android.package).toBe(app.android.package);
@@ -198,6 +214,11 @@ describe('release workflows', () => {
     expect(preview).toMatch(/cancel-in-progress: true/);
     expect(preview).toMatch(/--profile preview .*--no-wait/);
     expect(preview).not.toMatch(/--auto-submit|eas submit|tags:/);
+  });
+
+  it('waits for the EAS result, so a failed preview build turns the run red', () => {
+    expect(preview).toMatch(/eas build:view/);
+    expect(preview).toMatch(/ERRORED[\s\S]*exit 1/);
   });
 
   it('skips the preview build, without failing, when the Expo token is absent', () => {
