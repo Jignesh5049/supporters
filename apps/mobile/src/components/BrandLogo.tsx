@@ -1,6 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { ShieldCheck } from 'lucide-react-native';
+import { View, Text, Image, StyleSheet } from 'react-native';
 import { colors } from '../styles/theme';
 
 interface BrandLogoProps {
@@ -15,24 +14,16 @@ export function BrandLogo({
   subtitleText = 'B2B supplier network',
 }: BrandLogoProps) {
   const iconBoxSize = size === 'lg' ? 56 : size === 'md' ? 46 : 32;
-  const iconBoxRadius = size === 'lg' ? 12 : size === 'md' ? 10 : 8;
-  const iconSize = size === 'lg' ? 28 : size === 'md' ? 22 : 16;
   const titleFontSize = size === 'lg' ? 26 : size === 'md' ? 22 : 18;
 
   return (
     <View style={styles.container}>
-      <View
-        style={[
-          styles.iconBox,
-          {
-            width: iconBoxSize,
-            height: iconBoxSize,
-            borderRadius: iconBoxRadius,
-          },
-        ]}
-      >
-        <ShieldCheck size={iconSize} color={colors.textWhite} strokeWidth={2} />
-      </View>
+      <Image
+        source={require('../../assets/supporters-icon.png')}
+        style={[styles.iconImage, { width: iconBoxSize, height: iconBoxSize }]}
+        resizeMode="contain"
+        accessibilityLabel="Supporters"
+      />
       <View style={styles.textColumn}>
         <Text style={[styles.brandName, { fontSize: titleFontSize }]}>Supporters</Text>
         {showSubtitle && <Text style={styles.subtitle}>{subtitleText}</Text>}
@@ -46,10 +37,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconBox: {
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  iconImage: {
     marginBottom: 8,
   },
   textColumn: {

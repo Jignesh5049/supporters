@@ -1,15 +1,18 @@
 import '../global.css';
 import '../src/lib/nativewind';
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { LogBox } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
+import * as SplashScreen from 'expo-splash-screen';
 import { PortalHost } from '@rn-primitives/portal';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient } from '../src/lib/query-client';
 import { AppBootstrap } from '../src/components/AppBootstrap';
+import { AnimatedSplashScreen } from '../src/components/AnimatedSplashScreen';
+import { SessionStatus, useSessionStore } from '../src/stores/session-store';
 import { persistOptions } from '../src/lib/query-persist';
 import { setupOnlineManager } from '../src/lib/offline/online-manager';
 import { ErrorFallback } from '../src/components/ErrorFallback';
@@ -36,9 +39,17 @@ if (__DEV__ && process.env.EXPO_PUBLIC_E2E === 'true') LogBox.ignoreAllLogs();
 // Crash reporting starts before the first render so launch crashes are caught too.
 initSentry();
 
+// Keep the native launch screen visible until the animated splash overlay paints its first frame.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
+  const isSessionReady = useSessionStore((state) => state.status !== SessionStatus.Restoring);
   usePushRegistration();
   useEffect(() => setupOnlineManager(), []);
+
+  const hideNativeSplash = useCallback(() => {
+    void SplashScreen.hideAsync().catch(() => {});
+  }, []);
 
   useEffect(() => {
     const subResponse = Notifications.addNotificationResponseReceivedListener(
@@ -100,6 +111,7 @@ export default function RootLayout() {
           <ReportSheet />
           <Toast />
           <PortalHost />
+          <AnimatedSplashScreen isReady={isSessionReady} onFirstLayout={hideNativeSplash} />
         </>
       </PersistQueryClientProvider>
     </SafeAreaProvider>
