@@ -66,6 +66,10 @@ module "network" {
 
   name                 = local.name
   flow_log_kms_key_arn = module.secrets.kms_key_arn
+
+  # ap-south-1c is a fallback for the app server: 1a and 1b both ran out of t4g capacity on 2026-12-22.
+  extra_public_azs    = ["ap-south-1c"]
+  public_subnet_cidrs = ["10.20.0.0/24", "10.20.1.0/24", "10.20.2.0/24"]
 }
 
 module "compute" {

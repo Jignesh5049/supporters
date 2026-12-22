@@ -28,15 +28,20 @@ resource "aws_internet_gateway" "this" {
   tags = { Name = var.name }
 }
 
+locals {
+  # The app server can run in any of these; the database subnets stay in var.azs.
+  public_azs = concat(var.azs, var.extra_public_azs)
+}
+
 resource "aws_subnet" "public" {
-  count = 2
+  count = length(local.public_azs)
 
   vpc_id                  = aws_vpc.this.id
   cidr_block              = var.public_subnet_cidrs[count.index]
-  availability_zone       = var.azs[count.index]
+  availability_zone       = local.public_azs[count.index]
   map_public_ip_on_launch = false # the app server gets an Elastic IP explicitly
 
-  tags = { Name = "${var.name}-public-${var.azs[count.index]}", Tier = "public" }
+  tags = { Name = "${var.name}-public-${local.public_azs[count.index]}", Tier = "public" }
 }
 
 resource "aws_subnet" "private" {
@@ -68,7 +73,7 @@ resource "aws_route_table" "private" {
 }
 
 resource "aws_route_table_association" "public" {
-  count = 2
+  count = length(local.public_azs)
 
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
