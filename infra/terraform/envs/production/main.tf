@@ -71,10 +71,9 @@ module "network" {
 module "compute" {
   source = "../../modules/compute"
 
-  name          = local.name
-  instance_type = var.instance_type
-  # ap-south-1b: on 2026-12-22 ap-south-1a had no t4g.small capacity (InsufficientInstanceCapacity).
-  subnet_id         = module.network.public_subnet_ids[1]
+  name              = local.name
+  instance_type     = var.instance_type
+  subnet_id         = module.network.public_subnet_ids[var.app_zone_index]
   security_group_id = module.network.app_security_group_id
 
   ssm_path         = local.ssm_path
