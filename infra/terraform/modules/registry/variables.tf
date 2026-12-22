@@ -5,9 +5,9 @@ variable "prefix" {
 }
 
 variable "repositories" {
-  description = "Image names, one repository each. The worker runs the API image."
+  description = "Image names, one repository each: every image deploy/build-images.sh pushes. The worker runs the API image."
   type        = list(string)
-  default     = ["api", "web", "caddy"]
+  default     = ["api", "web", "caddy", "migrate"]
 }
 
 variable "kms_key_arn" {
