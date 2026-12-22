@@ -29,7 +29,9 @@ alert_emails       = ["<ops-mailbox>"]
 monthly_budget_usd = 50
 
 # GitHub repository whose "production" environment may deploy.
-github_repository = "<org>/<repo>"
+# With the ids GitHub puts in the token (sub_claim_prefix without "repo:"):
+# gh api repos/<org>/<repo>/actions/oidc/customization/sub
+github_repository = "<org>@<org-id>/<repo>@<repo-id>"
 
 # Leave true: production is the only environment and owns ECR, SES, CloudTrail, GuardDuty, Budgets.
 manage_account_resources = true

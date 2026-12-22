@@ -111,7 +111,14 @@ IP makes AWS report `associate_public_ip_address = true`, and the code says fals
 ignores that attribute, and the plan is back to 0 to change and 0 to destroy. Always read the
 "to destroy" count before applying.
 
-### 8. CodeQL alerts on the release PR
+### 8. The first deploy could not log in to AWS
+
+`Not authorized to perform sts:AssumeRoleWithWebIdentity`. GitHub puts permanent ids in the token's
+subject (`repo:Jignesh5049@225653961/supporters@1408793235:environment:production`), and the role
+trusted the plain name. CloudTrail (`AssumeRoleWithWebIdentity`) shows the exact subject it received.
+`github_repository` in `terraform.tfvars` now holds the form with ids.
+
+### 9. CodeQL alerts on the release PR
 
 The first PR into `main` surfaced two existing high alerts from `dev`:
 
@@ -137,8 +144,9 @@ for CloudFront, so for testing the site runs without it. One Terraform setting c
 | Bucket encryption   | S3-managed keys (S3 never serves KMS files anonymously)  | our KMS key                                  |
 | WAF, `/admin` IP list | **not in the path**                                    | on                                           |
 
-Only `public/` is readable. `chat/`, `kyc/` and `invoices/` stay private. Do not upload real KYC
-documents or other real personal data in this mode. Open `https://supporters.in` with the `https://`:
+Only `public/` is readable. `chat/`, `kyc/` and `invoices/` stay private. KYC works as usual (the
+admin opens documents through 5-minute links), but use fake documents and no real personal data in
+this mode. Open `https://supporters.in` with the `https://`:
 plain `http://` does not redirect.
 
 ### Undo it (after AWS verifies the account)
@@ -200,6 +208,7 @@ as a default for anything proxied later.
 | Jignesh       | GitHub `production` environment (required reviewers, deploy from `main` and `v*` tags only) with `AWS_DEPLOY_ROLE_ARN`, `EC2_INSTANCE_ID=i-0605ce1e3c43c874b`, `PUBLIC_URL=https://supporters.in`; repo variables `AWS_REGION=ap-south-1`, then `DEPLOY_ENABLED=true` last. |
 | Jignesh       | Default branch `dev`; `EXPO_TOKEN` in the `preview` environment; Play Console app record for `in.supporters.app` with Play App Signing; store listing and App content forms; EAS upload keystore and OTA signing key pair. |
 | Client/Jignesh | SES production access after DKIM verifies (issue #181).                                                                                                                  |
+| Code          | App database login is fixed (the RDS master password already rotates every 7 days and the app does not use it). To rotate the app login too, the API must read the password for each new connection.  |
 | Code          | Server setup does not pass the Razorpay, payout and invoice settings to the app yet, so payments stay off until that is added.                                            |
 | Code          | Mobile `preview` build profile still points at `staging.supporters.in`, which does not exist in the single-environment setup.                                            |
 | Code          | Terraform backend warns that `dynamodb_table` is deprecated in favour of `use_lockfile`; harmless, switch later.                                                          |
