@@ -120,3 +120,9 @@ variable "dns_provider" {
     error_message = "Use route53 or external."
   }
 }
+
+variable "holds_real_data" {
+  description = "Set true when real users use this environment: 7-day database backups with point-in-time recovery, deletion protection and a final snapshot on the database, daily server snapshots and termination protection."
+  type        = bool
+  default     = false
+}

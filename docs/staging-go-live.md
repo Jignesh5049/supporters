@@ -146,7 +146,9 @@ The EAS `preview` profile uses `https://staging.supporters.in/v1`. Build per [re
 
 ## Cost and cleanup
 
-Staging stops nightly (22:00 to 08:00 IST) by default (`night_schedule_enabled`). The cost table in `infra/README.md` has the staging line. Tear down with `terraform destroy` only from `envs/staging`, after reading the plan; production state is a different root and key.
+**Launch decision: one environment.** The staging root is the live (canary) environment for real users, on a budget of about $45-50/month: `t4g.small`, `db.t4g.micro`, WAF on, single AZ. Set `night_schedule_enabled = false` (always on), `holds_real_data = true` (7-day backups, deletion protection, final snapshot, server snapshots), `manage_account_resources = true` and keep `monthly_budget_usd = 50`. The estimate is tight: expect about $50-60 with public IPv4, KMS keys, GuardDuty and logs, so watch the first bill. The production root stays unapplied until usage grows (about 1-3k MAU: `t4g.medium`; about 10k: split staging and production). Note the app still runs with `NODE_ENV=staging` here (it comes from the deploy environment), which refuses live Razorpay keys, accepts `sk_test_` SMS keys and serves `/v1/docs`; settle that before taking payments.
+
+Without those settings staging stops nightly (22:00 to 08:00 IST) by default (`night_schedule_enabled`). The cost table in `infra/README.md` has the staging line. With `holds_real_data = true` do not tear down. Otherwise, tear down with `terraform destroy` only from `envs/staging`, after reading the plan; production state is a different root and key.
 
 ## Rollback
 

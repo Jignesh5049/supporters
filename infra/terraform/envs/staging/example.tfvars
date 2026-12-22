@@ -31,5 +31,9 @@ github_repository = "<org>/<repo>"
 # Account-wide resources (ECR, SES, CloudTrail, GuardDuty, Budgets). True while staging is the only
 # environment; keep it false in production then. Exactly one root per account.
 manage_account_resources = true
-monthly_budget_usd       = 50
-dmarc_report_email       = ""
+
+# If this is the only environment and real users use it: keep it running all night and protect the data.
+# night_schedule_enabled = false
+# holds_real_data        = true
+monthly_budget_usd = 50
+dmarc_report_email = ""

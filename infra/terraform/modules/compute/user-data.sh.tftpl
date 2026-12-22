@@ -39,6 +39,16 @@ install -d -m 0750 /opt/supporters
 # Run Command and run `docker compose -f /opt/supporters/compose.yml up -d`. Nothing in this
 # script fetches it, so no repository credentials live on the server.
 
+# 2 GB swap: on a small instance the containers can otherwise be OOM-killed during a deploy or a
+# memory spike. The root volume is encrypted.
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 # Helper the pipeline calls before `docker compose pull`. Uses the instance role.
 cat > /usr/local/bin/supporters-ecr-login <<'SH'
 #!/bin/bash

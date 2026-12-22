@@ -76,10 +76,10 @@ module "compute" {
   subnet_id         = module.network.public_subnet_ids[0]
   security_group_id = module.network.app_security_group_id
 
-  # Staging holds only seeded fake data and is rebuilt freely: no termination protection, no snapshots.
+  # With only seeded fake data this server is rebuilt freely; holds_real_data protects it.
   root_volume_gb          = 30
-  termination_protection  = false
-  snapshot_retention_days = 0
+  termination_protection  = var.holds_real_data
+  snapshot_retention_days = var.holds_real_data ? 7 : 0
 
   ssm_path         = local.ssm_path
   ssm_kms_key_arn  = module.secrets.kms_key_arn
@@ -103,11 +103,11 @@ module "database" {
   security_group_id = module.network.db_security_group_id
   instance_class    = var.db_instance_class
 
-  # Fake data: short backups, and the instance can be deleted without a final snapshot.
+  # Fake data: short backups, deletable without a final snapshot. holds_real_data reverses that.
   max_allocated_storage_gb = 40
-  backup_retention_days    = 1
-  deletion_protection      = false
-  skip_final_snapshot      = true
+  backup_retention_days    = var.holds_real_data ? 7 : 1
+  deletion_protection      = var.holds_real_data
+  skip_final_snapshot      = !var.holds_real_data
 }
 
 module "storage" {
