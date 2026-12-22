@@ -19,7 +19,7 @@
         "image": "latest"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://staging.supporters.in/v1"
+        "EXPO_PUBLIC_API_URL": "https://supporters.in/v1"
       },
       "channel": "preview"
     },

@@ -210,7 +210,7 @@ as a default for anything proxied later.
 | Client/Jignesh | SES production access after DKIM verifies (issue #181).                                                                                                                  |
 | Code          | App database login is fixed (the RDS master password already rotates every 7 days and the app does not use it). To rotate the app login too, the API must read the password for each new connection.  |
 | Code          | Server setup does not pass the Razorpay, payout and invoice settings to the app yet, so payments stay off until that is added.                                            |
-| Code          | Mobile `preview` build profile still points at `staging.supporters.in`, which does not exist in the single-environment setup.                                            |
+| Code          | Mobile push notifications need a Firebase project (`google-services.json`) and its FCM key uploaded to EAS. App links need `/.well-known/assetlinks.json` with the Play signing fingerprint (404 today). |
 | Code          | Terraform backend warns that `dynamodb_table` is deprecated in favour of `use_lockfile`; harmless, switch later.                                                          |
 | Code          | Debug-build `expo-notifications` "custom sound 'default' not found" error was hidden for e2e, not fixed.                                                                 |
 

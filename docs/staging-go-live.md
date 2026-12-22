@@ -166,13 +166,13 @@ create `v*` tags.
    2. Store the key (never in git, chat or shell history you share): `aws ssm put-parameter --name /supporters/production/CONNECTOTP_API_KEY --type SecureString --key-id alias/supporters-production --overwrite --value "<sk_live_...>"` (use `--cli-input-json` or a prompt-read variable to keep it out of history).
    3. Set `SMS_PROVIDER=connectotp` the same way as the other parameters, then redeploy. Production refuses `sk_test_` keys at boot.
    4. Privacy: phone numbers and OTP codes are processed by ConnectOTP as a third party. List it in the privacy policy and the DPDP processing records before real users sign up.
-2. **Domain consistency.** `apps/mobile/eas.json` still names `staging.supporters.in` and `supporters.in` for `EXPO_PUBLIC_API_URL`. If the client's domain differs, change those two values and set `EXPO_PUBLIC_WEB_ORIGIN` (for example `https://staging.<domain>`) on the profile; share links and the app's deep-link domain (`app.config.js`) follow it. The deep-link domain files on the web server must match.
+2. **Domain consistency.** `apps/mobile/eas.json` names `supporters.in` for `EXPO_PUBLIC_API_URL`. If the client's domain differs, change it in both profiles and set `EXPO_PUBLIC_WEB_ORIGIN` (for example `https://staging.<domain>`) on the profile; share links and the app's deep-link domain (`app.config.js`) follow it. The deep-link domain files on the web server must match.
 
 ## The mobile app
 
-The EAS `production` profile uses `https://supporters.in/v1`, the live site. The `preview` profile
-still points at `https://staging.supporters.in/v1`, which does not exist: test builds cannot reach an
-API until the profile is changed or a staging environment is created.
+The EAS `preview` and `production` profiles both use `https://supporters.in/v1`, the live site, because it
+is the only environment. Preview builds therefore read and write live data: use the test accounts. Give
+`preview` its own URL again if a staging environment is created.
 
 ## Cost and capacity
 
