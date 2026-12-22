@@ -1,0 +1,8 @@
+# DNS hosted outside Route 53: a public certificate through HTTP-01. The security group opens port
+# 80 for this; Caddy listens there only while a challenge runs. TLS-ALPN-01 cannot work because
+# only CloudFront reaches port 443.
+tls {
+	issuer acme {
+		disable_tlsalpn_challenge
+	}
+}

@@ -33,11 +33,13 @@ services:
     cap_add: [NET_BIND_SERVICE]
     ports:
       - '${CADDY_HTTPS_BIND:-0.0.0.0}:${CADDY_HTTPS_PORT:-443}:443'
+      # ACME HTTP-01 only (http01 mode); the security group keeps it closed otherwise.
+      - '${CADDY_HTTP_BIND:-0.0.0.0}:${CADDY_HTTP_PORT:-80}:80'
     environment:
       - ORIGIN_DOMAIN=${ORIGIN_DOMAIN:?ORIGIN_DOMAIN is required}
       - ORIGIN_VERIFY_SECRET=${ORIGIN_VERIFY_SECRET:?ORIGIN_VERIFY_SECRET is required}
       - ORIGIN_VERIFY_SECRET_PREVIOUS=${ORIGIN_VERIFY_SECRET_PREVIOUS:-${ORIGIN_VERIFY_SECRET}}
-      - ACME_DNS_ZONE_ID=${ACME_DNS_ZONE_ID:?ACME_DNS_ZONE_ID is required}
+      - ACME_DNS_ZONE_ID=${ACME_DNS_ZONE_ID:-unused}
       - CADDY_TLS_MODE=${CADDY_TLS_MODE:-route53}
       - AWS_REGION=${AWS_REGION:-ap-south-1}
     volumes:

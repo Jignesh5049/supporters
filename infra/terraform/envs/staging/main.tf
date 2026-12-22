@@ -2,6 +2,8 @@ data "aws_caller_identity" "current" {}
 
 locals {
   environment = "staging"
+  route53     = var.dns_provider == "route53"
+  zone_id     = local.route53 ? data.aws_route53_zone.this[0].zone_id : ""
   name        = "supporters-${local.environment}"
   ssm_path    = "/supporters/${local.environment}"
   account_id  = data.aws_caller_identity.current.account_id
@@ -17,6 +19,8 @@ locals {
 
 # The zone is shared with production; see infra/README.md for creating it.
 data "aws_route53_zone" "this" {
+  count = local.route53 ? 1 : 0
+
   name         = var.domain
   private_zone = false
 }
@@ -43,7 +47,8 @@ module "secrets" {
     DB_NAME                = "supporters"
     DB_MASTER_SECRET       = module.database.master_secret_arn
     ORIGIN_DOMAIN          = local.origin_domain
-    ACME_DNS_ZONE_ID       = data.aws_route53_zone.this.zone_id
+    CADDY_TLS_MODE         = local.route53 ? "route53" : "http01"
+    ACME_DNS_ZONE_ID       = local.route53 ? local.zone_id : "unused"
     SSM_PATH               = local.ssm_path
     ECR_REGISTRY           = local.ecr_registry
     ECR_REPOSITORY_NS      = var.ecr_repository_prefix
@@ -53,6 +58,8 @@ module "secrets" {
 
 module "network" {
   source = "../../modules/network"
+
+  allow_acme_http = !local.route53
 
   name                 = local.name
   vpc_cidr             = "10.30.0.0/16"
@@ -69,10 +76,10 @@ module "compute" {
   subnet_id         = module.network.public_subnet_ids[0]
   security_group_id = module.network.app_security_group_id
 
-  # Staging holds only seeded fake data and is rebuilt freely: no termination protection, no snapshots.
+  # With only seeded fake data this server is rebuilt freely; holds_real_data protects it.
   root_volume_gb          = 30
-  termination_protection  = false
-  snapshot_retention_days = 0
+  termination_protection  = var.holds_real_data
+  snapshot_retention_days = var.holds_real_data ? 7 : 0
 
   ssm_path         = local.ssm_path
   ssm_kms_key_arn  = module.secrets.kms_key_arn
@@ -84,8 +91,8 @@ module "compute" {
   ecr_repository_arns = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/${var.ecr_repository_prefix}/*"]
   ecr_registry        = local.ecr_registry
 
-  acme_route53_zone_arn       = data.aws_route53_zone.this.arn
-  acme_challenge_record_names = ["_acme-challenge.${local.origin_domain}"]
+  acme_route53_zone_arn       = local.route53 ? data.aws_route53_zone.this[0].arn : ""
+  acme_challenge_record_names = local.route53 ? ["_acme-challenge.${local.origin_domain}"] : []
 }
 
 module "database" {
@@ -96,11 +103,11 @@ module "database" {
   security_group_id = module.network.db_security_group_id
   instance_class    = var.db_instance_class
 
-  # Fake data: short backups, and the instance can be deleted without a final snapshot.
+  # Fake data: short backups, deletable without a final snapshot. holds_real_data reverses that.
   max_allocated_storage_gb = 40
-  backup_retention_days    = 1
-  deletion_protection      = false
-  skip_final_snapshot      = true
+  backup_retention_days    = var.holds_real_data ? 7 : 1
+  deletion_protection      = var.holds_real_data
+  skip_final_snapshot      = !var.holds_real_data
 }
 
 module "storage" {
@@ -119,7 +126,8 @@ module "edge" {
   }
 
   name          = local.name
-  zone_id       = data.aws_route53_zone.this.zone_id
+  manage_dns    = local.route53
+  zone_id       = local.zone_id
   app_domain    = local.app_domain
   media_domain  = local.media_domain
   origin_domain = local.origin_domain
@@ -210,6 +218,7 @@ module "email" {
   source = "../../modules/email"
 
   domain             = var.domain
-  zone_id            = data.aws_route53_zone.this.zone_id
+  manage_dns         = local.route53
+  zone_id            = local.zone_id
   dmarc_report_email = var.dmarc_report_email
 }

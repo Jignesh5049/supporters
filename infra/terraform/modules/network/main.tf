@@ -113,6 +113,20 @@ resource "aws_vpc_security_group_ingress_rule" "app_https_from_cloudfront" {
   to_port           = 443
 }
 
+# External DNS only: Let's Encrypt validates the origin certificate over HTTP-01 from unpublished
+# addresses, so the port must be open to everyone. Caddy starts a listener on it only for the few
+# seconds of a challenge; the rest of the time connections are dropped.
+resource "aws_vpc_security_group_ingress_rule" "app_acme_http" {
+  count = var.allow_acme_http ? 1 : 0
+
+  security_group_id = aws_security_group.app.id
+  description       = "ACME HTTP-01 challenge from Lets Encrypt"
+  cidr_ipv4         = "0.0.0.0/0"
+  ip_protocol       = "tcp"
+  from_port         = 80
+  to_port           = 80
+}
+
 # The server must reach ECR, SSM, S3, SES, Razorpay, MSG91, ConnectOTP and Expo Push, and there is no NAT,
 # so it needs outbound internet access directly.
 resource "aws_vpc_security_group_egress_rule" "app_all" {

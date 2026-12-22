@@ -32,9 +32,10 @@ load_env() {
   local missing=() v
   for v in APP_ORIGIN DATABASE_URL VALKEY_PASSWORD JWT_PRIVATE_KEY JWT_KEY_ID OTP_HMAC_KEY \
     TOTP_ENCRYPTION_KEY S3_BUCKET MEDIA_PUBLIC_URL MEILI_MASTER_KEY MEILI_SEARCH_KEY \
-    MEILI_INDEX_KEY ORIGIN_DOMAIN ORIGIN_VERIFY_SECRET ACME_DNS_ZONE_ID; do
+    MEILI_INDEX_KEY ORIGIN_DOMAIN ORIGIN_VERIFY_SECRET; do
     [[ -n "${!v:-}" ]] || missing+=("$v")
   done
+  if [[ "${CADDY_TLS_MODE:-route53}" == route53 && -z "${ACME_DNS_ZONE_ID:-}" ]]; then missing+=(ACME_DNS_ZONE_ID); fi
   if ((${#missing[@]})); then log "missing required parameters: ${missing[*]}"; exit 66; fi
   # A short secret is a guessable one, and an empty one would let every request through Caddy.
   ((${#ORIGIN_VERIFY_SECRET} >= 32)) || { log "ORIGIN_VERIFY_SECRET must be at least 32 characters"; exit 66; }

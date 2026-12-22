@@ -17,7 +17,7 @@ resource "aws_sesv2_email_identity" "this" {
 }
 
 resource "aws_route53_record" "dkim" {
-  count = 3
+  count = var.manage_dns ? 3 : 0
 
   zone_id = var.zone_id
   name    = "${aws_sesv2_email_identity.this.dkim_signing_attributes[0].tokens[count.index]}._domainkey.${var.domain}"
@@ -35,6 +35,8 @@ resource "aws_sesv2_email_identity_mail_from_attributes" "this" {
 }
 
 resource "aws_route53_record" "mail_from_mx" {
+  count = var.manage_dns ? 1 : 0
+
   zone_id = var.zone_id
   name    = local.mail_from_domain
   type    = "MX"
@@ -43,6 +45,8 @@ resource "aws_route53_record" "mail_from_mx" {
 }
 
 resource "aws_route53_record" "mail_from_spf" {
+  count = var.manage_dns ? 1 : 0
+
   zone_id = var.zone_id
   name    = local.mail_from_domain
   type    = "TXT"
@@ -52,6 +56,8 @@ resource "aws_route53_record" "mail_from_spf" {
 
 # Start with p=none (monitor), then tighten to quarantine or reject once reports look clean.
 resource "aws_route53_record" "dmarc" {
+  count = var.manage_dns ? 1 : 0
+
   zone_id = var.zone_id
   name    = "_dmarc.${var.domain}"
   type    = "TXT"

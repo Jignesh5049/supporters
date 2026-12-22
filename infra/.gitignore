@@ -14,3 +14,5 @@ override.tf
 override.tf.json
 *_override.tf
 *_override.tf.json
+# Saved plans are often written as plain "tfplan" (terraform plan -out=tfplan).
+tfplan

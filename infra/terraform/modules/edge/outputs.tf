@@ -27,3 +27,23 @@ output "web_acl_arn" {
   description = "ARN of the WAF web ACL."
   value       = aws_wafv2_web_acl.this.arn
 }
+
+output "certificate_validation_records" {
+  description = "DNS records ACM needs to issue the certificate, for DNS hosted outside Route 53."
+  value = [for option in aws_acm_certificate.this.domain_validation_options : {
+    name    = trimsuffix(option.resource_record_name, ".")
+    type    = option.resource_record_type
+    value   = trimsuffix(option.resource_record_value, ".")
+    ttl     = 300
+    purpose = "ACM certificate validation for ${option.domain_name} (keep it: renewal uses it)"
+  }]
+}
+
+output "dns_records" {
+  description = "Records that point the public hostnames at CloudFront and the server."
+  value = [
+    { name = var.app_domain, type = "CNAME", value = aws_cloudfront_distribution.app.domain_name, ttl = 300, purpose = "web app and /v1 API" },
+    { name = var.media_domain, type = "CNAME", value = aws_cloudfront_distribution.media.domain_name, ttl = 300, purpose = "media (uploads)" },
+    { name = var.origin_domain, type = "A", value = var.origin_ip, ttl = 300, purpose = "server origin (CloudFront connects here; Caddy gets its certificate for it)" },
+  ]
+}

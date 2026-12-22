@@ -19,7 +19,7 @@ resource "aws_route53_record" "certificate_validation" {
       name   = option.resource_record_name
       record = option.resource_record_value
       type   = option.resource_record_type
-    }
+    } if var.manage_dns
   }
 
   zone_id         = var.zone_id
@@ -33,6 +33,7 @@ resource "aws_route53_record" "certificate_validation" {
 resource "aws_acm_certificate_validation" "this" {
   provider = aws.us_east_1
 
-  certificate_arn         = aws_acm_certificate.this.arn
-  validation_record_fqdns = [for record in aws_route53_record.certificate_validation : record.fqdn]
+  certificate_arn = aws_acm_certificate.this.arn
+  # With external DNS this just waits until ACM sees the records added by hand and issues the certificate.
+  validation_record_fqdns = var.manage_dns ? [for record in aws_route53_record.certificate_validation : record.fqdn] : null
 }

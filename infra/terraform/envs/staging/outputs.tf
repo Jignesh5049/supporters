@@ -58,3 +58,23 @@ output "budget_alerts_topic_arn" {
   description = "SNS topic for the 90% budget alert; subscribe a phone with aws sns subscribe --protocol sms (null unless manage_account_resources is true)."
   value       = one(module.baseline[*].budget_alerts_topic_arn)
 }
+
+output "acm_validation_records" {
+  description = "Add these first (external DNS), then run the full apply: it waits for the certificate."
+  value       = module.edge.certificate_validation_records
+}
+
+output "dns_records" {
+  description = "Every record to create at an external DNS host, all DNS only (never proxied)."
+  value       = concat(module.edge.certificate_validation_records, module.edge.dns_records, flatten(module.email[*].dns_records))
+}
+
+output "dns_records_table" {
+  description = "dns_records as a table: terraform output -raw dns_records_table"
+  value = join("\n", concat(
+    [format("%-6s %-60s %-80s %-5s %s", "TYPE", "NAME", "VALUE", "TTL", "PURPOSE")],
+    [for r in concat(module.edge.certificate_validation_records, module.edge.dns_records, flatten(module.email[*].dns_records)) :
+    format("%-6s %-60s %-80s %-5s %s", r.type, r.name, r.value, r.ttl, r.purpose)],
+    ["", "All records: DNS only (grey cloud). Never proxied."],
+  ))
+}

@@ -90,3 +90,14 @@ variable "manage_account_resources" {
   type        = bool
   default     = true
 }
+
+variable "dns_provider" {
+  description = "Where the domain's DNS is hosted. route53: Terraform creates the records in an existing zone. external (for example Cloudflare, records DNS only): nothing is looked up or written; add the records from the dns_records output by hand, and the origin certificate uses HTTP-01."
+  type        = string
+  default     = "route53"
+
+  validation {
+    condition     = contains(["route53", "external"], var.dns_provider)
+    error_message = "Use route53 or external."
+  }
+}
