@@ -13,7 +13,7 @@ first.** No real secret goes into git, a chat, a ticket or `terraform.tfvars`.
 | Needed                                                                                     | Why                                                                                            | Blocks           |
 | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ---------------- |
 | AWS account owned by the client, root MFA on, Identity Center access for whoever applies   | Everything runs in it (Mumbai, `ap-south-1`)                                                   | step 2 onwards   |
-| A domain, with registrar access to set name servers                                        | `staging.<domain>`, `media-staging.<domain>`, `origin-staging.<domain>`                        | step 2           |
+| A domain, with access to its DNS (or to the registrar, for Route 53)                       | `staging.<domain>`, `media-staging.<domain>`, `origin-staging.<domain>`                        | step 2           |
 | An ops mailbox for alarms (`alert_emails`)                                                 | SNS alarm and budget mails                                                                     | step 4           |
 | The GitHub repository name and permission to create Environments                           | OIDC trust and the `staging` environment                                                       | step 7           |
 | ConnectOTP account, prepaid credits and an `otp:send` secret key (MSG91 + DLT comes later) | Real OTP SMS. **Without an SMS provider nobody can sign up on staging** (see "OTP on staging") | sign-up          |
@@ -26,11 +26,17 @@ first.** No real secret goes into git, a chat, a ticket or `terraform.tfvars`.
 - Keep provider downloads off a small system drive: `export TF_PLUGIN_CACHE_DIR=<big-drive>/.terraform-plugin-cache`.
 - Sign in with Identity Center, no long-lived keys: `aws sso login --profile <profile>`, then `export AWS_PROFILE=<profile>`.
 
-## 2. DNS zone
+## 2. DNS
+
+Choose where the domain's DNS lives and set `dns_provider` in `terraform.tfvars`.
+
+**External DNS, for example Cloudflare (`dns_provider = "external"`, the choice for `supporters.in`).** Nothing to create up front and no name server change. Terraform writes no records; you add them in step 4. Every record must be **DNS only (grey cloud), never proxied**: a proxied record breaks CloudFront, certificate validation and the origin certificate. Before you start, check the zone for existing records with the same names (`_dmarc`, `mail`, `staging`) and for CAA records; if there are CAA records they must allow `amazon.com` and `letsencrypt.org`.
+
+**Route 53 (`dns_provider = "route53"`, the default).**
 
 1. `aws route53 create-hosted-zone --name <domain> --caller-reference "$(date +%s)"`.
 2. Copy the four name servers to the registrar.
-3. Wait until `dig NS <domain>` shows them. **Certificates cannot validate until delegation works.**
+3. Wait until `dig NS <domain>` shows them. **Certificates cannot validate until delegation works.** Skip the record steps marked "external DNS" below.
 
 ## 3. Remote state (once per account)
 
@@ -54,9 +60,18 @@ terraform plan -out=tfplan
 terraform apply tfplan
 ```
 
+**External DNS: apply in two passes.** The full apply waits for the certificate, so create it first and add its validation records.
+
+1. `terraform apply -target=module.edge.aws_acm_certificate.this` (the plan shows 1 resource; Terraform warns that targeting is in use, which is expected).
+2. `terraform output acm_validation_records` shows two CNAMEs. Add them in Cloudflare: type CNAME, DNS only, TTL Auto. Keep them permanently; certificate renewal uses them.
+3. `terraform plan -out=tfplan` and `terraform apply tfplan`. It waits (usually minutes, up to 75) until ACM sees the records. If it times out, check the records and apply again.
+4. `terraform output -raw dns_records_table` prints every record. Add the rest before the first deploy: `staging` and `media-staging` CNAMEs, the `origin-staging` A record, three DKIM CNAMEs, the `mail` MX (server without the "(priority 10)", priority 10) and TXT, and `_dmarc`.
+5. Check: `nslookup -type=CNAME staging.<domain> 1.1.1.1` shows the `cloudfront.net` name, and `nslookup origin-staging.<domain> 1.1.1.1` shows the server's Elastic IP, not a Cloudflare address.
+
+
 `example.tfvars` sets `manage_account_resources = true`: while staging is the only environment it owns the ECR repositories (images to deploy), the SES identity and records, CloudTrail, GuardDuty and the budget (`monthly_budget_usd`, default 50). Without it there is nowhere to push images. When production is applied, set it to `false` there.
 
-In the plan, expect: one VPC (`10.30.0.0/16`), one EC2 `t4g.small`, one RDS `db.t4g.micro`, S3, CloudFront, WAF, an SES identity and the SSM parameters. CloudFront takes 10 to 15 minutes. Commit the generated `.terraform.lock.hcl`.
+In the plan, expect: one VPC (`10.30.0.0/16`), one EC2 `t4g.small`, one RDS `db.t4g.micro`, S3, CloudFront, WAF, an SES identity and the SSM parameters (with external DNS: about 160 resources, no Route 53 records, one extra security-group rule for port 80). CloudFront takes 10 to 15 minutes. Commit the generated `.terraform.lock.hcl`.
 
 Then:
 

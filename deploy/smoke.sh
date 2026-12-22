@@ -58,6 +58,7 @@ export RDS_CA_BUNDLE=$(cygpath -m "$TMP/rds-ca.pem" 2>/dev/null || echo "$TMP/rd
 export STATE_DIR=$TMP/state SUPPORTERS_ENV_SOURCE=environment
 export COMPOSE_EXTRA_FILES=deploy/compose.smoke.yml
 export CADDY_TLS_MODE=internal CADDY_HTTPS_BIND=127.0.0.1 CADDY_HTTPS_PORT=$PORT
+export CADDY_HTTP_BIND=127.0.0.1 CADDY_HTTP_PORT=$((PORT + 1))
 export ORIGIN_DOMAIN=localhost ACME_DNS_ZONE_ID=Z0SMOKE
 export APP_ORIGIN=https://localhost:$PORT
 export ORIGIN_VERIFY_SECRET=$(rand 24)
@@ -92,6 +93,11 @@ echo "checks"
 if curl_origin "$URL/" >/dev/null 2>&1; then fail "a request without X-Origin-Verify was answered"; fi
 if curl_origin -H "X-Origin-Verify: wrong" "$URL/" >/dev/null 2>&1; then fail "a request with a wrong X-Origin-Verify was answered"; fi
 pass "requests without (or with a wrong) X-Origin-Verify are dropped"
+
+# The Caddy config for externally hosted DNS (HTTP-01) is not the one running here; check it parses.
+"${DC[@]}" exec -T -e CADDY_TLS_MODE=http01 caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 \
+  || fail "the Caddyfile does not validate with CADDY_TLS_MODE=http01"
+pass "Caddy config validates in http01 mode"
 
 # 2. /health through Caddy reaches the API.
 body=$(curl_origin "${HDR[@]}" "$URL/health") || fail "/health unreachable"

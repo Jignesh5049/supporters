@@ -5,10 +5,12 @@
 #   ORIGIN_VERIFY_SECRET         CloudFront's secret X-Origin-Verify header value
 #   ORIGIN_VERIFY_SECRET_PREVIOUS  the previous value during a rotation (defaults to the current one)
 #   ACME_DNS_ZONE_ID             Route 53 hosted zone that holds the _acme-challenge record
-#   CADDY_TLS_MODE               route53 (default, production) or internal (local smoke test)
+#   CADDY_TLS_MODE               route53 (default), http01 (DNS hosted elsewhere) or internal
+#                                (local smoke test)
 {
 	admin off
-	# Do not bind port 80: the security group never opens it, and certificates use DNS-01.
+	# No standing listener on port 80 and no HTTP->HTTPS redirect. With CADDY_TLS_MODE=http01 the
+	# ACME client opens port 80 itself, only while a challenge is in progress.
 	auto_https disable_redirects
 	log {
 		output stderr

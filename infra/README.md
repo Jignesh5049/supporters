@@ -71,7 +71,7 @@ Everything below runs from a human admin session (IAM Identity Center); nothing 
    mkdir -p "$TF_PLUGIN_CACHE_DIR"
    export AWS_PROFILE=<identity-center-profile>
    ```
-3. **Create the Route 53 hosted zone** for `<domain>` by hand and delegate it: copy the four name servers to the registrar. Terraform looks the zone up rather than creating it, because certificates cannot validate until delegation works.
+3. **DNS.** With `dns_provider = "external"` (for example Cloudflare, records DNS only) skip this step: Terraform writes no records, prints them as the `dns_records_table` output, and the origin certificate uses HTTP-01 (port 80 open); see [staging-go-live.md](../docs/staging-go-live.md). Otherwise, **create the Route 53 hosted zone** for `<domain>` by hand and delegate it: copy the four name servers to the registrar. Terraform looks the zone up rather than creating it, because certificates cannot validate until delegation works.
    ```bash
    aws route53 create-hosted-zone --name <domain> --caller-reference "$(date +%s)"
    ```
@@ -118,6 +118,7 @@ The full list is in each root's `variables.tf`, and `example.tfvars` shows a fil
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `dns_provider` | `route53` | `external`: no Route 53 lookup or records; add them by hand from the outputs |
 | `domain` | none (required) | Route 53 zone the client owns; `<domain>` in the specs |
 | `instance_type` | `t4g.large` (staging `t4g.small`) | App server size |
 | `db_instance_class` | `db.t4g.micro` | RDS size; Multi-AZ and bigger classes are the growth tier |
@@ -159,7 +160,7 @@ The difference comes from the WAF and security services (GuardDuty, Inspector, f
 
 ## Deviations from, and ambiguities in, the spec
 
-- **Caddy "automatic certificates" vs closed port 80.** The security group only admits CloudFront on 443, so Let's Encrypt HTTP-01 and TLS-ALPN cannot reach Caddy. The instance role gets a narrow Route 53 permission (TXT records named `_acme-challenge.origin.<domain>` only) for DNS-01, which needs Caddy built with `caddy-dns/route53` (hence the `caddy` ECR repository).
+- **Caddy "automatic certificates" vs closed port 80.** The security group only admits CloudFront on 443, so Let's Encrypt HTTP-01 and TLS-ALPN cannot reach Caddy. The instance role gets a narrow Route 53 permission (TXT records named `_acme-challenge.origin.<domain>` only) for DNS-01, which needs Caddy built with `caddy-dns/route53` (hence the `caddy` ECR repository). When DNS is hosted elsewhere (`dns_provider = "external"`) port 80 is opened for HTTP-01 instead. The alternative, DNS-01 through Cloudflare, needs an API token that can edit every record of the domain (Cloudflare cannot scope it to one name) stored on the server, so a compromised server could redirect mail or the site; an open port that answers only during a challenge is the smaller risk.
 - **Chat attachments.** The brief says only `public/` is served; the backend spec requires 5-minute CloudFront signed URLs for chat. A `chat/*` behaviour with a trusted key group exists only when `chat_signing_public_key_pem` is set. `kyc/` is never behind CloudFront.
 - **One CloudFront origin.** Caddy splits `/v1` from web, so "API origin" and "Next.js origin" are the same origin. `Host` is not forwarded (the origin certificate is for `origin.<domain>`), so apps must use `APP_ORIGIN`.
 - **Not in the spec's role list:** the instance role also has Route 53 (above), `kms` on the bucket key (needed to sign presigned uploads) and ECR pull, which the brief lists.

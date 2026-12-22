@@ -2,6 +2,9 @@
 
 region = "ap-south-1"
 
+# "route53" (Terraform creates the records) or "external" (you add them, for example in Cloudflare).
+dns_provider = "route53"
+
 # The public Route 53 hosted zone the client owns, for example "example.com".
 domain = "<domain>"
 

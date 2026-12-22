@@ -4,8 +4,9 @@ variable "name" {
 }
 
 variable "zone_id" {
-  description = "Route 53 hosted zone id of the client's domain."
+  description = "Route 53 hosted zone id of the domain. Unused (empty) when manage_dns is false."
   type        = string
+  default     = ""
 }
 
 variable "app_domain" {
@@ -94,4 +95,10 @@ variable "waf_log_retention_days" {
   description = "Retention of the WAF log group (authorization and cookie headers are redacted)."
   type        = number
   default     = 30
+}
+
+variable "manage_dns" {
+  description = "Create the records in the Route 53 zone. False when DNS is hosted elsewhere: the records are then published through the dns_records output and added by hand."
+  type        = bool
+  default     = true
 }

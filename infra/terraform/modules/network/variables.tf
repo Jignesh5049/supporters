@@ -42,3 +42,9 @@ variable "flow_log_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "allow_acme_http" {
+  description = "Open port 80 to the internet so Let's Encrypt can validate the origin certificate over HTTP-01. Only needed when DNS is not in Route 53; Caddy listens there only while a challenge is in progress."
+  type        = bool
+  default     = false
+}

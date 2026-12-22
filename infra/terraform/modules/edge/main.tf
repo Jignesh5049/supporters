@@ -302,7 +302,7 @@ resource "aws_s3_bucket_policy" "media" {
 # DNS
 # ---------------------------------------------------------------------------
 resource "aws_route53_record" "app" {
-  for_each = toset(["A", "AAAA"])
+  for_each = toset(var.manage_dns ? ["A", "AAAA"] : [])
 
   zone_id = var.zone_id
   name    = var.app_domain
@@ -316,7 +316,7 @@ resource "aws_route53_record" "app" {
 }
 
 resource "aws_route53_record" "media" {
-  for_each = toset(["A", "AAAA"])
+  for_each = toset(var.manage_dns ? ["A", "AAAA"] : [])
 
   zone_id = var.zone_id
   name    = var.media_domain
@@ -332,6 +332,8 @@ resource "aws_route53_record" "media" {
 # The origin name is public DNS, but a request only gets through with the X-Origin-Verify header
 # and from CloudFront's address ranges.
 resource "aws_route53_record" "origin" {
+  count = var.manage_dns ? 1 : 0
+
   zone_id = var.zone_id
   name    = var.origin_domain
   type    = "A"
