@@ -18,19 +18,19 @@ No secret, key, password or phone number belongs on this page.
 | 2026-12-21 | Android package id is final: **`in.supporters.app`** (PR #180). iOS is out of scope for launch.                                                                                                                                                                                                    |
 | 2026-12-21 | AWS: one account, `648395693325`, region `ap-south-1` (Mumbai), CLI profile `sup-dev`.                                                                                                                                                                                                             |
 | 2026-12-22 | **DNS stays on Cloudflare** (free plan, DNS only). Records that Terraform would have created in Route 53 are added by hand. Every record pointing at AWS is **DNS only (grey cloud)**, never proxied. (PR #183)                                                                                    |
-| 2026-12-22 | **One environment for launch**: the production Terraform root with lean sizing serves the live app at **`supporters.in`** in production mode. t4g.small, db.t4g.micro, single AZ, WAF on, always on, real-data protections on. Staging root stays unused until the app grows. (PR #184)        |
+| 2026-12-22 | **One environment for launch**: the production Terraform root with lean sizing serves the live app at **`supporters.in`** in production mode. t4g.small (now t3a.medium, blocker 5), db.t4g.micro, single AZ, WAF on, always on, real-data protections on. Staging root stays unused until the app grows. (PR #184)        |
 | 2026-12-22 | **Deploys only from `main`**: CI builds the images, pushes them to ECR, and the server pulls them. A `v*` tag on a commit of `main` deploys after a reviewer approves the `production` GitHub environment. Merges to `dev` deploy nowhere. (PR #184)                                              |
 | 2026-12-22 | Certificates: **AWS ACM** on CloudFront for `supporters.in` and `media.supporters.in` (free, auto-renews through its validation CNAMEs), **Let's Encrypt** on the server for `origin.supporters.in` (Caddy, HTTP-01 on port 80). Cloudflare's SSL mode only matters for proxied records.        |
 | 2026-12-22 | First platform release is **`v0.1.0`** (PR #186). The earlier `v1.0.0` and `apk-v1.0.0` tags are APK demo builds.                                                                                                                                                                                |
 
 ## Cost
 
-Rough on-demand monthly cost for the single environment: **about $50-60** (backups and always-on
-push it slightly above the $45-50 first estimate; check the first bill). Scale path: t4g.medium at
-about 1-3k monthly users, split production and staging at about 10k. Details and the per-user-count
+Rough on-demand monthly cost for the single environment: **about $60-70** (the server alone
+is about $18 on t3a.medium against about $8 on the planned t4g.small; check the first bill). Budget
+alerts stay at $50. The server is already the size planned for about 1-3k monthly users; split production and staging at about 10k. Details and the per-user-count
 table are in [`devops-plan.md`](devops-plan.md). New-account AWS Free Tier credits (up to $200,
 valid 12 months from account creation) sit with the organization's management account; at this
-rate they cover about 3-4 months. AWS Activate Founders (up to $1,000) is worth applying for.
+rate they cover about 3 months. AWS Activate Founders (up to $1,000) is worth applying for.
 
 ## Blockers hit and how they were fixed
 
@@ -81,13 +81,19 @@ Prisma CLI, `parse5` via jsdom in tests). Fixed with scoped, documented override
 The server treated never-set SSM parameters (`PLACEHOLDER-set-out-of-band`) as real values. Fixed
 in PR #187.
 
-### 5. No t4g.small capacity in ap-south-1a
+### 5. No t4g capacity in any Mumbai zone
 
 - **Symptom:** the first full apply hung on `aws_instance` for 20+ minutes ("Still creating...").
 - **Cause:** CloudTrail showed every `RunInstances` failing with `InsufficientInstanceCapacity` for
   t4g.small in `ap-south-1a`; Terraform retries that silently.
-- **Fix:** the app server moved to the public subnet in `ap-south-1b` (PR #189). The database subnet
-  group already spans both zones.
+- **Tried:** t4g.small in 1a and 1b, then t4g.medium in 1b, 1a and 1c. All refused.
+- **Fix:** the app server is a **t3a.medium** (x86, 2 vCPU, 4 GB) in `ap-south-1a`, created at the first
+  attempt. The AMI and the Compose download follow the instance type, and the Deploy workflow builds
+  `linux/amd64` images to match. `app_zone_index` picks the zone and 1c has a public subnet as a
+  fallback (PR #191). Going back to Graviton means changing `instance_type` and the runner and
+  `PLATFORM` in `deploy.yml` together.
+- **Tip:** set `AWS_MAX_ATTEMPTS=6` before `terraform apply` so a capacity error fails fast instead of
+  retrying silently. The attempts cost nothing and cannot create more than one server.
 
 ### 6. CloudFront refused: account not verified
 
@@ -98,7 +104,14 @@ in PR #187.
   quoting the error and request ID. Everything else applies meanwhile; after verification, the same
   `terraform plan` / `apply` creates only the two distributions.
 
-### 7. CodeQL alerts on the release PR
+### 7. Terraform wanted to replace the new server
+
+Right after the server was created, the next plan destroyed and recreated it: attaching the Elastic
+IP makes AWS report `associate_public_ip_address = true`, and the code says false. The server now
+ignores that attribute, and the plan is back to 0 to change and 0 to destroy. Always read the
+"to destroy" count before applying.
+
+### 8. CodeQL alerts on the release PR
 
 The first PR into `main` surfaced two existing high alerts from `dev`:
 
@@ -116,7 +129,8 @@ The first PR into `main` surfaced two existing high alerts from `dev`:
 - **ACM certificate** in `us-east-1` for `supporters.in` and `media.supporters.in`: issued.
 - **Production root** (state in the bucket above): network, database, buckets, KMS keys, SSM
   parameters (placeholders), ECR repositories, SES identity, WAF, alarms and SNS topics, GuardDuty,
-  Inspector, CloudTrail, budget, app server with Elastic IP `13.235.184.116`. The two CloudFront
+  Inspector, CloudTrail, budget, app server `i-0605ce1e3c43c874b`
+  (t3a.medium, `ap-south-1a`, first-boot setup verified) with Elastic IP `13.235.184.116`. The two CloudFront
   distributions wait for the account verification.
 
 ## DNS records in Cloudflare (all DNS only, grey cloud)
@@ -146,7 +160,7 @@ as a default for anything proxied later.
 | User          | Add the remaining Cloudflare records above. Confirm the AWS SNS subscription emails.                                                                                     |
 | User          | Real values for the SSM SecureStrings (JWT keys, OTP HMAC key, TOTP and payout encryption keys, Valkey and Meilisearch keys); ConnectOTP live key (`sk_live_`, production mode refuses test keys). Runbook step 5. |
 | User          | Optional: allow your IP for `/admin` (`admin_allowed_ipv4_cidrs`).                                                                                                        |
-| Jignesh       | GitHub `production` environment (required reviewers, deploy from `main` and `v*` tags only) with `AWS_DEPLOY_ROLE_ARN`, `EC2_INSTANCE_ID`, `PUBLIC_URL=https://supporters.in`; repo variables `AWS_REGION=ap-south-1`, then `DEPLOY_ENABLED=true` last. |
+| Jignesh       | GitHub `production` environment (required reviewers, deploy from `main` and `v*` tags only) with `AWS_DEPLOY_ROLE_ARN`, `EC2_INSTANCE_ID=i-0605ce1e3c43c874b`, `PUBLIC_URL=https://supporters.in`; repo variables `AWS_REGION=ap-south-1`, then `DEPLOY_ENABLED=true` last. |
 | Jignesh       | Default branch `dev`; `EXPO_TOKEN` in the `preview` environment; Play Console app record for `in.supporters.app` with Play App Signing; store listing and App content forms; EAS upload keystore and OTA signing key pair. |
 | Client/Jignesh | SES production access after DKIM verifies (issue #181).                                                                                                                  |
 | Code          | Server setup does not pass the Razorpay, payout and invoice settings to the app yet, so payments stay off until that is added.                                            |
