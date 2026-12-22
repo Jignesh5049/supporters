@@ -14,7 +14,7 @@ variable "alerts_topic_arn" {
 }
 
 variable "monthly_budget_usd" {
-  description = "Monthly cost target in USD. Budget alerts fire at 80% and 100% of it. The spec's launch estimate is about 70."
+  description = "Monthly cost target in USD. Budget alerts fire at 80%, 90% and 100% of it. The spec's launch estimate is about 70."
   type        = number
 }
 

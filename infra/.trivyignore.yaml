@@ -11,3 +11,11 @@ misconfigurations:
       The media distribution serves only static, cached files from a private bucket through Origin
       Access Control; it has no dynamic code to attack. The product spec puts WAF on the app
       distribution. A second web ACL would add monthly cost for no protection of dynamic content.
+  - id: AVD-AWS-0095
+    paths:
+      - modules/baseline/main.tf
+    statement: >-
+      The budget alert topic is not KMS-encrypted because AWS Budgets publishes to it as a service
+      principal and cannot use a customer-managed key whose policy we would have to open to it (the
+      AWS-managed key cannot be shared). Messages hold only the budget name and amounts. The topic
+      policy limits publishing to budgets.amazonaws.com from this account.

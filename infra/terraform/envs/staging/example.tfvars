@@ -24,3 +24,9 @@ alert_emails = ["<ops-mailbox>"]
 
 # GitHub repository whose "staging" environment may deploy.
 github_repository = "<org>/<repo>"
+
+# Account-wide resources (ECR, SES, CloudTrail, GuardDuty, Budgets). True while staging is the only
+# environment; keep it false in production then. Exactly one root per account.
+manage_account_resources = true
+monthly_budget_usd       = 50
+dmarc_report_email       = ""

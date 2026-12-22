@@ -84,3 +84,9 @@ variable "dmarc_report_email" {
   type        = string
   default     = ""
 }
+
+variable "manage_account_resources" {
+  description = "Create the account-wide resources here: the ECR repositories, the SES domain identity and records, and the CloudTrail, GuardDuty and Budgets baseline. Exactly one root per account sets this to true; the other must leave it false (they would collide)."
+  type        = bool
+  default     = true
+}

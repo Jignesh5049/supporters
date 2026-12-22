@@ -56,7 +56,9 @@ Production and staging are separate root modules under `envs/`, each with its ow
 - **They are allowed to differ.** Staging has a nightly stop schedule, a smaller server and no account-level resources (CloudTrail, GuardDuty, budgets, ECR, SES); workspaces would need `count = terraform.workspace == "production" ? 1 : 0` conditions everywhere.
 - **Reviewable.** A PR that touches `envs/staging` cannot alter production by accident, and CI validates each root on its own.
 
-Both roots call the same modules, so the two environments cannot drift apart in structure. They share one AWS account (to keep cost down), one Route 53 zone, the ECR repositories (owned by production) and the OIDC provider (owned by bootstrap). Staging uses `staging.<domain>`, `media-staging.<domain>` and `origin-staging.<domain>`, and its own VPC (`10.30.0.0/16`).
+Both roots call the same modules, so the two environments cannot drift apart in structure. Account-wide resources (the ECR repositories, the SES identity and records, CloudTrail, GuardDuty and Budgets) belong to exactly one root, chosen by `manage_account_resources`: production by default, but set it to `true` in `envs/staging` and `false` in production while staging is the only environment. Move the ownership later only with `terraform state mv`, never by applying both. A budget alert at 90% also publishes to the `supporters-budget-alerts` SNS topic; subscribe a phone with `aws sns subscribe --protocol sms --notification-endpoint <+number>` (the number then lives only in AWS, not in code or state). SNS SMS to Indian numbers needs DLT registration and starts in the SMS sandbox (verify the number first).
+
+They share one AWS account (to keep cost down), one Route 53 zone, the ECR repositories (owned by production) and the OIDC provider (owned by bootstrap). Staging uses `staging.<domain>`, `media-staging.<domain>` and `origin-staging.<domain>`, and its own VPC (`10.30.0.0/16`).
 
 ## Bootstrapping an account, step by step
 

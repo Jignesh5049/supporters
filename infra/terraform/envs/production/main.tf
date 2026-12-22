@@ -130,6 +130,8 @@ module "edge" {
 
 # The registry is shared with staging: the same image is promoted from staging to production.
 module "registry" {
+  count = var.manage_account_resources ? 1 : 0
+
   source = "../../modules/registry"
 
   prefix      = var.ecr_repository_prefix
@@ -157,6 +159,8 @@ module "monitoring" {
 
 # Account-wide protections. Staging does not repeat them: one trail and one detector per account.
 module "baseline" {
+  count = var.manage_account_resources ? 1 : 0
+
   source = "../../modules/baseline"
 
   name               = "supporters"
@@ -177,6 +181,8 @@ module "deploy_access" {
 }
 
 module "email" {
+  count = var.manage_account_resources ? 1 : 0
+
   source = "../../modules/email"
 
   domain             = var.domain

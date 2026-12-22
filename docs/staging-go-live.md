@@ -54,10 +54,13 @@ terraform plan -out=tfplan
 terraform apply tfplan
 ```
 
+`example.tfvars` sets `manage_account_resources = true`: while staging is the only environment it owns the ECR repositories (images to deploy), the SES identity and records, CloudTrail, GuardDuty and the budget (`monthly_budget_usd`, default 50). Without it there is nowhere to push images. When production is applied, set it to `false` there.
+
 In the plan, expect: one VPC (`10.30.0.0/16`), one EC2 `t4g.small`, one RDS `db.t4g.micro`, S3, CloudFront, WAF, an SES identity and the SSM parameters. CloudFront takes 10 to 15 minutes. Commit the generated `.terraform.lock.hcl`.
 
 Then:
 
+- Subscribe your phone to the 90% budget alert (not done by Terraform, so the number stays out of code and state): `aws sns subscribe --topic-arn <budget_alerts_topic_arn> --protocol sms --notification-endpoint <+number>`. SNS SMS to Indian numbers needs DLT registration and begins in the SMS sandbox; if the test message never arrives, rely on email.
 - Confirm the SNS subscription emails (two: Mumbai and us-east-1).
 - In the SES console (Mumbai) wait for DKIM to show verified, then request production access.
 - Save these outputs for step 7: `github_deploy_role_arn`, `instance_id`, `ssm_path`, `ecr_repository_urls`, `db_master_secret_arn`.

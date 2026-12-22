@@ -196,8 +196,40 @@ resource "aws_cloudwatch_event_target" "guardduty_high" {
 }
 
 # ---------------------------------------------------------------------------
-# AWS Budgets: alerts at 80% and 100% of the monthly target
+# AWS Budgets: alerts at 80%, 90% and 100% of the monthly target
 # ---------------------------------------------------------------------------
+# A topic for budget alerts so a phone can be subscribed without putting its number in code or
+# state: after apply run `aws sns subscribe --protocol sms --notification-endpoint <+number>`.
+# It is not KMS-encrypted because AWS Budgets cannot use a key policy it does not control; the
+# messages hold only the budget name and amounts.
+resource "aws_sns_topic" "budget_alerts" {
+  name = "${var.name}-budget-alerts"
+}
+
+data "aws_iam_policy_document" "budget_alerts" {
+  statement {
+    sid       = "AllowBudgetsPublish"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.budget_alerts.arn]
+
+    principals {
+      type        = "Service"
+      identifiers = ["budgets.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+  }
+}
+
+resource "aws_sns_topic_policy" "budget_alerts" {
+  arn    = aws_sns_topic.budget_alerts.arn
+  policy = data.aws_iam_policy_document.budget_alerts.json
+}
+
 resource "aws_budgets_budget" "monthly" {
   name         = "${var.name}-monthly"
   budget_type  = "COST"
@@ -211,6 +243,16 @@ resource "aws_budgets_budget" "monthly" {
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
     subscriber_email_addresses = var.budget_emails
+  }
+
+  # The one that must reach a phone: email plus the budget topic (SMS subscription added by hand).
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 90
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = var.budget_emails
+    subscriber_sns_topic_arns  = [aws_sns_topic.budget_alerts.arn]
   }
 
   notification {
