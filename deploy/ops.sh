@@ -9,6 +9,7 @@
 #   seed-reference    load states, cities and the starter categories (idempotent; no users).
 #                     Production needs --production: the category list is a placeholder
 #   create-admin ...  create an admin account (pass --help for its options)
+#   create-user ...   create an ordinary account without an OTP, for testers while sign-ups are closed
 #   status            container status
 #   logs <service>    the last 200 log lines of a service
 #
@@ -37,5 +38,6 @@ case "$COMMAND" in
   reindex) compose run --rm --no-deps --entrypoint node api dist/scripts/reindex-search.js ;;
   seed-reference) compose run --rm --no-deps --entrypoint node api dist/scripts/seed-reference.js "$@" ;;
   create-admin) compose run --rm --no-deps -it --entrypoint node api dist/scripts/create-admin.js "$@" ;;
+  create-user) compose run --rm --no-deps -it --entrypoint node api dist/scripts/create-user.js "$@" ;;
   *) echo "unknown command: $COMMAND" >&2; exit 64 ;;
 esac

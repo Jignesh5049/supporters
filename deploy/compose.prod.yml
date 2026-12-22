@@ -41,6 +41,7 @@ services:
       - ORIGIN_VERIFY_SECRET_PREVIOUS=${ORIGIN_VERIFY_SECRET_PREVIOUS:-${ORIGIN_VERIFY_SECRET}}
       - ACME_DNS_ZONE_ID=${ACME_DNS_ZONE_ID:-unused}
       - CADDY_TLS_MODE=${CADDY_TLS_MODE:-route53}
+      - ORIGIN_MODE=${ORIGIN_MODE:-cloudfront}
       - AWS_REGION=${AWS_REGION:-ap-south-1}
     volumes:
       - caddy-data:/data
@@ -68,6 +69,9 @@ services:
       - NODE_OPTIONS=--max-old-space-size=640
       - APP_ORIGIN=${APP_ORIGIN:?APP_ORIGIN is required}
       - API_INTERNAL_URL=http://api:3001
+      # The CSP allows images from the media origin and presigned uploads to the bucket origin.
+      - MEDIA_PUBLIC_URL=${MEDIA_PUBLIC_URL:?MEDIA_PUBLIC_URL is required}
+      - CSP_UPLOAD_ORIGINS
       - SENTRY_DSN
     networks: [frontend, egress]
     depends_on:
@@ -84,7 +88,8 @@ services:
       - NODE_ENV=${DEPLOY_ENV:?DEPLOY_ENV is required (staging or production)}
       - NODE_OPTIONS=--max-old-space-size=1024
       # CloudFront and Caddy: two proxy hops before the API (backend spec, Origin protection).
-      - TRUST_PROXY=2
+      # Terraform sets 1 while CloudFront is off (ORIGIN_MODE=direct): a wrong count lets clients forge their IP.
+      - TRUST_PROXY=${TRUST_PROXY:-2}
       - APP_ORIGIN=${APP_ORIGIN:?APP_ORIGIN is required}
       - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is required}
       - VALKEY_URL=redis://:${VALKEY_PASSWORD:?VALKEY_PASSWORD is required}@valkey:6379
@@ -105,6 +110,7 @@ services:
       - JWT_PREVIOUS_PUBLIC_KEY
       - JWT_PREVIOUS_KEY_ID
       - BREACHED_PASSWORD_CHECK
+      - SIGNUPS_ENABLED
       - SMS_PROVIDER
       - MSG91_AUTH_KEY
       - MSG91_TEMPLATE_ID

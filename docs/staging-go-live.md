@@ -105,7 +105,15 @@ aws ssm put-parameter --name /supporters/production/<NAME> --type SecureString \
 
 Delete the temporary files afterwards. Also set `SMS_PROVIDER` (`connectotp`) and
 `CONNECTOTP_API_KEY` (`sk_live_`). `MEILI_SEARCH_KEY` and `MEILI_INDEX_KEY` can hold a 16+ character
-placeholder until step 8. Leave Razorpay, RazorpayX, MSG91 and Sentry unset until you have them: the
+placeholder until step 8. 
+
+**Closed test (no sign-ups, no SMS).** Set `SIGNUPS_ENABLED=false` and `SMS_PROVIDER=none` in SSM instead
+of the ConnectOTP settings. Nobody can register, no OTP provider is needed, and testers get accounts
+from `ops.sh create-user` (step 8). Password reset and account deletion need a code by SMS, so they do
+not work in this mode. Before launch: set `SMS_PROVIDER=connectotp` with the live key and
+`SIGNUPS_ENABLED=true`, redeploy, and delete the test accounts.
+
+Leave Razorpay, RazorpayX, MSG91 and Sentry unset until you have them: the
 related endpoints answer 503. When you set `PAYMENTS_PROVIDER=razorpay`, production also requires the
 five `INVOICE_*` values or the API will not start.
 
@@ -140,6 +148,7 @@ create `v*` tags.
 4. Create the search keys once, from a Session Manager shell: `sudo /opt/supporters/ops.sh production search-init`. Put the two keys in SSM and redeploy (Actions → Deploy → Run workflow on `main`).
 5. Load reference data: `sudo /opt/supporters/ops.sh production seed-reference --production` (the categories are a starter list; replace them with the client's).
 6. Create the first admin: `sudo /opt/supporters/ops.sh production create-admin --help`, then enrol TOTP on first sign-in.
+7. Closed test only: create each tester with `sudo /opt/supporters/ops.sh production create-user --phone +91... --name "Test Buyer"`. The password is typed at a hidden prompt.
 
 ## 9. Smoke test
 

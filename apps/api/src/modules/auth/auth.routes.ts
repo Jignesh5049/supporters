@@ -75,10 +75,19 @@ const otpSentSchema = z.object({ expiresIn: z.number(), resendAfter: z.number() 
 export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   const { auth, sessions } = app.services;
 
+  /** Closed test (SIGNUPS_ENABLED=false). Says nothing about whether a number has an account. */
+  const assertSignupsOpen = () => {
+    if (app.env.SIGNUPS_ENABLED) return;
+    throw new AppError(403, ErrorCode.SignupsClosed, 'Sign-ups are closed right now', {
+      detail: 'We are not taking new accounts yet. If you already have one, sign in.',
+    });
+  };
+
   app.post(
     '/auth/otp/send',
     { schema: { body: sendOtpSchema, response: { 202: otpSentSchema } } },
     async (request, reply) => {
+      if (request.body.purpose === 'signup') assertSignupsOpen();
       await auth.sendOtp(request.body, clientMeta(request));
       return reply
         .status(202)
@@ -92,6 +101,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: { body: verifyOtpSchema, response: { 200: z.object({ verified: z.literal(true) }) } },
     },
     async (request, reply) => {
+      if (request.body.purpose === 'signup') assertSignupsOpen();
       await auth.verifyOtp(request.body);
       return reply.send({ verified: true });
     },
@@ -101,6 +111,7 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
     '/auth/register',
     { schema: { body: registerSchema, response: { 201: authResponseSchema } } },
     async (request, reply) => {
+      assertSignupsOpen();
       const result = await auth.register(request.body, clientMeta(request), signupSignals(request));
       return reply.status(201).send(sendSignedIn(app, request, reply, result));
     },

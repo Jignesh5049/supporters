@@ -7,6 +7,8 @@
 #   ACME_DNS_ZONE_ID             Route 53 hosted zone that holds the _acme-challenge record
 #   CADDY_TLS_MODE               route53 (default), http01 (DNS hosted elsewhere) or internal
 #                                (local smoke test)
+#   ORIGIN_MODE                  cloudfront (default) or direct (temporary, no CloudFront: the
+#                                secret header is not required)
 {
 	admin off
 	# No standing listener on port 80 and no HTTP->HTTPS redirect. With CADDY_TLS_MODE=http01 the
@@ -38,13 +40,7 @@ http://127.0.0.1:8081 {
 	# accepted so the secret can be rotated without downtime (docs/specs/backend-spec.md: rotated
 	# quarterly). compose.prod.yml refuses to start with an empty secret: an empty value here would
 	# match every request that merely has the header.
-	@unverified {
-		not header X-Origin-Verify {$ORIGIN_VERIFY_SECRET}
-		not header X-Origin-Verify {$ORIGIN_VERIFY_SECRET_PREVIOUS}
-	}
-	handle @unverified {
-		abort
-	}
+	import /etc/caddy/origin/{$ORIGIN_MODE:cloudfront}.caddy
 
 	# Everything below only runs for requests that carry the secret (directives such as
 	# request_header run before any handle block, so they must live inside this one).

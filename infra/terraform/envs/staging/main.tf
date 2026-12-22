@@ -39,6 +39,7 @@ module "secrets" {
     S3_BUCKET              = local.media_bucket_name
     S3_REGION              = var.region
     MEDIA_PUBLIC_URL       = "https://${local.media_domain}"
+    CSP_UPLOAD_ORIGINS     = "https://${local.media_bucket_name}.s3.${var.region}.amazonaws.com"
     EMAIL_PROVIDER         = "ses"
     EMAIL_FROM             = "no-reply@${var.domain}"
     SES_REGION             = var.region

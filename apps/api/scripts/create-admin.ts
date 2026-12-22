@@ -1,11 +1,10 @@
-import { Writable } from 'node:stream';
-import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import pino from 'pino';
 import { loadEnv } from '../src/config/env';
 import { createAdmin, resetAdminTotp } from '../src/modules/admin/admin-accounts';
 import { SessionService } from '../src/modules/auth/session.service';
 import { createPrisma, createValkey } from '../src/plugins/data';
+import { hiddenPrompter } from './hidden-prompt';
 
 /**
  * The only way to create an admin (backend spec, Security: Admin).
@@ -19,27 +18,6 @@ import { createPrisma, createValkey } from '../src/plugins/data';
  */
 
 const USAGE = 'Usage: admin:create --phone <+91...> --name <name> | --reset-totp --phone <+91...>';
-
-/**
- * Reads lines without echoing them. Lines come from readline's buffered
- * iterator, so piped input (several lines at once) isn't lost between questions.
- */
-function hiddenPrompter() {
-  // Readline echoes typed characters to `output`; drop them all.
-  const output = new Writable({ write: (_chunk, _encoding, callback) => callback() });
-  const rl = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY });
-  const lines = rl[Symbol.asyncIterator]();
-  return {
-    async ask(question: string): Promise<string> {
-      process.stdout.write(question);
-      const line = await lines.next();
-      process.stdout.write('\n');
-      if (line.done) throw new Error('No input');
-      return line.value;
-    },
-    close: () => rl.close(),
-  };
-}
 
 async function main() {
   const { values } = parseArgs({
