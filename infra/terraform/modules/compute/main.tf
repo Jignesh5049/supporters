@@ -243,7 +243,9 @@ resource "aws_instance" "this" {
   tags = { Name = var.name }
 
   lifecycle {
-    ignore_changes = [ami]
+    # AWS reports associate_public_ip_address as true once the Elastic IP is attached. Without this,
+    # the next plan replaces the running server.
+    ignore_changes = [ami, associate_public_ip_address]
   }
 }
 

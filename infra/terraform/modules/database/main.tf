@@ -16,8 +16,9 @@ resource "aws_db_parameter_group" "this" {
   description = "${var.name} require TLS and log slow queries"
 
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot" # what RDS reports; "immediate" shows a change in every plan
   }
 
   parameter {
