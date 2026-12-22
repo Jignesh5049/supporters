@@ -1,6 +1,9 @@
 output "bucket_id" {
   description = "Bucket name."
   value       = aws_s3_bucket.this.id
+
+  # S3 refuses a public bucket policy until the access block allows it, so the policy must wait.
+  depends_on = [aws_s3_bucket_public_access_block.this]
 }
 
 output "bucket_arn" {

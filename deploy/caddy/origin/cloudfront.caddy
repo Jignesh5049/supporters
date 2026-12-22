@@ -1,0 +1,7 @@
+@unverified {
+	not header X-Origin-Verify {$ORIGIN_VERIFY_SECRET}
+	not header X-Origin-Verify {$ORIGIN_VERIFY_SECRET_PREVIOUS}
+}
+handle @unverified {
+	abort
+}

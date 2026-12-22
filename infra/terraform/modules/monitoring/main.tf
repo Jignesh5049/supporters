@@ -272,6 +272,8 @@ resource "aws_cloudwatch_metric_alarm" "db_cpu_credits" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "edge_5xx" {
+  count = var.edge_alarm_enabled ? 1 : 0
+
   provider = aws.us_east_1
 
   alarm_name          = "${var.name}-edge-5xx-rate-high"

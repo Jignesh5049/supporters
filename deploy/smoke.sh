@@ -98,6 +98,15 @@ pass "requests without (or with a wrong) X-Origin-Verify are dropped"
 "${DC[@]}" exec -T -e CADDY_TLS_MODE=http01 caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 \
   || fail "the Caddyfile does not validate with CADDY_TLS_MODE=http01"
 pass "Caddy config validates in http01 mode"
+"${DC[@]}" exec -T -e CADDY_TLS_MODE=http01 -e ORIGIN_MODE=direct caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 \
+  || fail "the Caddyfile does not validate with ORIGIN_MODE=direct"
+pass "Caddy config validates in direct mode"
+# The secret check must be in the default config and only there.
+adapted() { "${DC[@]}" exec -T -e "ORIGIN_MODE=$1" caddy caddy adapt --config /etc/caddy/Caddyfile 2>/dev/null; }
+[[ "$(adapted cloudfront)" == *'"abort":true'* ]] || fail "ORIGIN_MODE=cloudfront does not drop unverified requests"
+direct=$(adapted direct)
+[[ -n "$direct" && "$direct" != *'"abort":true'* ]] || fail "ORIGIN_MODE=direct still drops requests"
+pass "the origin secret is required in cloudfront mode only"
 
 # 2. /health through Caddy reaches the API.
 body=$(curl_origin "${HDR[@]}" "$URL/health") || fail "/health unreachable"

@@ -54,3 +54,9 @@ variable "allow_acme_http" {
   type        = bool
   default     = false
 }
+
+variable "direct_https_ipv4_cidrs" {
+  description = "IPv4 ranges that may reach port 443 without CloudFront. Empty (closed) unless CloudFront is off."
+  type        = list(string)
+  default     = []
+}

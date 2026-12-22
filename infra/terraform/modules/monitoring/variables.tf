@@ -120,3 +120,9 @@ variable "api_5xx_threshold_percent" {
   type        = number
   default     = 5
 }
+
+variable "edge_alarm_enabled" {
+  description = "Create the CloudFront 5xx alarm. False while CloudFront is off."
+  type        = bool
+  default     = true
+}

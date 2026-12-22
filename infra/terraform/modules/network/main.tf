@@ -118,6 +118,18 @@ resource "aws_vpc_security_group_ingress_rule" "app_https_from_cloudfront" {
   to_port           = 443
 }
 
+# Temporary, while CloudFront is off: browsers reach the server directly.
+resource "aws_vpc_security_group_ingress_rule" "app_https_direct" {
+  for_each = toset(var.direct_https_ipv4_cidrs)
+
+  security_group_id = aws_security_group.app.id
+  description       = "HTTPS straight to the server (CloudFront is off)"
+  cidr_ipv4         = each.value
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+}
+
 # External DNS only: Let's Encrypt validates the origin certificate over HTTP-01 from unpublished
 # addresses, so the port must be open to everyone. Caddy starts a listener on it only for the few
 # seconds of a challenge; the rest of the time connections are dropped.

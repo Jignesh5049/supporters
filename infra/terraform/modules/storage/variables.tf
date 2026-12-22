@@ -19,3 +19,9 @@ variable "public_tiering_after_days" {
   type        = number
   default     = 30
 }
+
+variable "public_media_read" {
+  description = "Allow a bucket policy that lets anyone read public/ (temporary, while CloudFront is off). New objects are then encrypted with S3-managed keys instead of the KMS key."
+  type        = bool
+  default     = false
+}
