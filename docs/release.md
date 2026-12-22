@@ -8,14 +8,14 @@ How the Supporters app (`apps/mobile`) gets from a merged PR to the stores. The 
 
 | Piece | File | Notes |
 | --- | --- | --- |
-| Build profiles | `apps/mobile/eas.json` | `development` (dev client), `preview` (Android APK, staging API), `production` (Android AAB, production API). Each has an update channel with the same name. |
+| Build profiles | `apps/mobile/eas.json` | `development` (dev client), `preview` (Android APK, live API), `production` (Android AAB, production API). Each has an update channel with the same name. |
 | Submit profile | `apps/mobile/eas.json` → `submit.production` | Play: `internal` track, `draft`. iOS: `ascAppId` placeholder. See the field table below. |
 | OTA policy | `apps/mobile/app.json` | `runtimeVersion.policy = fingerprint`; `updates.url` is the EAS project. |
 | OTA signing | `apps/mobile/app.config.js`, `apps/mobile/code-signing/` | Production builds **fail** without `certificate.pem`, so an unsigned-update app cannot ship. |
 | Privacy manifest | `app.json` → `ios.privacyManifests` | Required-reason APIs and collected data types. |
 | Release stripping | `apps/mobile/babel.config.js` | `console.log` removed in production bundles; `warn` and `error` stay for Sentry. |
 | Release workflow | `.github/workflows/mobile-release.yml` | On a `mobile-v*` tag: checks, then approval, then EAS build and submit. |
-| Preview workflow | `.github/workflows/mobile-preview.yml` | Automatic on pushes to `dev` that touch mobile code, or manual. Staging APK, never submitted, never published. |
+| Preview workflow | `.github/workflows/mobile-preview.yml` | Automatic on pushes to `dev` that touch mobile code, or manual. Test APK, never submitted, never published. |
 | Guard test | `apps/mobile/src/release/config.test.js` | Fails CI if any of the above is loosened. |
 
 `build-apk.yml` still exists as plan B: a manual **debug** APK workflow artifact (14 days, never published; see "Test builds on your phone"). It no longer runs on tags, so a release tag cannot ship a debug build.
@@ -65,7 +65,7 @@ Never write real Apple ids, key paths or JSON keys into `eas.json`. The guard te
 
 ## Test builds on your phone
 
-Every push to `dev` that touches `apps/mobile`, `packages/shared`, `packages/ui-native` or `packages/design-tokens` starts an EAS `preview` build in the cloud, so you never build locally. You can also start one from Actions → "Mobile preview build" → Run workflow. The app installs as **Supporters Preview** (id `in.supporters.app.preview`), next to any store build, talks to the staging API and uses the `preview` update channel. The repository is public, so the APK is **never** attached to a GitHub Release or a public link: only the Expo account that owns the project can open the install page.
+Every push to `dev` that touches `apps/mobile`, `packages/shared`, `packages/ui-native` or `packages/design-tokens` starts an EAS `preview` build in the cloud, so you never build locally. You can also start one from Actions → "Mobile preview build" → Run workflow. The app installs as **Supporters Preview** (id `in.supporters.app.preview`), next to any store build, talks to the live API (`supporters.in`, the only environment) and uses the `preview` update channel. The repository is public, so the APK is **never** attached to a GitHub Release or a public link: only the Expo account that owns the project can open the install page.
 
 Set up once:
 
