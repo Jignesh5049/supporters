@@ -2,7 +2,7 @@ import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { CURRENT_POLICY_VERSION } from '@supporters/shared';
 import type { LightMyRequestResponse } from 'fastify';
 import { inject } from 'vitest';
-import { type App, buildApp } from '../app';
+import { type App, type BuildAppOptions, buildApp } from '../app';
 import { type Env, loadEnv } from '../config/env';
 import type { BreachedPasswordChecker } from '../modules/auth/passwords';
 import type { SmsSender } from '../modules/auth/sms';
@@ -12,6 +12,9 @@ import { MINIO_CREDENTIALS, TEST_BUCKET } from './minio';
 export const APP_ORIGIN = 'https://supporters.test';
 export const PASSWORD = 'correct horse battery staple';
 export const BREACHED_PASSWORD = 'password1234';
+
+/** Shared by every test app, so admins enrolled by one test sign in to another. */
+export const TEST_TOTP_KEY = randomBytes(32);
 
 export const newSigningKey = () =>
   generateKeyPairSync('ed25519').privateKey.export({ format: 'pem', type: 'pkcs8' }).toString();
@@ -25,12 +28,23 @@ export function testEnv(overrides: Record<string, string> = {}): Env {
     JWT_PRIVATE_KEY: newSigningKey(),
     JWT_KEY_ID: 'test-key',
     OTP_HMAC_KEY: randomBytes(32).toString('base64'),
+    TOTP_ENCRYPTION_KEY: TEST_TOTP_KEY.toString('base64'),
     S3_BUCKET: TEST_BUCKET,
     S3_ENDPOINT: inject('s3Endpoint'),
     S3_FORCE_PATH_STYLE: 'true',
     S3_ACCESS_KEY_ID: MINIO_CREDENTIALS.accessKeyId,
     S3_SECRET_ACCESS_KEY: MINIO_CREDENTIALS.secretAccessKey,
     MEDIA_PUBLIC_URL: 'https://media.supporters.test',
+    MEILI_URL: inject('meiliUrl'),
+    MEILI_SEARCH_KEY: inject('meiliSearchKey'),
+    MEILI_INDEX_KEY: inject('meiliIndexKey'),
+    // Payments: the in-memory FakeRazorpay, and the supplier printed on invoices (Maharashtra).
+    PAYMENTS_PROVIDER: 'fake',
+    RAZORPAY_WEBHOOK_SECRET: 'whsec_test_0123456789abcdef0123456789abcdef',
+    INVOICE_SELLER_NAME: 'Supporters Test Pvt Ltd',
+    INVOICE_SELLER_GSTIN: '27AAPFU0939F1ZV',
+    INVOICE_SELLER_ADDRESS: '1 Test Street, Mumbai, Maharashtra 400001',
+    INVOICE_SELLER_STATE_CODE: '27',
     ...overrides,
   });
 }
@@ -69,6 +83,7 @@ export async function createTestApp(
   envOverrides: Record<string, string> = {},
   /** Registers test-only routes before the app is sealed. */
   beforeReady?: (app: App) => Promise<void>,
+  appOptions: Partial<BuildAppOptions> = {},
 ): Promise<TestContext> {
   const sms = new FakeSms();
   const env = testEnv(envOverrides);
@@ -79,17 +94,37 @@ export async function createTestApp(
     sms,
     breachChecker: new FakeBreachChecker(),
     logger: false,
+    ...appOptions,
   });
   if (beforeReady) await beforeReady(app);
   await app.ready();
   return { app, sms, env };
 }
 
-/** Tests share one database: empty it (keeping reference data), and Valkey, before each test. */
+const TRUNCATE_ALL =
+  'TRUNCATE users, sessions, otp_codes, devices, consents, user_interests, businesses, products, services, uploads, listing_media, posts, post_media, comments, likes, saves, follows, feed_seen, outbox_events, webhook_events, invoice_sequences, premium_listing_holds, razorpayx_webhook_events CASCADE';
+
+/** PostgreSQL `deadlock_detected` (SQLSTATE 40P01), as Prisma's pg adapter reports it. */
+const isDeadlock = (error: unknown) => /40P01|deadlock detected/.test(String(error));
+
+/**
+ * Tests share one database: empty it (keeping reference data), and Valkey, before each test.
+ *
+ * TRUNCATE locks every table, while server-side socket handlers from the previous test (for
+ * example a burst of `message:send`) can still be finishing writes after the client disconnects.
+ * When the two collide, PostgreSQL aborts one of them with a deadlock. Retry the reset until those
+ * stray writes have finished; this only happens in tests, which are the only code that truncates.
+ */
 export async function resetState() {
-  await prisma.$executeRawUnsafe(
-    'TRUNCATE users, sessions, otp_codes, devices, consents, user_interests, businesses, products, services, uploads, listing_media CASCADE',
-  );
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await prisma.$executeRawUnsafe(TRUNCATE_ALL);
+      break;
+    } catch (error) {
+      if (!isDeadlock(error) || attempt >= 5) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
+    }
+  }
   await valkey.flushdb();
 }
 
@@ -185,6 +220,9 @@ export interface MobileSession {
   expiresIn: number;
 }
 
+/** The app's user agent: a different device from the browser that registered. */
+export const MOBILE_UA = 'SupportersApp/1.0 (Android)';
+
 /** Registers, then signs in as the mobile app. */
 export async function registerMobile(
   ctx: TestContext,
@@ -194,7 +232,7 @@ export async function registerMobile(
   const response = await ctx.app.inject({
     method: 'POST',
     url: '/v1/auth/login',
-    headers: { 'x-client': 'mobile' },
+    headers: { 'x-client': 'mobile', 'user-agent': MOBILE_UA },
     payload: { identifier: phone, password: PASSWORD },
     remoteAddress: nextIp(),
   });

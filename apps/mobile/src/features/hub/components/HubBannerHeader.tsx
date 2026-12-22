@@ -1,12 +1,13 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
-import { Check, Eye, Edit2 } from 'lucide-react-native';
+import { CheckCircle2, Eye, Edit2 } from 'lucide-react-native';
 import { colors } from '../../../styles/theme';
-import type { Business } from '../../../../mock';
+import type { MyBusiness } from '@supporters/shared';
+import { businessTypeLabel } from '../../business/labels';
 
 interface HubBannerHeaderProps {
-  business: Business;
+  business: MyBusiness;
   onViewPublicProfile: () => void;
   onEditProfile: () => void;
 }
@@ -19,7 +20,7 @@ export function HubBannerHeader({
   return (
     <View style={styles.bannerCard}>
       <Image
-        source={{ uri: business.coverImage }}
+        source={{ uri: business.cover?.url }}
         style={styles.coverImage}
         contentFit="cover"
         transition={200}
@@ -27,19 +28,12 @@ export function HubBannerHeader({
 
       <View style={styles.content}>
         <View style={styles.avatarRow}>
-          <View style={styles.avatarWrapper}>
-            <Image
-              source={{ uri: business.avatar }}
-              style={styles.avatar}
-              contentFit="cover"
-              transition={200}
-            />
-            {business.verified && (
-              <View style={styles.verifiedDot}>
-                <Check size={10} color="#FFFFFF" strokeWidth={3} />
-              </View>
-            )}
-          </View>
+          <Image
+            source={{ uri: business.logo?.url }}
+            style={styles.avatar}
+            contentFit="cover"
+            transition={200}
+          />
 
           <View style={styles.actionsCol}>
             <TouchableOpacity
@@ -47,12 +41,12 @@ export function HubBannerHeader({
               onPress={onViewPublicProfile}
               activeOpacity={0.8}
             >
-              <Eye size={13} color="#FFFFFF" />
+              <Eye size={14} color={colors.textWhite} strokeWidth={1.75} />
               <Text style={styles.publicBtnText}>View Public Profile</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.editBtn} onPress={onEditProfile} activeOpacity={0.8}>
-              <Edit2 size={12} color={colors.primary} />
+              <Edit2 size={14} color={colors.primary} strokeWidth={1.75} />
               <Text style={styles.editBtnText}>Edit Profile</Text>
             </TouchableOpacity>
           </View>
@@ -60,19 +54,17 @@ export function HubBannerHeader({
 
         <View style={styles.titleRow}>
           <Text style={styles.businessName}>{business.name}</Text>
-          {business.verified && (
-            <View style={styles.verifiedBadge}>
-              <Text style={styles.verifiedBadgeText}>Verified Gold</Text>
-            </View>
+          {business.isVerified && (
+            <CheckCircle2 size={16} color={colors.primary} accessibilityLabel="Verified" />
           )}
         </View>
 
         <Text style={styles.businessCategory}>
-          {business.category} · {business.businessType} · {business.city}
+          {business.category.name} · {businessTypeLabel(business.type)} · {business.city.name}
         </Text>
 
         <Text style={styles.aboutSnippet} numberOfLines={2}>
-          {business.about}
+          {business.about ?? 'Add a short description of your business'}
         </Text>
       </View>
     </View>
@@ -81,9 +73,9 @@ export function HubBannerHeader({
 
 const styles = StyleSheet.create({
   bannerCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    marginHorizontal: 12,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 12,
     overflow: 'hidden',
@@ -92,42 +84,26 @@ const styles = StyleSheet.create({
   },
   coverImage: {
     width: '100%',
-    height: 110,
-    backgroundColor: '#E2E8F0',
+    height: 112,
+    backgroundColor: colors.border,
   },
   content: {
-    padding: 14,
+    padding: 16,
   },
   avatarRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginTop: -38,
-    marginBottom: 10,
-  },
-  avatarWrapper: {
-    position: 'relative',
+    marginTop: -40,
+    marginBottom: 12,
   },
   avatar: {
     width: 64,
     height: 64,
     borderRadius: 12,
     borderWidth: 3,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#F1F5F9',
-  },
-  verifiedDot: {
-    position: 'absolute',
-    bottom: -2,
-    right: -2,
-    backgroundColor: '#0D9488',
-    borderRadius: 10,
-    width: 18,
-    height: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: colors.card,
+    backgroundColor: colors.surface,
   },
   actionsCol: {
     flexDirection: 'row',
@@ -138,23 +114,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.primary,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
+    minHeight: 36,
     borderRadius: 8,
-    gap: 6,
+    gap: 8,
   },
   publicBtnText: {
-    color: '#FFFFFF',
+    color: colors.textWhite,
     fontSize: 12,
     fontWeight: '600',
   },
   editBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#EEF0FA',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minHeight: 36,
     borderRadius: 8,
-    gap: 6,
+    gap: 8,
   },
   editBtnText: {
     color: colors.primary,
@@ -172,17 +150,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textPrimary,
   },
-  verifiedBadge: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  verifiedBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#B45309',
-  },
   businessCategory: {
     fontSize: 12,
     color: colors.textSecondary,
@@ -190,7 +157,7 @@ const styles = StyleSheet.create({
   },
   aboutSnippet: {
     fontSize: 12,
-    color: '#475569',
+    color: colors.textSecondary,
     lineHeight: 18,
   },
 });

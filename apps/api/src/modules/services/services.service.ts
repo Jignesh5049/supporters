@@ -20,6 +20,7 @@ import {
   toPaise,
 } from '../listings/listings.service';
 import type { PlacesService } from '../places/places.service';
+import { recordSearchSync } from '../search/search.sync';
 
 type ServiceRow = Prisma.ServiceGetPayload<{ include: typeof listingInclude }>;
 
@@ -39,6 +40,17 @@ export class ServicesService {
     });
     if (!row) throw notFound();
     return this.one(row);
+  }
+
+  /** Public services by id, in the order given; missing or hidden ones are left out. */
+  async getPublicMany(ids: string[]): Promise<Service[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.service.findMany({
+      where: { id: { in: ids }, ...PUBLIC_LISTING },
+      include: listingInclude,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return this.toServices(ids.flatMap((id) => byId.get(id) ?? []));
   }
 
   async listPublic(businessId: string, query: PaginationQuery): Promise<Page<Service>> {
@@ -162,11 +174,14 @@ export class ServicesService {
   /** Soft delete; the row is purged after 30 days (backend spec, Data model). */
   async remove(userId: string, id: string): Promise<void> {
     const business = await this.businesses.requireOwned(userId);
-    const { count } = await this.prisma.service.updateMany({
-      where: { id, businessId: business.id, deletedAt: null },
-      data: { deletedAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.service.updateMany({
+        where: { id, businessId: business.id, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      if (count === 0) throw notFound();
+      await recordSearchSync(tx, 'service', id);
     });
-    if (count === 0) throw notFound();
   }
 
   private readonly read = (db: Prisma.TransactionClient, id: string) =>

@@ -8,6 +8,7 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { unauthenticated } from '../../lib/errors';
+import { adminActor } from '../admin/audit.service';
 import type { AuthContext } from '../../plugins/auth';
 
 /** Routes marked `auth: 'user'` have rejected guests before the handler runs. */
@@ -55,5 +56,14 @@ export const businessesRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: { body: updateBusinessSchema, response: { 200: myBusinessSchema } },
     },
     async (request) => businesses.update(signedIn(request.auth).userId, request.body),
+  );
+
+  app.delete(
+    '/me/business',
+    { config: { auth: 'user' }, schema: { response: { 204: z.null() } } },
+    async (request, reply) => {
+      await businesses.remove(signedIn(request.auth).userId, adminActor(request));
+      return reply.status(204).send(null);
+    },
   );
 };

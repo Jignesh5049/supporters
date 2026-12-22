@@ -44,7 +44,7 @@ To add a dependency to one app, run `pnpm --filter @supporters/web add <pkg>`. T
 | Part | Allowed values |
 | --- | --- |
 | `type` | `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `chore`, `ci`, `build` |
-| `scope` | `api`, `web`, `mobile`, `shared`, `tokens`, `ui-web`, `ui-native`, `infra`, `docs`, `repo` |
+| `scope` | `api`, `web`, `mobile`, `shared`, `tokens`, `ui-web`, `ui-native`, `infra`, `docs`, `repo`, `deps` (dependency updates, e.g. Dependabot) |
 | `short-description` | 2 to 5 words, kebab-case |
 
 Examples: `feat/api-otp-login`, `fix/web-feed-pagination`, `chore/repo-pnpm-workspace`, `ci/repo-github-actions`.
@@ -147,7 +147,8 @@ The prototype's PascalCase files (for example `BusinessCard.tsx`) are renamed to
 - Every API route checks authentication, role and ownership, and has a test proving another user can't access it.
 - Never log passwords, OTPs, tokens, phone numbers, emails or payout details.
 - New dependencies need a reason in the PR description. Prefer well-maintained packages, and pin exact versions.
-- Report a suspected vulnerability privately to the tech lead, not in a public issue.
+- Report a suspected vulnerability privately, never in a public issue: see [SECURITY.md](SECURITY.md).
+- Security checks run in CI (CodeQL, gitleaks, `pnpm audit`); keep them green. Pin every GitHub Action to a commit SHA. The ASVS and MASVS mapping is in [docs/security/checklist.md](docs/security/checklist.md).
 
 ## Definition of done
 

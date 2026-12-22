@@ -1,125 +1,98 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { Search, XCircle, FilePlus, PlusCircle } from 'lucide-react-native';
-import { colors } from '../../../styles/theme';
-import { SuggestedBusinessesWidget } from '../../../components/SuggestedBusinessesWidget';
+import { View } from 'react-native';
+import { FilePlus, LogIn, Plus, UserPlus } from 'lucide-react-native';
+import { Button } from '@supporters/ui-native/components/button';
+import { Icon } from '@supporters/ui-native/components/icon';
+import { Text } from '@supporters/ui-native/components/text';
 
 interface FeedHeaderProps {
-  feedSearch: string;
-  setFeedSearch: (v: string) => void;
-  onOpenRequirementModal: () => void;
+  isGuest: boolean;
+  hasBusiness: boolean;
+  userName?: string | null;
+  onPostRequirement: () => void;
+  onCreatePost: () => void;
+  onSignIn: () => void;
+  onSignUp: () => void;
 }
 
-export function FeedHeader({ feedSearch, setFeedSearch, onOpenRequirementModal }: FeedHeaderProps) {
-  return (
-    <View style={styles.headerContainer}>
-      {/* Feed Quick Search Bar */}
-      <View style={styles.searchBar}>
-        <Search size={15} color="#667085" />
-        <TextInput
-          style={styles.searchInput}
-          value={feedSearch}
-          onChangeText={setFeedSearch}
-          placeholder="Search posts, offers or verified updates..."
-          placeholderTextColor="#667085"
-        />
-        {feedSearch.length > 0 && (
-          <TouchableOpacity
-            onPress={() => setFeedSearch('')}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <XCircle size={15} color="#667085" />
-          </TouchableOpacity>
-        )}
+export function FeedHeader({
+  isGuest,
+  hasBusiness,
+  userName,
+  onPostRequirement,
+  onCreatePost,
+  onSignIn,
+  onSignUp,
+}: FeedHeaderProps) {
+  const firstName = userName?.trim().split(/\s+/)[0];
+
+  if (isGuest) {
+    return (
+      <View className="border-border bg-card mx-4 mb-3 mt-3 gap-3 rounded-2xl border p-4">
+        <View className="gap-1">
+          <Text className="text-base font-bold">Trade directly with verified suppliers</Text>
+          <Text variant="muted" className="text-xs leading-4">
+            Browse catalogues, post requirements, and enquire directly
+          </Text>
+        </View>
+        <View className="flex-row flex-wrap gap-2">
+          <Button size="sm" onPress={onSignIn} accessibilityLabel="Sign in">
+            <Icon as={LogIn} size={14} className="text-primary-foreground" />
+            <Text>Sign in</Text>
+          </Button>
+          <Button variant="outline" size="sm" onPress={onSignUp} accessibilityLabel="Sign up">
+            <Icon as={UserPlus} size={14} />
+            <Text>Sign up</Text>
+          </Button>
+        </View>
       </View>
+    );
+  }
 
-      {/* Sleek Post Requirement Banner */}
-      <TouchableOpacity
-        style={styles.reqBanner}
-        onPress={onOpenRequirementModal}
-        activeOpacity={0.85}
-      >
-        <View style={styles.reqBannerLeft}>
-          <View style={styles.reqIconBox}>
-            <FilePlus size={15} color="#FFFFFF" />
-          </View>
-          <Text style={styles.reqBannerTitle}>Looking to Buy?</Text>
+  if (hasBusiness) {
+    return (
+      <View className="border-border bg-card mx-4 mb-3 mt-3 gap-3 rounded-2xl border p-4">
+        <View className="gap-0.5">
+          <Text className="text-base font-bold">
+            {firstName ? `${firstName}'s business feed` : 'Your business feed'}
+          </Text>
+          <Text variant="muted" className="text-xs">
+            Post stock updates, offers, or check enquiries
+          </Text>
         </View>
-        <View style={styles.reqBannerBtn}>
-          <PlusCircle size={12} color="#FFFFFF" />
-          <Text style={styles.reqBannerBtnText}>Post Requirement</Text>
+        <View className="flex-row flex-wrap gap-2">
+          <Button size="sm" onPress={onCreatePost} accessibilityLabel="Create post">
+            <Icon as={Plus} size={14} className="text-primary-foreground" />
+            <Text>Create post</Text>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={onPostRequirement}
+            accessibilityLabel="Post a requirement"
+          >
+            <Icon as={FilePlus} size={14} />
+            <Text>Post requirement</Text>
+          </Button>
         </View>
-      </TouchableOpacity>
+      </View>
+    );
+  }
 
-      <SuggestedBusinessesWidget />
+  return (
+    <View className="border-border bg-card mx-4 mb-3 mt-3 gap-3 rounded-2xl border p-4">
+      <View className="gap-0.5">
+        <Text className="text-base font-bold">Source directly from verified suppliers</Text>
+        <Text variant="muted" className="text-xs">
+          Post a buying requirement to get quotes from suppliers
+        </Text>
+      </View>
+      <View className="flex-row flex-wrap gap-2">
+        <Button size="sm" onPress={onPostRequirement} accessibilityLabel="Post a requirement">
+          <Icon as={FilePlus} size={14} className="text-primary-foreground" />
+          <Text>Post requirement</Text>
+        </Button>
+      </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  headerContainer: {
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    backgroundColor: colors.background,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    height: 38,
-    marginBottom: 10,
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.textPrimary,
-    paddingVertical: 0,
-  },
-  reqBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#0F172A',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginBottom: 12,
-  },
-  reqBannerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  reqIconBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reqBannerTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  reqBannerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  reqBannerBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-});

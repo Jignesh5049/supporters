@@ -126,6 +126,35 @@ describe('POST /v1/auth/register', () => {
       expiresIn: 900,
     });
   });
+
+  it('persists an 18+ dateOfBirth and rejects under-18 birth dates', async () => {
+    const phone = nextPhone();
+    await sendOtp(ctx.app, phone);
+    const code = ctx.sms.lastCode(phone);
+    const now = new Date();
+    const seventeenYearsAgo = new Date(
+      Date.UTC(now.getUTCFullYear() - 17, now.getUTCMonth(), now.getUTCDate()),
+    )
+      .toISOString()
+      .slice(0, 10);
+
+    const underage = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: registerBody(phone, code, { dateOfBirth: seventeenYearsAgo }),
+    });
+    expect(underage.statusCode).toBe(400);
+
+    const adult = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: registerBody(phone, code, { dateOfBirth: '1995-06-15' }),
+    });
+    expect(adult.statusCode).toBe(201);
+    expect(adult.json<{ user: { dateOfBirth: string | null } }>().user.dateOfBirth).toBe(
+      '1995-06-15',
+    );
+  });
 });
 
 describe('POST /v1/auth/otp/send', () => {
@@ -163,6 +192,75 @@ describe('POST /v1/auth/otp/send', () => {
     }
     await valkey.del(`otp:cooldown:${phone}`);
     expect((await sendOtp(ctx.app, phone)).statusCode).toBe(429);
+  });
+});
+
+describe('POST /v1/auth/otp/verify', () => {
+  it('validates a signup OTP without consuming it so registration still succeeds', async () => {
+    const phone = nextPhone();
+    await sendOtp(ctx.app, phone);
+    const code = ctx.sms.lastCode(phone);
+
+    const verified = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/otp/verify',
+      payload: { purpose: 'signup', phone, otp: code },
+    });
+    expect(verified.statusCode).toBe(200);
+    expect(verified.json()).toEqual({ verified: true });
+
+    const registered = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: registerBody(phone, code),
+    });
+    expect(registered.statusCode).toBe(201);
+  });
+
+  it('counts wrong attempts and still allows registration on the 5th attempt', async () => {
+    const phone = nextPhone();
+    await sendOtp(ctx.app, phone);
+    const code = ctx.sms.lastCode(phone);
+    const wrong = code === '000000' ? '111111' : '000000';
+    const check = (otp: string) =>
+      ctx.app.inject({
+        method: 'POST',
+        url: '/v1/auth/otp/verify',
+        payload: { purpose: 'signup', phone, otp },
+      });
+
+    for (let i = 0; i < RATE_LIMITS.otpVerifyAttempts - 1; i += 1) {
+      expect(problemCode(await check(wrong))).toBe('OTP_INVALID');
+    }
+
+    const fifth = await check(code);
+    expect(fifth.statusCode).toBe(200);
+    expect(fifth.json()).toEqual({ verified: true });
+
+    const registered = await ctx.app.inject({
+      method: 'POST',
+      url: '/v1/auth/register',
+      payload: registerBody(phone, code),
+    });
+    expect(registered.statusCode).toBe(201);
+  });
+
+  it('locks the code after 5 wrong guesses', async () => {
+    const phone = nextPhone();
+    await sendOtp(ctx.app, phone);
+    const code = ctx.sms.lastCode(phone);
+    const wrong = code === '000000' ? '111111' : '000000';
+    const check = (otp: string) =>
+      ctx.app.inject({
+        method: 'POST',
+        url: '/v1/auth/otp/verify',
+        payload: { purpose: 'signup', phone, otp },
+      });
+
+    for (let i = 0; i < RATE_LIMITS.otpVerifyAttempts; i += 1) {
+      expect(problemCode(await check(wrong))).toBe('OTP_INVALID');
+    }
+    expect(problemCode(await check(code))).toBe('OTP_ATTEMPTS_EXCEEDED');
   });
 });
 

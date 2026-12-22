@@ -1,0 +1,29 @@
+# From the home screen, searches for E2E_BUSINESS_QUERY and opens the first business hit.
+appId: in.supporters.app
+env:
+  E2E_BUSINESS_QUERY: Sharma
+---
+- tapOn:
+    id: tab-discover
+- waitForAnimationToEnd
+- takeScreenshot: after-discover-tab
+- extendedWaitUntil:
+    visible:
+      id: discover-search-bar
+    timeout: 30000
+- tapOn:
+    id: discover-search-bar
+- tapOn:
+    id: search-input
+- inputText: ${E2E_BUSINESS_QUERY}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: search-result-business
+    timeout: 30000
+- tapOn:
+    id: search-result-business
+- extendedWaitUntil:
+    visible:
+      id: business-screen
+    timeout: 20000

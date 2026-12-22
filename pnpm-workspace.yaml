@@ -1,6 +1,8 @@
 packages:
   - apps/*
   - packages/*
+  # Only pins the Prisma CLI for the migrate image (deploy/README.md).
+  - deploy/migrate
 
 # pnpm blocks dependency install scripts unless they are listed here.
 # Approve new entries with `pnpm approve-builds <pkg>` and review them in the PR.
@@ -20,6 +22,13 @@ allowBuilds:
   prisma: false
   protobufjs: false
   ssh2: false
+  # apps/api (bullmq): msgpackr-extract is an optional native speed-up; msgpackr falls back to
+  # its pure-JS codec, so the build script is not needed.
+  msgpackr-extract: false
+  # apps/mobile (@sentry/react-native): the postinstall downloads the sentry-cli binary, which only
+  # uploads source maps from a build machine. The runtime SDK does not need it, and no auth token
+  # is configured, so the download is denied on purpose.
+  '@sentry/cli': false
 
 auditConfig:
   ignoreGhsas:
@@ -30,3 +39,37 @@ auditConfig:
 
 minimumReleaseAgeExclude:
   - '@fastify/jwt@10.2.6'
+
+overrides:
+  # effect <=3.22.0 has a ReDoS in Schema.TemplateLiteral (GHSA-7589-6fvf-x4pw). It only reaches
+  # the Prisma CLI (prisma > @prisma/config pins 3.20.0 exactly), which runs at build time and in
+  # the migrate image, never on user input. No Prisma 7.x release has bumped it yet.
+  # Remove when a Prisma release depends on effect >= 3.22.1.
+  effect: 3.22.4
+  # Advisories reached only through transitive dependencies (Expo, Prisma CLI, socket.io); the
+  # direct parents have not released patched ranges yet. Remove each when its parent bumps it.
+  # cross-spawn 7.0.x: command injection on Windows (GHSA-ghv9-86vm-4v8m).
+  cross-spawn: 7.1.2
+  # engine.io <6.6.12 (GHSA-v775-f652-7rv6).
+  engine.io: 6.6.13
+  # ws 7.x and 8.x before the fixes (GHSA-37g9-w4hg-h9qr).
+  'ws@>=7.0.0 <7.5.14': 7.5.14
+  'ws@>=8.0.0 <8.23.0': 8.23.1
+  # vite dev server remote code execution (GHSA-p4f5-76q4-ffq7), reached through
+  # @sentry/nextjs > @sentry/cloudflare and the test runners. Remove when the parents bump it.
+  'vite@>=8.3.0 <8.3.7': 8.3.7
+  # plist <5.0.1: uncontrolled recursion in the binary plist parser (GHSA-rwwr-mcmf-whxp), reached
+  # through expo > @expo/config-plugins > xcode > simple-plist (wants ^3). Build tooling only:
+  # config plugins / prebuild load it, the Android app never parses plists. plist 5 is ESM-only;
+  # simple-plist require()s it, which works on Node 24 (require(esm)).
+  # Remove when simple-plist (or xcode) depends on plist >= 5.0.1.
+  'simple-plist>plist': 5.2.2
+  # mysql2 <=3.24.6: SQL injection under NO_BACKSLASH_ESCAPES (GHSA-f763-mv98-7rv9), reached
+  # through prisma (pins mysql2 3.24.4 exactly for its MySQL tooling). We run Postgres only.
+  # Remove when a Prisma release depends on mysql2 >= 3.25.0.
+  'prisma>mysql2': 3.26.7
+  # parse5 >=7.0.0 <8.1.1: DoS through incorrect low-surrogate pairing (GHSA-wp8c-jm64-5g84), reached
+  # through jest-expo > jest-environment-jsdom > jsdom 26 (wants parse5 ^7) and the web test
+  # runner's jsdom 30 (parse5 ^8). Test-only; jsdom 26 works with parse5 8 (mobile jest suite passes).
+  # Remove when jest-environment-jsdom moves to a jsdom that depends on parse5 >= 8.1.1.
+  'parse5@>=7.0.0 <8.1.1': 8.1.1

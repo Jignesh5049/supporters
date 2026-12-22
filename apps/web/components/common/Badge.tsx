@@ -9,12 +9,12 @@ interface BadgeProps {
 
 export function Badge({ children, variant = 'neutral', size = 'md', className = '' }: BadgeProps) {
   const variantStyles = {
-    primary: 'bg-[#2E3192]/10 text-[#2E3192] border border-[#2E3192]/20',
-    secondary: 'bg-[#00AEEF]/10 text-[#0096ce] border border-[#00AEEF]/20',
-    accent: 'bg-[#A3238E]/10 text-[#A3238E] border border-[#A3238E]/20',
-    neutral: 'bg-gray-100 text-[#667085] border border-gray-200',
-    success: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-    outline: 'bg-transparent text-[#667085] border border-[#E5E7EB]',
+    primary: 'bg-primary-soft text-primary border border-primary/20',
+    secondary: 'bg-info-soft text-sky-700 border border-info/25',
+    accent: 'bg-highlight-soft text-highlight border border-highlight/20',
+    neutral: 'bg-muted text-muted-foreground border border-border',
+    success: 'bg-success-soft text-success border border-success/20',
+    outline: 'bg-transparent text-muted-foreground border border-border',
   };
 
   const sizeStyles = {

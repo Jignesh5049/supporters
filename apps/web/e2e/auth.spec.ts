@@ -1,18 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
-import { API_LOG } from '../playwright.config';
-
-/** Polls the API log for the OTP sent to a number ending in `lastFour`. */
-async function readOtp(lastFour: string): Promise<string> {
-  const pattern = new RegExp(String.raw`\[dev sms\] OTP for \+91\*+${lastFour}: (\d{6})`, 'g');
-  for (let attempt = 0; attempt < 50; attempt += 1) {
-    const matches = [...(await readFile(API_LOG, 'utf8')).matchAll(pattern)];
-    const code = matches.at(-1)?.[1];
-    if (code) return code;
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  }
-  throw new Error('No OTP in the API log');
-}
+import { expect, test } from './fixtures';
+import { readOtp } from './helpers';
 
 test('register, verify the OTP, then signed in', async ({ page, context }) => {
   const phone = `98${String(Date.now()).slice(-8)}`;
@@ -21,6 +8,7 @@ test('register, verify the OTP, then signed in', async ({ page, context }) => {
   await page.goto('/register');
   await page.getByLabel('Full name').fill('Playwright Tester');
   await page.getByLabel('Mobile number').fill(phone);
+  await page.getByLabel('Date of birth').fill('1995-06-15');
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByLabel('Confirm password').fill(password);
   await page.getByRole('button', { name: 'Create Supporters Account' }).click();
@@ -32,6 +20,8 @@ test('register, verify the OTP, then signed in', async ({ page, context }) => {
   // Onboarding renders only after the DAL's GET /v1/me succeeds.
   await expect(page).toHaveURL('/onboarding');
   await expect(page.getByRole('button', { name: 'User profile menu' })).toContainText('PT');
+  await expect(page.getByRole('heading', { name: 'Welcome, Playwright' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Create business page' })).toBeVisible();
 
   const cookies = await context.cookies();
   const access = cookies.find((cookie) => cookie.name === '__Host-at');
@@ -41,4 +31,7 @@ test('register, verify the OTP, then signed in', async ({ page, context }) => {
   // A signed-in route stays reachable on a full page load.
   await page.goto('/settings');
   await expect(page).toHaveURL('/settings');
+  // The real account, not a mock: the name comes from GET /v1/me.
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByText('Playwright Tester').first()).toBeVisible();
 });

@@ -1,46 +1,68 @@
+import '../global.css';
+import '../src/lib/nativewind';
 import React, { useEffect } from 'react';
+import { LogBox } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import * as Notifications from 'expo-notifications';
+import { PortalHost } from '@rn-primitives/portal';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient } from '../src/lib/query-client';
-import { AppProvider } from '../src/context/AppContext';
+import { AppBootstrap } from '../src/components/AppBootstrap';
+import { persistOptions } from '../src/lib/query-persist';
+import { setupOnlineManager } from '../src/lib/offline/online-manager';
+import { ErrorFallback } from '../src/components/ErrorFallback';
+import { OfflineBanner } from '../src/components/OfflineBanner';
 import { Toast } from '../src/components/Toast';
 import { DrawerMenu } from '../src/components/DrawerMenu';
 import { CreateModal } from '../src/components/CreateModal';
+import { AuthModal } from '../src/features/auth/components/AuthModal';
 import { EnquiryModal } from '../src/components/EnquiryModal';
 import { ShareModal } from '../src/components/ShareModal';
-import {
-  registerForPushNotificationsAsync,
-  handleNotificationResponse,
-} from '../src/lib/push/notifications';
-import { disconnectSocket } from '../src/lib/socket/socketClient';
+import { ReportSheet } from '../src/features/moderation/ReportSheet';
+import { handleNotificationResponse } from '../src/lib/push/notifications';
+import { usePushRegistration } from '../src/lib/push/use-push-registration';
+import { initSentry } from '../src/lib/monitoring/sentry';
+import { RealtimeBridge } from '../src/features/messages/components/RealtimeBridge';
+
+/** Expo Router renders this when any screen below throws; every route inherits it. */
+export { ErrorFallback as ErrorBoundary };
+
+// End-to-end runs (Maestro, debug build only) hide LogBox: its toasts and full-screen errors cover
+// the tab bar and native dialogs and swallow taps. __DEV__ is false in release builds.
+if (__DEV__ && process.env.EXPO_PUBLIC_E2E === 'true') LogBox.ignoreAllLogs();
+
+// Crash reporting starts before the first render so launch crashes are caught too.
+initSentry();
 
 export default function RootLayout() {
-  useEffect(() => {
-    registerForPushNotificationsAsync().catch(() => {});
+  usePushRegistration();
+  useEffect(() => setupOnlineManager(), []);
 
+  useEffect(() => {
     const subResponse = Notifications.addNotificationResponseReceivedListener(
       handleNotificationResponse,
     );
 
     return () => {
       subResponse.remove();
-      disconnectSocket();
     };
   }, []);
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <AppProvider>
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+        <>
+          <AppBootstrap />
+          <RealtimeBridge />
           <StatusBar style="dark" />
+          <OfflineBanner />
           <Stack
             screenOptions={{
               headerShown: false,
               animation: 'slide_from_right',
-              contentStyle: { backgroundColor: '#F8FAFC' },
+              contentStyle: { backgroundColor: '#F5F7FC' },
             }}
           >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -58,16 +80,28 @@ export default function RootLayout() {
             <Stack.Screen name="wallet" options={{ headerShown: false }} />
             <Stack.Screen name="referral" options={{ headerShown: false }} />
             <Stack.Screen name="settings" options={{ headerShown: false }} />
+            <Stack.Screen name="about" options={{ headerShown: false }} />
+            <Stack.Screen name="help" options={{ headerShown: false }} />
+            <Stack.Screen name="report-problem" options={{ headerShown: false }} />
+            <Stack.Screen name="privacy" options={{ headerShown: false }} />
+            <Stack.Screen name="terms" options={{ headerShown: false }} />
+            <Stack.Screen name="refund-policy" options={{ headerShown: false }} />
+            <Stack.Screen name="community-guidelines" options={{ headerShown: false }} />
+            <Stack.Screen name="account" options={{ headerShown: false }} />
+            <Stack.Screen name="onboarding" options={{ headerShown: false }} />
           </Stack>
 
           {/* Global Modals & Overlays */}
           <DrawerMenu />
           <CreateModal />
+          <AuthModal />
           <EnquiryModal />
           <ShareModal />
+          <ReportSheet />
           <Toast />
-        </AppProvider>
-      </QueryClientProvider>
+          <PortalHost />
+        </>
+      </PersistQueryClientProvider>
     </SafeAreaProvider>
   );
 }

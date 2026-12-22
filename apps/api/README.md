@@ -2,6 +2,12 @@
 
 The Fastify 5 backend for web and mobile. Spec: [`docs/specs/backend-spec.md`](../../docs/specs/backend-spec.md).
 
+## API docs and contract
+
+The OpenAPI 3.1 document is generated from the Zod route schemas. Swagger UI is served at `/v1/docs` (JSON at `/v1/docs/json`) in development and staging only, never in production or tests.
+
+`docs/api/openapi.json` is the reviewed snapshot. CI runs `pnpm --filter @supporters/api openapi:check` and fails when a route change is not reflected in it; after an intended change run `pnpm --filter @supporters/api openapi:update` and commit the diff.
+
 ## Local setup
 
 Needs Node 24 and Docker.
@@ -9,31 +15,34 @@ Needs Node 24 and Docker.
 ```bash
 pnpm install
 cd apps/api
-docker compose up -d            # PostgreSQL 18, Valkey 9, MinIO (S3)
+docker compose up -d            # PostgreSQL 18, Valkey 9, MinIO (S3), Meilisearch
 cp .env.example .env
 pnpm --silent keys:generate >> .env   # JWT signing key and OTP HMAC key
 pnpm db:deploy                  # apply migrations
 pnpm storage:init               # media bucket in MinIO
+MEILI_MASTER_KEY=meili-local-master-key pnpm --silent search:init >> .env  # scoped search keys, indexes
 pnpm db:seed                    # states, cities, placeholder categories, two demo users
 pnpm dev                        # http://127.0.0.1:3001
 ```
 
-If ports 5432, 6379 or 9000 are taken, start compose with `POSTGRES_PORT=55432 VALKEY_PORT=56379 MINIO_PORT=59000` and change the URLs in `.env` to match.
+If ports 5432, 6379, 9000 or 7700 are taken, start compose with `POSTGRES_PORT=55432 VALKEY_PORT=56379 MINIO_PORT=59000 MEILI_PORT=57700` and change the URLs in `.env` to match.
 
-Uploads go straight from the client to S3 (MinIO locally): `POST /v1/uploads/presign` returns a 5-minute PUT URL locked to the declared type and size, then `POST /v1/uploads/:id/complete` checks the stored file's size and magic bytes. Image re-encoding (sharp, EXIF stripping) is still a stub, `PassthroughMediaProcessor`, and the API refuses to start in production with it. On a phone, `localhost:9000` is not reachable; point `S3_ENDPOINT` and `MEDIA_PUBLIC_URL` at your machine's LAN address.
+Uploads go straight from the client to S3 (MinIO locally): `POST /v1/uploads/presign` returns a 5-minute PUT URL locked to the declared type and size, then `POST /v1/uploads/:id/complete` checks the stored file's size and magic bytes. It then returns `processing` and queues the `media` job (see Uploads and the media job below), so `pnpm dev:worker` must be running or uploads never become `ready`. On a phone, `localhost:9000` is not reachable; point `S3_ENDPOINT` and `MEDIA_PUBLIC_URL` at your machine's LAN address.
 
 OTPs print to the terminal (`[dev sms] ...`); MSG91 replaces this on staging and production.
 
 ## Scripts
 
-| Script                 | What it does                                                                      |
-| ---------------------- | --------------------------------------------------------------------------------- |
-| `dev`                  | Runs `src/server.ts` with tsx in watch mode, reading `.env`                       |
-| `test`                 | Vitest. Starts PostgreSQL, Valkey and MinIO in Testcontainers, so Docker must be running |
-| `lint`, `typecheck`    | ESLint (strict, type-checked) and `tsc`                                           |
-| `db:migrate`           | Creates a migration from `prisma/schema.prisma` changes (development only)        |
-| `storage:init`         | Creates the local MinIO bucket and makes its public/ prefix readable |
-| `db:deploy`, `db:seed` | Applies migrations; seeds reference data (prisma/reference-data.ts) and demo users |
+| Script                 | What it does                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `dev`                  | Runs `src/server.ts` with tsx in watch mode, reading `.env`                                                              |
+| `test`                 | Vitest. Starts PostgreSQL, Valkey, MinIO and Meilisearch in Testcontainers, so Docker must be running                    |
+| `lint`, `typecheck`    | ESLint (strict, type-checked) and `tsc`                                                                                  |
+| `db:migrate`           | Creates a migration from `prisma/schema.prisma` changes (development only)                                               |
+| `storage:init`         | Creates the local MinIO bucket and makes its public/ prefix readable                                                     |
+| `search:init`          | With `MEILI_MASTER_KEY` in the shell: creates the scoped Meilisearch keys and the indexes, prints the keys as .env lines |
+| `search:reindex`       | Rebuilds every index from PostgreSQL in place (after a restore, a settings change, or lost jobs)                         |
+| `db:deploy`, `db:seed` | Applies migrations; seeds reference data (prisma/reference-data.ts) and demo users                                       |
 
 ## Layout
 
@@ -41,8 +50,146 @@ OTPs print to the terminal (`[dev sms] ...`); MSG91 replaces this on staging and
 - `src/modules/<module>/` holds routes, service and tests. Request and response schemas live in `packages/shared`.
 - `src/generated/` is the Prisma client, generated by `prisma generate` (run by `lint`, `typecheck` and `test`) and not committed.
 
+## Messaging in short
+
+- One thread per (user, business); the business side is answered by its owner. `POST /v1/conversations` opens or returns it. An enquiry (`POST /v1/enquiries`) posts into the thread or starts it.
+- `POST /v1/conversations/:id/messages` and `POST /v1/enquiries` need an `Idempotency-Key` header (a UUID). It is the message's `clientId`: a retry returns the stored message (200), and the same key with another body is 422 `IDEMPOTENCY_KEY_REUSED`.
+- Chat files are private. Upload with purpose `chat`, send the upload ids as `attachmentIds`, and open a file through `GET /v1/attachments/:id`, a redirect to a 5-minute signed URL for the two ends of the thread.
+- Blocks work both ways: `PUT/DELETE /v1/blocks/:userId`. The blocked pair cannot message or send enquiries, and the thread is hidden from whoever blocked.
+
 ## Auth in short
 
 - Web: `__Host-at` (15 min EdDSA JWT), `__Host-rt` (opaque refresh, rotated on every use) and `__Host-csrf` cookies. Writes echo the CSRF cookie in `x-csrf-token`. `GET /v1/auth/csrf` reissues it.
 - Mobile: send `X-Client: mobile`. Login, register and refresh return `{ accessToken, refreshToken, expiresIn }`; send `Authorization: Bearer`.
 - Reusing a refresh token more than 10 s after it was rotated revokes the whole session family.
+
+## SMS (MSG91)
+
+`SMS_PROVIDER=msg91` sends OTPs through MSG91's OTP API (`Msg91SmsSender` in `src/modules/auth/sms.ts`); `console` prints them and is refused on staging and production. It is unverified against the real service until the client supplies an account.
+
+- Needs `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` and `MSG91_SENDER_ID` (all required for `msg91`). Set them as SecureString parameters under `/supporters/<env>/` together with `SMS_PROVIDER=msg91`; `deploy/compose.prod.yml` already passes them to the API.
+- One HTTPS attempt, 5 s timeout, **no retries**: a retry after a lost response could text the user twice, so the user requests a new code instead. Any failure becomes a 503 `SERVICE_UNAVAILABLE` carrying only a coarse reason and a local request id; provider messages, phone numbers and codes are never logged. (`/v1/auth/otp/send` answers before the SMS goes out, so the client never sees this error; it is logged as `otp sms failed`.)
+- **The client must provide**: a MSG91 account with an auth key, and a TRAI DLT registration: principal entity, a 6-character sender/header, and an approved OTP content template (the OTP is the `##OTP##` variable) whose template id goes in `MSG91_TEMPLATE_ID`. DLT approval takes days, so start early. Message text must match the approved template exactly or carriers drop it.
+- On first use, send to a real number on staging and confirm the response is `{"type":"success"}` and the template renders; the response shape was written from MSG91's public docs, not tested live.
+
+## SMS (ConnectOTP)
+
+`SMS_PROVIDER=connectotp` sends OTPs through [ConnectOTP](https://docs.connectotp.com) (`ConnectOtpSmsSender`), which texts +91 numbers from its own DLT-registered sender (it shows as CNCTOT), so no DLT registration is needed on our side. MSG91 stays as the later provider.
+
+- Needs `CONNECTOTP_API_KEY` (`sk_live_...`, scope `otp:send`); `CONNECTOTP_BASE_URL` is optional (default `https://api.connectotp.com`). Boot fails if the key is missing or malformed, and on production if it is `sk_test_...` (a test key sends no SMS). Staging may use either.
+- Sends the E.164 phone and the code `otp.service` generated, with `valid_minutes` = our OTP TTL rounded up (max 60) and `Idempotency-Key` = the OTP row id. 4 s timeout; timeouts, network errors and 5xx are retried twice with backoff using the same key (so no second SMS); 4xx are never retried. The send is not awaited by `/v1/auth/otp/send`, so the response stays uniform and never depends on the provider.
+- Failures are logged with the provider's `request_id` and error code only, never the phone, code or key. `insufficient_credits`, `invalid_api_key`, `api_key_expired`, `insufficient_scope` and `org_paused` are logged at fatal level and sent to Sentry (when a DSN is set): the account needs attention. `phone_rate_limited` (5 per phone per hour) is logged at error level.
+- Unverified against the live service until an account exists. First check on staging: send to a real number, confirm the SMS arrives from CNCTOT.
+
+## Notifications in short
+
+- Domain events (`enquiry.created`, `enquiry.replied`, `message.created`, `follow.created`, `post.liked`, `comment.created`, `security.login`, `security.password_changed`) are written to `outbox_events` in the same transaction as the change (`recordEvent` in `src/modules/notifications/outbox.ts`). Payloads hold ids only.
+- A `security.login` alert is recorded only for a sign-in from a new device (`SessionService.isNewDevice`: the user agent has no earlier session for the account, revoked ones included; the account's first session never alerts; admin sign-in always does). It fans out as an urgent push plus email that ignores preferences and quiet hours, with generic copy and an id-only payload: no IP, place or device name.
+- `NotificationFanout` turns an event into in-app rows and a delivery plan, in one transaction that marks the event processed, so a retried job never doubles a notification. Likes, comments, replies and follows grow one unread row per post or business for 10 minutes; messages grow one row per thread.
+- `GET /v1/notifications` (cursor, optional `category`, plus `unreadCount`), `GET /v1/notifications/unread-count` (`{ unreadCount }` only; a `business` target also carries the page `slug`), `POST /v1/notifications/read` (`{ ids }` or `{ all: true }`), `GET/PUT /v1/me/notification-prefs` (push and email per category; `account` is locked on).
+
+## Verification and reports in short
+
+- An owner asks for the badge with `POST /v1/me/business/verification` (`method` `gstin` or `udyam`, `registrationNumber`, one `certificateUploadId` and one or two `ownerIdUploadIds`, all `kyc` uploads). The business moves to `pending`; one pending request at a time, and a new one only after a rejection. `GET` returns the badge state and the latest request (with the rejection reason).
+- `POST /v1/reports` (`targetType` post, comment, message or business, `targetId`, `reason`, optional `details`), 20 a day. Reporting the same target again returns the first report (200). Messages can only be reported by the two ends of the thread, and nobody can report their own content. Review and requirement reports answer 404 until those modules register a target in `ReportTargets`.
+- Moderation hides by setting `hidden_at` on posts, comments, messages or businesses. Hidden rows drop out of every public read (`PUBLIC_POST`, `PUBLIC_OWNER`, `PUBLIC_LISTING`, comment lists, chat). A post or comment with 5 open reports from different people is hidden for admin review, and its author gets `content.hidden`.
+
+## Admin in short
+
+- Admins exist only through `pnpm admin:create --phone <+91...> --name <name>` (hidden password prompt). It prints a TOTP enrolment link once for the authenticator app; the secret is stored AES-256-GCM-encrypted with `TOTP_ENCRYPTION_KEY`. `--reset-totp --phone <+91...>` replaces a lost authenticator and signs the admin out everywhere. Admins use a separate account and can't sign in at `/v1/auth/login`.
+- `POST /v1/admin/auth/login` `{ identifier, password, code }` (web cookies only) gives an 8-hour `__Host-at` and no refresh token. Each code works once; failures count toward the normal login lockout.
+- Every other `/v1/admin/*` route is behind `auth: 'admin'`: a token that passed TOTP, for a session that is live in the database, of an active admin. Anyone else gets 404. Responses are `no-store` and `noindex`. Every admin action, and every admin read, is written to `audit_logs`, which is append-only (a trigger refuses UPDATE and DELETE).
+- Suspending a user revokes all their sessions at once (their access tokens stop working immediately) and takes their business, posts and listings out of public reads.
+
+## Uploads and the media job
+
+- Flow: `presign` → client PUT → `POST /v1/uploads/:id/complete` → job → `ready`. `complete` checks size, type and magic bytes, copies the validated bytes to a fresh key (so a still-valid presigned URL can't swap them), sets `processing` and writes a `media.process` outbox event in the same transaction; the relay puts it on the `media` queue (3 attempts, exponential backoff). It returns at once: `{ status: 'processing', url: null }`.
+- Clients poll `GET /v1/uploads/:id` (owner only, 404 for anyone else): 0.5 s, backing off 1.5x to 4 s, for up to 90 s (`MEDIA_LIMITS.poll`). Polling was chosen over a socket push because it needs nothing beyond the API and works the same on web and mobile; the worker and API share no socket today. `pending → processing → ready | failed`; a `failed` upload carries `failureReason` (a code) and `failureMessage` (a sentence). Legacy rows may say `rejected`: treat it like `failed`.
+- Only `ready` uploads attach to anything (`UploadsService.requireReady`: listings, posts, avatar and cover, requirements, chat, KYC). The error says whether the upload is still processing or failed.
+- The job (`modules/uploads/media-jobs.ts`, `media-processor.ts`) decodes and re-encodes every image with sharp, never copying bytes through: EXIF (GPS included), XMP, ICC, thumbnails and trailing bytes are gone; the orientation is applied first. It rejects, without decoding, anything over 40 megapixels or 12,000 px on a side, animated WebP and APNG, and formats other than JPEG, PNG and WebP; it decodes sequentially with a 30 s timeout. A rejected or finally failed upload has all its objects deleted.
+- Stored files (all WebP, longest side, never enlarged): **listing, post, requirement** `thumb` 320, `card` 720, `full` 1600; **cover** 480, 960, 1920 wide; **avatar** square crops 96, 320, 640 (smaller if the photo is); **chat** one `full` file at 1600; **KYC** one `full` file at 3000, quality 90, so small print stays readable. They sit side by side, `<prefix>/<random>/{thumb,card,full}.webp`; `url` is `full` and `variants` has all three (`imageVariantUrl` in `@supporters/shared` derives one from another). Public variants are `Cache-Control: immutable`. `chat/` and `kyc/` never get a public URL or variants.
+- **Videos** (posts only; `video-processor.ts`, `MediaJobs.processVideo`). Presign and `complete` enforce what they can see without decoding: `video/mp4`, at most 100 MB, exact declared size, MP4 magic bytes. The `media` job then never trusts any of it: it streams the object to a private temp directory (`MEDIA_SCRATCH_DIR`, refusing more than 100 MB or a size that differs from the declared one), runs **ffprobe** and refuses what is not an MP4 with an H.264 or HEVC video stream (`video_unsupported`), is longer than 60 s (+0.5 s for container rounding; `video_too_long`), has a side over 4096 px or more than 4096x2176 pixels (`video_too_large_dimensions`), or cannot be read (`corrupt`). It then runs **ffmpeg** twice: a transcode to H.264 (main profile, CRF 26, capped at 2.5 Mbit/s) and AAC stereo 128 kbit/s, longest side at most 1280 px and never enlarged, `faststart`, all metadata, chapters and extra streams dropped (GPS and titles do not survive); and a JPEG poster from about the 1 s mark. Both are stored under fresh keys (`<folder>/web.mp4`, `<folder>/poster.jpg`, immutable cache), the upload row is swapped to `ready` with the new key, size and type, and the uploaded `video.mp4` is deleted, by the same state machine, queue, three attempts and final-attempt `processing_error` as images. `posterUrl` is derived from the URL (`videoPosterUrl` in `@supporters/shared`) on `Upload` and on post `media` items of kind `video`; it is null for videos stored before processing existed. Aspect ratio (16:9 or 9:16 in the product spec) is not enforced: phones also record 4:3 and 1:1, and the web copy keeps whatever shape it was given. A 100 MB source on the 2-thread `veryfast` preset is a minute or two on a Graviton core; the media queue has concurrency 1, so encodes never overlap, and each ffmpeg run has a hard timeout (probe 20 s, poster 30 s, transcode 300 s; `timeout`).
+- **ffmpeg safety:** both binaries run with `execFile` and an argument array (no shell), only `PATH` in their environment, stdin closed, output size capped (`-fs`), and every argument a literal or a number from the probe, except two paths the job built inside its own `mkdtemp` directory; nothing a client sent reaches the command line. The demuxer is fixed (`-f mov`) and `-protocol_whitelist file` is set, so an HLS or concat playlist disguised as an MP4 is never interpreted and ffmpeg never opens a URL (no SSRF, no local file reads beyond the input). The temp directory is removed in a `finally`. A missing or crashing binary is a retryable error, not a verdict on the file; a timeout is `timeout`.
+- **Where ffmpeg lives:** in the `api` image, which is also the worker (one image, one tag, so rollback stays atomic), as the static FFmpeg 8.0.1 pair from `mwader/static-ffmpeg`, pinned by index digest, for amd64 and arm64 alike. A separate worker image would need changes to the pipeline, ECR repositories and the rollback logic; the Debian `ffmpeg` package would pull in several hundred MB of libraries and a long CVE list. The cost is two static binaries (tens of MB each) in the image, no package metadata for Trivy (it will not report on them; the pinned version is the record) and a GPL build (we run it as a separate process and do not distribute the image). Locally, install ffmpeg or set `FFMPEG_PATH` and `FFPROBE_PATH`; the ffmpeg tests skip when it is missing, and the job logic is also tested against a fake processor.
+- **Not covered:** PDFs are checked by magic bytes and kept as uploaded (`document.pdf`); re-encoding PDFs is out of scope. **HEIC is refused** (`heic_unsupported`): sharp's prebuilt libheif decodes AVIF but has no HEVC decoder. Re-enabling it means a custom libvips build or a converter, which was not added silently.
+- Retries are safe: processed files have fixed names, the status only moves while it is `processing`, and the source is deleted last. After the last attempt the upload is marked `failed` (`processing_error`) rather than left `processing`.
+- The worker refuses the passthrough processor (`PassthroughMediaProcessor`, tests only) in staging and production (`assertDeployableMediaProcessor`). It decodes one image at a time (a large photo takes a few hundred MB) and encodes one video at a time; the worker container has 1280 MB and 1 CPU, and a `media-scratch` volume at `/scratch` for video temp files.
+- Residual risk: until the job has run, the validated source sits under its purpose prefix (`public/<purpose>/<random>/source`, or `video.mp4` for a video, with its original metadata), unreachable by id but not by key, with whatever metadata the client put in it. Keys are random UUIDs and it lives for seconds; a `tmp/` prefix would need an IAM and bucket-policy change.
+
+## Worker and delivery
+
+- `pnpm dev:worker` runs `src/worker.ts` (same image as the API, different command: `node dist/worker.js`). It relays the outbox to BullMQ on Valkey, runs the `notifications`, `push`, `email`, `cron` and `media` queues (5 attempts, exponential backoff, then the `dead-letter` queue), and cleans up nightly at 03:00 IST (notifications after 90 days, processed outbox rows after 7).
+- Push goes to Expo (batches of 100; dead tokens pruned from tickets and receipts) and to Web Push (VAPID; 404/410 subscriptions pruned). Non-urgent push waits out quiet hours (22:00 to 08:00 IST); batched items push once when their 10-minute window ends; security events always go at once. Push payloads hold ids and generic copy only. Email goes only to a verified address (`EMAIL_PROVIDER=ses`, console in dev).
+- `POST/DELETE /v1/me/push-tokens`, `POST/DELETE /v1/me/web-push-subscriptions` (known push-service hosts only), `GET /v1/notifications/vapid-public-key`. The worker publishes badge counts on Valkey; the API emits `notification:new { notificationId, unreadCount }` to `user:<id>`.
+
+## Search and Discover in short
+
+- Meilisearch 1.56, self-hosted on the app server and reachable only on the Docker network. The API searches with `MEILI_SEARCH_KEY` (action `search` only); the worker and `search:reindex` write with `MEILI_INDEX_KEY` (documents and settings of the four indexes). The master key stays in the Meilisearch container.
+- Indexes `businesses`, `products`, `services`, `posts` hold only public rows: the same rules as the public pages (`PUBLIC_OWNER`, `PUBLIC_LISTING`, `PUBLIC_POST`). Documents hold searchable and filter fields, never contact details. Results are re-read from PostgreSQL with those rules, so a stale index entry is never shown.
+- Any write that changes a searchable field or visibility calls `recordSearchSync(tx, entity, id)` in its transaction. The relay sends these `search.sync` outbox events to the `search-index` queue (10 attempts, one job at a time); the job re-reads the row and upserts or deletes it. A business also refreshes its listings and posts. **Admin actions (hide, suspend, verify, category edits) must call it too.**
+- `GET /v1/search` (`q`, `type` = business | product | service | post, filters, `sort`, `cursor`, `limit`) → `{ data, nextCursor, estimatedTotal }`. Meilisearch pages by offset, so the cursor is an opaque offset and results stop after 1,000. `GET /v1/search/suggest?q=` → up to 8 names and titles. Search and suggest each have their own 60-per-minute-per-IP budget (`RATE_LIMITS.search`, `RATE_LIMITS.suggest`).
+- Ranking: an explicit `sort` wins; otherwise relevance, with `featured` (Premium) as a tie-breaker after the word rules. The worker's hourly `search-premium-expiry` cron queues syncs for businesses whose Premium just ended. Trending counts distinct buyers' enquiries.
+- Rating: business documents get `rating` (the shown average, only with 3+ visible reviews) when reviews land; the reviews write path must call `recordSearchSync(tx, 'business', id)`. Until then `ratingMin` matches nothing and `sort=rating` keeps index order.
+- `GET /v1/discover` → `{ trending, featured, nearYou, suggested }` from PostgreSQL. Trending: most new followers plus enquiries in 7 days. Featured: listings of Premium businesses. Near you: `?city=` or the user's city. Suggested: interest categories, not followed.
+
+## Buyer requirements in short
+
+- `POST /v1/buyer-requirements` (any signed-in user): description, category (top level or subcategory), quantity and unit, delivery city, optional budget, up to 3 `requirement` uploads. 3 new per rolling 24 h and 10 open at once. Open for 30 days.
+- Matching runs in the worker: `requirement.created` goes through the outbox, and its fan-out job writes `requirement_matches` (same top-level category, active owner, no block, and the business is in the delivery city or a published listing ships to or serves it). The best 50 verified businesses, Premium first, get a `requirement.matched` notification.
+- `GET /v1/buyer-requirements` is the Requirements list of the signed-in user's business (open, matched, newest first; the first item is the pinned feed card). `GET /v1/buyer-requirements/:id` is open to the buyer and matched businesses only. `GET /v1/me/buyer-requirements?status=` is the buyer's own list; `PATCH /v1/buyer-requirements/:id` closes or fulfils.
+- `POST /v1/buyer-requirements/:id/quotes` needs an `Idempotency-Key`, a verified business that was matched, and an open requirement. One quote per business per requirement, 50 per day per business. It posts a `quote` message into the buyer–business thread (opening it if needed) and notifies the buyer (`requirement.quoted`). The buyer lists quotes with `GET /v1/buyer-requirements/:id/quotes`.
+- The `cron` queue flips open requirements past `expires_at` to `expired` every hour; reads already treat them as expired.
+
+## Reviews in short
+
+- Businesses only. `POST /v1/businesses/:id/reviews` (1–5 stars, 20–1,000 characters) needs a chat or enquiry thread with the business that holds a message and was opened at least 24 h ago; one per user per business, never the owner, not across a block. `GET /v1/businesses/:id/reviews/mine` returns the viewer's review and their eligibility (`eligible`, `reviewed`, `own_business`, `no_thread`, `too_soon` with `eligibleAt`, `blocked`).
+- `PATCH/DELETE /v1/reviews/:id` (author), `PUT/DELETE /v1/reviews/:id/reply` (business owner, one editable reply). `GET /v1/businesses/:id/reviews` is public, newest first, with `rating`.
+- Every change recomputes `businesses.rating_avg` (one decimal) and `rating_count` from visible reviews in the same transaction, under the business row lock. The API shows `rating.average` as null below 3 reviews ("New"). Moderation that sets `hidden_at` must call `recomputeRating(tx, businessId)` from `modules/reviews/reviews.service.ts`.
+- `review.created` notifies the owner, batched per business for 10 minutes.
+
+## Analytics in short
+
+- `POST /v1/events` is public (guests and signed-in users). A batch is `{ sessionId?, events }` with 1 to 50 events, at most 16 KB, strict Zod (`packages/shared/src/schemas/analytics.ts`). Events carry ids only: `profile_view {businessId}`, `listing_click {listingId}`, `post_impression {postId}`. Guests must send a random `sessionId`; signed-in users are keyed by user id. Limits: 120 batches per minute per IP and per user. Answers 204.
+- The server resolves the business, silently drops unknown, hidden or non-public targets and the owner's own views, and counts a viewer once per target per India-time day (unique index `uq_analytics_events_dedup`, which also makes a retried batch harmless). No IP, user agent or other PII is stored; `viewer_key` is `u:<user id>` or `g:<session id>`.
+- Enquiries and follows are counted from their own tables, never reported by clients, so they cannot be inflated.
+- The `cron` queue runs `analytics-rollup` at 00:15 IST (writes `analytics_daily` for yesterday and the day before, upserting) and `analytics-cleanup` at 03:30 IST (deletes raw events older than 90 days; the daily totals stay).
+- `GET /v1/me/business/analytics?days=7|30|90` returns the owner's own business only (no id parameter). Free: 7 days. Premium (`businesses.premium_until` in the future): up to 90. A longer window on the free plan is 403 `PREMIUM_REQUIRED`. Days before yesterday come from `analytics_daily`; yesterday and today are counted live. `platformConversion` uses rolled-up days only. Engagement by region is not built yet.
+
+## Premium and payments in short
+
+Full notes, lifecycle table and the open questions for the client's accountant: [`docs/payments.md`](../../docs/payments.md).
+
+- `PAYMENTS_PROVIDER` is `none` (default: Premium endpoints answer 503 `PAYMENTS_NOT_CONFIGURED`), `fake` (an in-memory Razorpay for development and tests, refused on staging and production) or `razorpay` (the official SDK; use `rzp_test_` keys until launch).
+- `POST /v1/me/business/premium/checkout` (web only, `X-Client: mobile` is refused; needs `Idempotency-Key`), `GET /v1/me/business/premium`, `POST /v1/me/business/premium/cancel`, `GET|PUT /v1/me/business/premium/listings` (choose what to keep after expiry), `GET /v1/me/business/invoices[/:id]` (owner only; the PDF comes from the worker as a 5-minute signed link).
+- `POST /v1/webhooks/razorpay` checks the HMAC-SHA256 of the raw body (timing-safe), the event id header and the event age, stores the event once in `webhook_events` and answers 200. The `payments` queue applies it (10 attempts, then `dead-letter`). Payment status never comes from the client.
+- `GET /v1/admin/payments` and `POST /v1/admin/payments/:id/refund` (first purchase, 7 days, full amount, audit-logged).
+- `premium.activated` (once per subscription, for referrals) and `premium.refunded` go through the outbox; payloads are in `docs/payments.md` and `packages/shared`.
+- Locally: `PAYMENTS_PROVIDER=fake` and any `RAZORPAY_WEBHOOK_SECRET` of 16+ characters; `POST /v1/dev/payments/fake/complete` "pays" a pending checkout through the real webhook path.
+
+## Referrals, wallet and payouts in short
+
+- Every user has an 8-character referral code (`GET /v1/me/referrals`, created on first use, case-insensitive). It is entered at signup only (`referralCode` on `POST /v1/auth/register`); an unknown code is a 400 before the OTP is spent.
+- A referral is Pending until the referred business buys Premium (`premium.activated`, emitted by the Premium module through the outbox) and the 7-day refund window ends. The worker's `referrals-finalize` job (every 15 min) then credits ₹300, ₹200, then ₹0 (cap ₹500). `premium.refunded` inside the window makes it Ineligible. Self-referral, a phone number or device seen before, and a failed attestation are Ineligible too. Device attestation is a hook (`referrals.signals.ts`): nothing verifies Play Integrity or App Attest yet.
+- The wallet is an append-only ledger (`wallet_ledger`; a trigger refuses UPDATE and DELETE). The balance is `SUM(amount_paise)`. Every wallet change is one transaction that takes `SELECT ... FOR UPDATE` on the user's `wallets` row, appends entries with a unique `entry_key` (so a replay posts nothing twice) and writes an audit row. Only `modules/wallet/wallet.ledger.ts` writes the ledger.
+- `PUT /v1/me/payout-account` (UPI id or bank account + IFSC + holder name) seals the destination with AES-256-GCM (`PAYOUT_ENCRYPTION_KEY`, bound to the user id) and returns only a masked form. A change starts a 24-hour withdrawal cooldown and sends the always-on security notification. The holder name is fuzzy-matched against the profile name (the bank's registered name when RazorpayX returns one); a mismatch flags withdrawals for the admin.
+- `POST /v1/me/withdrawals` needs an `Idempotency-Key`: minimum ₹100, one in progress at a time, a validated payout account that is more than 24 hours old, and enough balance. The amount is debited at request time and comes back as a `reversal` if it is rejected or fails.
+- Payouts are off until configured: without `PAYOUTS_PROVIDER` and `PAYOUT_ENCRYPTION_KEY` the app boots and the write endpoints answer 503 `PAYOUTS_NOT_CONFIGURED`. `PAYOUTS_PROVIDER=fake` (local development and tests) never moves money and is refused in staging and production; `razorpayx` also needs `RAZORPAYX_KEY_ID`, `RAZORPAYX_KEY_SECRET`, `RAZORPAYX_ACCOUNT_NUMBER` and `RAZORPAYX_WEBHOOK_SECRET`. Generate the key with `openssl rand -base64 32`.
+
+### Admin approval and payouts
+
+- `GET /v1/admin/withdrawals?status=` (pending first, oldest on top; the name-match flag, the masked destination, how long the payout details had been in place), `POST /v1/admin/withdrawals/:id/approve`, `/reject` (`{ reason }`, the amount goes back as a `reversal`), `/retry`, and `POST /v1/admin/wallet/bonus` (`Idempotency-Key`, `{ userId, amountPaise, reason }`, at most ₹10,000). All are audit-logged.
+- States: `pending` → `processing` (approved) → `completed`, or `failed` (funds returned); `pending` → `rejected` (funds returned). A paid-out transfer the bank later reverses also becomes `failed` and returns the funds. Every transition runs in `withdrawals.settlement.ts` under the wallet and withdrawal locks, and the reversal entry has a fixed key, so funds can only come back once.
+- Approving writes `payout.requested` to the outbox in the same transaction. The relay sends it to the `payouts` queue (one attempt; no automatic retries), and the worker's `PayoutProcessor` calls RazorpayX with the key `supporters-wd-<withdrawal id>`. If the call fails with an unknown outcome the withdrawal stays `processing` with `payout_attempted_at` set; an admin retries, and RazorpayX returns the first payout if one was created.
+- `POST /v1/webhooks/razorpayx` verifies `X-Razorpay-Signature` (HMAC-SHA256 over the raw body, constant-time) with `RAZORPAYX_WEBHOOK_SECRET`, de-duplicates on `X-Razorpay-Event-Id` (`razorpayx_webhook_events`), ignores deliveries older than 48 hours and answers 2xx once a signed event is handled. It handles `payout.*` and `fund_account.validation.*`. A cron poll every 10 minutes settles payouts whose webhook never arrived.
+
+## Account deletion and data export in short
+
+DPDP Act rights (backend spec, Security: Data protection). Code in `src/modules/account/`.
+
+- `GET /v1/me/delete` previews a deletion: the grace period, whether one is already waiting, the `blockers` and the wallet balance that would be given up. `POST /v1/me/delete/otp` texts a code (the same send limits as other codes). `POST /v1/me/delete` takes `{ password }` or `{ otp }` (exactly one; wrong passwords are limited to 5 an hour) and `acknowledgeForfeit`, then answers 202 with `scheduledFor` (7 days out).
+- `PATCH /v1/me` changes `name` and `cityId` (`null` clears it) and returns the user; email and phone are not editable yet (no email verification flow). `GET/PUT /v1/me/interests` stores onboarding interests (`{ categoryIds }`, active top-level categories, up to 20, replaces the set). `GET /v1/me/sessions` lists live sessions (`deviceLabel`, `platform`, `createdAt`, `lastUsedAt`, `current`; never tokens or IPs); `DELETE /v1/me/sessions/:id` revokes one (404 if not yours; the current one signs this client out) and `POST /v1/me/sessions/revoke-others` revokes the rest. `POST /v1/me/password` takes `{ currentPassword, newPassword }`, checks breached passwords, limits wrong current passwords to 5 an hour, signs out every other session and sends `security.password_changed`.
+- It is refused with 409 `ACCOUNT_DELETION_BLOCKED` (the blocker codes are in `errors[].path`) while a withdrawal is pending or processing, the wallet holds ₹100 or more (withdraw first), or Premium still renews (cancel it; auto-renew off is enough). A balance under ₹100 needs `acknowledgeForfeit: true` and is written off. Admin accounts cannot use it.
+- On success every session is revoked, and devices and push tokens are deleted, at once. Asking again while a request waits changes nothing (so the route needs no `Idempotency-Key`). **Signing in during the 7 days cancels the deletion** (audited as `account.delete_cancelled`); the content stays public until the erasure runs.
+- The cron `account-erasure` (every 15 minutes) runs `AccountErasure` for requests past their date: it claims one (`pending` → `processing`, so two workers never share it; a claim older than an hour is retaken), deletes the user's S3 objects, then in one transaction removes the business page's listings, posts, reviews and followers, the user's comments, reviews, likes, saves, follows, enquiries, requirements, blocks, uploads, notifications, sessions and devices, recounts the counters other people see, and records `search.sync` events so Meilisearch drops the documents.
+- Kept, with the personal data reduced: the `users` row (name "Deleted user", phone `deleted:<id>`, no email, an unusable password) and the business row (an empty, hidden shell), because the append-only wallet ledger, payments, invoices, withdrawals and audit log point at them (8 years). Payout destinations are scrubbed (a transaction-local setting, `app.account_erasure`, lets the trigger allow it). A written-off balance is a `forfeiture` ledger entry. Chat messages stay in the other person's thread. The phone number is free to register again.
+- `POST /v1/me/export` queues a JSON export (one in flight, 3 a day; an `account.export` outbox event goes to the `account` queue). `GET /v1/me/export` returns the newest one; when it is `ready` the response carries a signed link valid for 10 minutes (ask again for a fresh one) and the file is deleted after 24 hours (hourly purge, then the status is `expired`). The file lists the account, business, activity, messages sent, wallet and Premium records; it never holds password or token hashes, push tokens, encrypted payout destinations, provider ids or anti-abuse fingerprints.

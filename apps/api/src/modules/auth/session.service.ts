@@ -1,16 +1,22 @@
 import { randomUUID } from 'node:crypto';
+import { ADMIN_LIMITS, type Session } from '@supporters/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Redis } from 'ioredis';
-import type { PrismaClient } from '../../generated/prisma/client';
+import type { Prisma, PrismaClient } from '../../generated/prisma/client';
 import { openWith, randomToken, sealWith, sha256 } from '../../lib/crypto';
 import { AppError, ErrorCode } from '../../lib/errors';
+import { describeUserAgent, platformOf } from './user-agent';
 import {
-  ACCESS_TOKEN_TTL_SEC,
   REFRESH_GRACE_SEC,
+  REVOKED_MARKER_TTL_SEC,
   REFRESH_TOKEN_ABSOLUTE_TTL_SEC,
   REFRESH_TOKEN_TTL_SEC,
   revokedSessionKey,
+  SESSION_REVOKED_CHANNEL,
 } from './auth.constants';
+
+/** Most sessions one account can list. */
+const SESSION_LIST_MAX = 50;
 
 const graceKey = (tokenHash: string) => `rt:grace:${tokenHash}`;
 
@@ -39,14 +45,38 @@ export class SessionService {
     private readonly log: FastifyBaseLogger,
   ) {}
 
+  /**
+   * Whether a sign-in is from a device this account has not used before. A
+   * device is its user agent, matched against every session the account has
+   * ever had (revoked ones too), so each new device alerts once. An account's
+   * first session (registration) never counts. The per-user advisory lock
+   * serialises two simultaneous first sign-ins from the same new device.
+   * Call it before `create`, inside the same transaction.
+   */
+  async isNewDevice(
+    userId: string,
+    meta: ClientMeta,
+    db: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`signin:${userId}`}, 0))`;
+    const userAgent = meta.userAgent?.slice(0, 512) ?? null;
+    const [anySession, sameDevice] = await Promise.all([
+      db.session.findFirst({ where: { userId }, select: { id: true } }),
+      db.session.findFirst({ where: { userId, userAgent }, select: { id: true } }),
+    ]);
+    return anySession !== null && sameDevice === null;
+  }
+
+  /** `db` lets a caller create the session inside its own transaction. */
   async create(
     user: { id: string; role: 'user' | 'admin' },
     meta: ClientMeta,
+    db: Prisma.TransactionClient = this.prisma,
   ): Promise<IssuedSession> {
     const refreshToken = randomToken();
     const now = new Date();
     const absoluteExpiresAt = addSeconds(now, REFRESH_TOKEN_ABSOLUTE_TTL_SEC);
-    const session = await this.prisma.session.create({
+    const session = await db.session.create({
       data: {
         userId: user.id,
         familyId: randomUUID(),
@@ -64,6 +94,33 @@ export class SessionService {
       refreshToken,
       refreshExpiresAt: session.expiresAt,
     };
+  }
+
+  /**
+   * An admin session (backend spec, Security: Admin): it ends 8 hours after
+   * sign-in and is never refreshed. Its refresh token hash is random and never
+   * handed out, so `rotate` can't extend it; the admin guard checks the row on
+   * every admin request.
+   */
+  async createAdmin(
+    user: { id: string },
+    meta: ClientMeta,
+    db: Prisma.TransactionClient,
+  ): Promise<{ sessionId: string; expiresAt: Date }> {
+    const expiresAt = addSeconds(new Date(), ADMIN_LIMITS.sessionTtlSec);
+    const session = await db.session.create({
+      data: {
+        userId: user.id,
+        familyId: randomUUID(),
+        refreshTokenHash: sha256(randomToken()),
+        expiresAt,
+        absoluteExpiresAt: expiresAt,
+        ip: meta.ip,
+        userAgent: meta.userAgent?.slice(0, 512) ?? null,
+      },
+      select: { id: true },
+    });
+    return { sessionId: session.id, expiresAt };
   }
 
   /**
@@ -175,11 +232,46 @@ export class SessionService {
     if (Date.now() < graceEndsAt) return;
 
     const revoked = await this.revokeFamily(rotated.familyId);
-    // TODO(notifications): send the "suspicious sign-in" security alert once the pipeline exists.
     this.log.warn(
       { event: 'auth.refresh_reuse', userId: rotated.userId, sessionIds: revoked },
       'refresh token reused after rotation; session family revoked',
     );
+  }
+
+  /** The user's live sessions, most recently used first. Tokens and IPs are never selected. */
+  async listForUser(userId: string, currentSessionId: string): Promise<Session[]> {
+    const now = new Date();
+    const rows = await this.prisma.session.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: now }, absoluteExpiresAt: { gt: now } },
+      orderBy: { lastUsedAt: 'desc' },
+      take: SESSION_LIST_MAX,
+      select: {
+        id: true,
+        userAgent: true,
+        createdAt: true,
+        lastUsedAt: true,
+        device: { select: { platform: true } },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      deviceLabel: describeUserAgent(row.userAgent),
+      platform: row.device?.platform ?? platformOf(row.userAgent),
+      createdAt: row.createdAt.toISOString(),
+      lastUsedAt: row.lastUsedAt.toISOString(),
+      current: row.id === currentSessionId,
+    }));
+  }
+
+  /** Revokes one of the user's own live sessions; false if it isn't theirs or is already over. */
+  async revokeOwned(userId: string, sessionId: string): Promise<boolean> {
+    const owned = await this.prisma.session.findFirst({
+      where: { id: sessionId, userId, revokedAt: null },
+      select: { id: true },
+    });
+    if (!owned) return false;
+    await this.revoke(owned.id);
+    return true;
   }
 
   async findActiveByRefreshToken(refreshToken: string) {
@@ -230,8 +322,10 @@ export class SessionService {
   private async markRevoked(ids: string[]) {
     const pipeline = this.valkey.multi();
     for (const id of ids) {
-      // Outlives any access token issued for the session, plus clock-skew margin.
-      pipeline.set(revokedSessionKey(id), '1', 'EX', ACCESS_TOKEN_TTL_SEC + 60);
+      // Outlives any access token issued for the session, admin ones included.
+      pipeline.set(revokedSessionKey(id), '1', 'EX', REVOKED_MARKER_TTL_SEC);
+      // Open sockets of the session disconnect at once (backend spec, Realtime chat).
+      pipeline.publish(SESSION_REVOKED_CHANNEL, id);
     }
     await pipeline.exec();
   }

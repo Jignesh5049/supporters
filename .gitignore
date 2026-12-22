@@ -23,6 +23,7 @@ coverage/
 
 # Secrets and keys
 *.pem
+!apps/mobile/code-signing/certificate.pem
 
 # Logs
 npm-debug.log*
@@ -36,3 +37,7 @@ yarn-error.log*
 Thumbs.db
 .vercel
 .idea/
+
+# ZAP reports (scripts/security/zap-baseline.sh)
+/zap-reports/
+/.dast-stack/

@@ -2,6 +2,8 @@ import type { AuthResponse, Me } from '@supporters/shared';
 import { useSessionStore } from '../../stores/session-store';
 import { ApiError, ApiErrorCode, apiClient, authApi } from '../api';
 import { queryClient } from '../query-client';
+import { clearPersistedQueries } from '../query-persist';
+import { wipeEncryptedStorage } from '../storage/encrypted-storage';
 import { secureTokenStore } from './token-storage';
 
 /**
@@ -35,7 +37,10 @@ export async function completeSignIn(response: AuthResponse): Promise<Me> {
   return user;
 }
 
-/** Sign-out (Auth flow step 4): revoke on the server if reachable, then wipe local state. */
+/**
+ * Sign-out (Auth flow step 4): revoke on the server if reachable, then wipe local state. Account
+ * deletion must end with this call too, so the on-device cache goes with the account.
+ */
 export async function signOut(): Promise<void> {
   const refreshToken = await secureTokenStore.getRefreshToken();
   try {
@@ -44,6 +49,8 @@ export async function signOut(): Promise<void> {
     // Signing out must work offline; the server session expires on its own.
   }
   await secureTokenStore.clear();
+  await wipeEncryptedStorage();
   queryClient.clear();
+  await clearPersistedQueries();
   useSessionStore.getState().setGuest();
 }

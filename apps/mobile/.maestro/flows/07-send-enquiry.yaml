@@ -1,0 +1,32 @@
+# Journey: send an enquiry to a business and land in the conversation. Picks the first product or
+# service the business lists, so it does not depend on a product title.
+appId: in.supporters.app
+tags: [enquiry, smoke]
+env:
+  E2E_BUSINESS_QUERY: Sharma
+---
+- runFlow: ../subflows/login.yaml
+- runFlow: ../subflows/open-business.yaml
+- tapOn:
+    id: business-enquiry-button
+- extendedWaitUntil:
+    visible: 'Product or service: .*'
+    timeout: 20000
+- tapOn: 'Product or service: .*'
+- extendedWaitUntil:
+    visible:
+      id: option-picker-item
+    timeout: 15000
+- tapOn:
+    id: option-picker-item
+- tapOn:
+    id: enquiry-message-input
+- inputText: Need 500 kg for a festival order. Please share your best price and delivery time.
+- hideKeyboard
+- tapOn:
+    id: enquiry-submit
+# Sending opens the new conversation.
+- extendedWaitUntil:
+    visible:
+      id: chat-composer-input
+    timeout: 30000

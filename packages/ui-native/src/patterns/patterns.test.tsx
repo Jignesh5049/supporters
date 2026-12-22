@@ -1,17 +1,21 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import * as React from 'react';
-import { BusinessCard, EmptyState, FeedPostCard, ProductCard } from './index';
+import { BusinessCard, EmptyState, ErrorState, FeedPostCard, ProductCard } from './index';
 
 describe('UI Native Patterns', () => {
   describe('EmptyState', () => {
     it('renders title and description properly', async () => {
       await render(
         <EmptyState
+          testID="empty-state"
           title="No Products Found"
           description="Try modifying your filters or search keywords."
         />,
       );
 
+      const container = screen.getByTestId('empty-state');
+      expect(container.props.role).toBe('region');
+      expect(container.props.accessibilityRole).toBeUndefined();
       expect(screen.getByText('No Products Found')).toBeTruthy();
       expect(screen.getByText('Try modifying your filters or search keywords.')).toBeTruthy();
     });
@@ -146,5 +150,20 @@ describe('UI Native Patterns', () => {
       await user.press(likeBtn);
       expect(onLike).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('ErrorState', () => {
+  it('offers a retry and explains an offline failure', async () => {
+    const onRetry = jest.fn();
+    await render(<ErrorState offline onRetry={onRetry} />);
+    expect(screen.getByText("You're offline")).toBeTruthy();
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no button without a retry handler', async () => {
+    await render(<ErrorState />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

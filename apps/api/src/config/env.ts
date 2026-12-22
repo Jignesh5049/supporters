@@ -41,6 +41,13 @@ const secretBytes = (minBytes: number) =>
 /** SMS providers that print codes instead of sending them. */
 const DEV_ONLY_SMS_PROVIDERS: ReadonlySet<string> = new Set(['console']);
 
+/** An unpadded base64url key of exactly `bytes` bytes (VAPID). */
+const base64urlKey = (bytes: number) =>
+  z
+    .string()
+    .regex(/^[\w-]+$/)
+    .refine((value) => Buffer.from(value, 'base64url').length === bytes, `must be ${bytes} bytes`);
+
 const booleanString = z.enum(['true', 'false']).transform((value) => value === 'true');
 
 const envSchema = z
@@ -75,9 +82,24 @@ const envSchema = z
     JWT_PREVIOUS_KEY_ID: z.string().min(1).max(64).optional(),
     /** HMAC key for OTP codes. */
     OTP_HMAC_KEY: secretBytes(32),
+    /** Encrypts admin TOTP secrets at rest. Required on staging and production. */
+    TOTP_ENCRYPTION_KEY: secretBytes(32)
+      .refine((key) => key.length === 32, 'must decode to exactly 32 bytes')
+      .optional(),
     /** Check new passwords against Have I Been Pwned's k-anonymity range API. */
     BREACHED_PASSWORD_CHECK: booleanString.default(true),
-    SMS_PROVIDER: z.enum(['console']).default('console'),
+    SMS_PROVIDER: z.enum(['console', 'msg91', 'connectotp']).default('console'),
+    /** MSG91 (India, DLT). All three are required when SMS_PROVIDER is msg91. */
+    MSG91_AUTH_KEY: z.string().min(8).optional(),
+    MSG91_TEMPLATE_ID: z.string().min(1).max(64).optional(),
+    MSG91_SENDER_ID: z
+      .string()
+      .regex(/^[A-Za-z0-9]{6}$/, 'must be the 6-character DLT header')
+      .optional(),
+    /** ConnectOTP (https://docs.connectotp.com). The key is required when SMS_PROVIDER is connectotp. */
+    /** Checked only when SMS_PROVIDER is connectotp: the SSM placeholder must not break other setups. */
+    CONNECTOTP_API_KEY: z.string().optional(),
+    CONNECTOTP_BASE_URL: z.url().default('https://api.connectotp.com'),
     /** The one private media bucket (backend spec, Security: Uploads). */
     S3_BUCKET: z.string().min(3).max(63),
     S3_REGION: z.string().min(1).default('ap-south-1'),
@@ -87,8 +109,96 @@ const envSchema = z
     /** Local MinIO only; AWS uses the instance role. */
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    /** ffmpeg and ffprobe for post videos (the worker image ships both on PATH). */
+    FFMPEG_PATH: z.string().min(1).default('ffmpeg'),
+    FFPROBE_PATH: z.string().min(1).default('ffprobe'),
+    /** Where the worker downloads and encodes a video: needs room for the source plus the output. */
+    MEDIA_SCRATCH_DIR: z.string().min(1).optional(),
     /** Base URL that serves the public/ prefix, e.g. https://media.<domain>. */
     MEDIA_PUBLIC_URL: z.url().transform((value) => value.replace(/\/+$/, '')),
+    /** Web Push (VAPID). Unset: web push is off and subscribing is refused. */
+    VAPID_PUBLIC_KEY: base64urlKey(65).optional(),
+    VAPID_PRIVATE_KEY: base64urlKey(32).optional(),
+    /** A mailto: or https: contact for push services. */
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^(mailto:|https:\/\/)/)
+      .optional(),
+    /** Expo enhanced push security; optional. */
+    EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    EMAIL_PROVIDER: z.enum(['console', 'ses']).default('console'),
+    /** Sender address on a domain verified in SES. */
+    EMAIL_FROM: z.email().optional(),
+    SES_REGION: z.string().min(1).default('ap-south-1'),
+    /** Meilisearch, on the Docker network only (backend spec, Security). */
+    MEILI_URL: z.url(),
+    /** Scoped key with `search` only, for the API. Never the master key (`pnpm search:init`). */
+    MEILI_SEARCH_KEY: z.string().min(16),
+    /** Scoped key for documents and settings, for the worker and `pnpm search:reindex`. */
+    MEILI_INDEX_KEY: z.string().min(16).optional(),
+    /**
+     * Payments. `none`: Premium endpoints answer 503 PAYMENTS_NOT_CONFIGURED (the app still boots).
+     * `fake`: in-memory FakeRazorpay, development and tests only. `razorpay`: the real SDK; keys
+     * starting rzp_test_ are Razorpay test mode, rzp_live_ is accepted in production only.
+     */
+    PAYMENTS_PROVIDER: z.enum(['none', 'fake', 'razorpay']).default('none'),
+    RAZORPAY_KEY_ID: z
+      .string()
+      .regex(/^rzp_(test|live)_[A-Za-z0-9]+$/)
+      .optional(),
+    RAZORPAY_KEY_SECRET: z.string().min(8).optional(),
+    /** The secret set on the webhook in the Razorpay dashboard (not the API key secret). */
+    RAZORPAY_WEBHOOK_SECRET: z.string().min(16).optional(),
+    /** The yearly plan (99900 paise) created in the Razorpay dashboard. */
+    RAZORPAY_PLAN_ID: z
+      .string()
+      .regex(/^plan_[A-Za-z0-9]+$/)
+      .optional(),
+    /** Webhooks older than this (by the event's own timestamp) are refused. Razorpay retries for 24 h. */
+    WEBHOOK_MAX_AGE_SEC: z.coerce
+      .number()
+      .int()
+      .min(300)
+      .max(7 * 86_400)
+      .default(25 * 3_600),
+    /** Printed on invoices. The client and their accountant supply these. */
+    INVOICE_SELLER_NAME: z.string().min(2).max(200).optional(),
+    INVOICE_SELLER_GSTIN: z.string().length(15).optional(),
+    INVOICE_SELLER_ADDRESS: z.string().min(5).max(400).optional(),
+    /** The seller's GST state code, two digits (27 = Maharashtra). Decides CGST+SGST or IGST. */
+    INVOICE_SELLER_STATE_CODE: z
+      .string()
+      .regex(/^\d{2}$/)
+      .optional(),
+    /** Service accounting code printed on the invoice; confirm with the accountant. */
+    INVOICE_SAC_CODE: z
+      .string()
+      .regex(/^\d{4,8}$/)
+      .optional(),
+    /**
+     * Payouts. Unset: the app boots and every payout endpoint answers 503 PAYOUTS_NOT_CONFIGURED.
+     * 'fake' is for local development and tests; deployed environments refuse it.
+     */
+    PAYOUTS_PROVIDER: z.enum(['fake', 'razorpayx']).optional(),
+    /** AES-256-GCM key for payout details at rest (32 bytes, base64). */
+    PAYOUT_ENCRYPTION_KEY: secretBytes(32)
+      .refine((key) => key.length === 32, 'must decode to exactly 32 bytes')
+      .optional(),
+    RAZORPAYX_KEY_ID: z.string().min(1).optional(),
+    RAZORPAYX_KEY_SECRET: z.string().min(1).optional(),
+    /** The RazorpayX current account the payouts are paid from. */
+    RAZORPAYX_ACCOUNT_NUMBER: z.string().min(1).optional(),
+    /** Signs RazorpayX webhooks. */
+    RAZORPAYX_WEBHOOK_SECRET: z.string().min(16).optional(),
+    /**
+     * Publish request latency, 5xx and queue backlog metrics to CloudWatch (namespace
+     * Supporters/App). Unset: on in staging and production, off elsewhere.
+     */
+    METRICS_ENABLED: booleanString.optional(),
+    METRICS_REGION: z.string().min(1).default('ap-south-1'),
+    /** Sentry (errors and 10% of traces). Unset: Sentry is off. src/instrument.ts reads it too. */
+    SENTRY_DSN: z.url().optional(),
+    SENTRY_RELEASE: z.string().min(1).max(200).optional(),
   })
   .superRefine((env, ctx) => {
     const isDeployed = env.NODE_ENV === 'staging' || env.NODE_ENV === 'production';
@@ -98,8 +208,128 @@ const envSchema = z
     if (env.NODE_ENV === 'production' && env.CORS_ORIGINS.length > 0) {
       ctx.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'is staging-only' });
     }
+    if (isDeployed && env.EMAIL_PROVIDER === 'console') {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'console is dev-only' });
+    }
+    if (env.EMAIL_PROVIDER === 'ses' && !env.EMAIL_FROM) {
+      ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'is required for ses' });
+    }
+    const vapid = [env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT];
+    if (vapid.some(Boolean) && !vapid.every(Boolean)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['VAPID_PRIVATE_KEY'],
+        message: 'set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT, or none',
+      });
+    }
+    if (env.PAYOUTS_PROVIDER && !env.PAYOUT_ENCRYPTION_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYOUT_ENCRYPTION_KEY'],
+        message: 'is required when PAYOUTS_PROVIDER is set',
+      });
+    }
+    if (isDeployed && env.PAYOUTS_PROVIDER === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYOUTS_PROVIDER'],
+        message: 'fake is dev-only; deployed environments need razorpayx',
+      });
+    }
+    const razorpayx = [
+      env.RAZORPAYX_KEY_ID,
+      env.RAZORPAYX_KEY_SECRET,
+      env.RAZORPAYX_ACCOUNT_NUMBER,
+    ];
+    if (
+      env.PAYOUTS_PROVIDER === 'razorpayx' &&
+      !(razorpayx.every(Boolean) && env.RAZORPAYX_WEBHOOK_SECRET)
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAYX_KEY_ID'],
+        message:
+          'set RAZORPAYX_KEY_ID, RAZORPAYX_KEY_SECRET, RAZORPAYX_ACCOUNT_NUMBER and RAZORPAYX_WEBHOOK_SECRET',
+      });
+    }
+    if (env.PAYOUTS_PROVIDER !== 'razorpayx' && razorpayx.some(Boolean)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PAYOUTS_PROVIDER'],
+        message: 'RazorpayX credentials are set but PAYOUTS_PROVIDER is not razorpayx',
+      });
+    }
+    if (isDeployed && !env.TOTP_ENCRYPTION_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['TOTP_ENCRYPTION_KEY'], message: 'is required' });
+    }
     if (isDeployed && DEV_ONLY_SMS_PROVIDERS.has(env.SMS_PROVIDER)) {
       ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'console is dev-only' });
+    }
+    if (env.SMS_PROVIDER === 'msg91') {
+      for (const name of ['MSG91_AUTH_KEY', 'MSG91_TEMPLATE_ID', 'MSG91_SENDER_ID'] as const) {
+        if (!env[name]) {
+          ctx.addIssue({ code: 'custom', path: [name], message: 'is required for msg91' });
+        }
+      }
+    }
+    if (env.SMS_PROVIDER === 'connectotp') {
+      if (!env.CONNECTOTP_API_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CONNECTOTP_API_KEY'],
+          message: 'is required for connectotp',
+        });
+      } else if (!/^sk_(live|test)_\S{8,}$/.test(env.CONNECTOTP_API_KEY)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CONNECTOTP_API_KEY'],
+          message: 'must start with sk_live_ or sk_test_',
+        });
+      } else if (env.NODE_ENV === 'production' && env.CONNECTOTP_API_KEY.startsWith('sk_test_')) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['CONNECTOTP_API_KEY'],
+          message: 'a sk_test_ key sends no SMS and is refused in production',
+        });
+      }
+    }
+    if (isDeployed && env.PAYMENTS_PROVIDER === 'fake') {
+      ctx.addIssue({ code: 'custom', path: ['PAYMENTS_PROVIDER'], message: 'fake is dev-only' });
+    }
+    if (env.PAYMENTS_PROVIDER === 'razorpay') {
+      for (const name of [
+        'RAZORPAY_KEY_ID',
+        'RAZORPAY_KEY_SECRET',
+        'RAZORPAY_WEBHOOK_SECRET',
+        'RAZORPAY_PLAN_ID',
+      ] as const) {
+        if (!env[name]) ctx.addIssue({ code: 'custom', path: [name], message: 'is required' });
+      }
+      if (env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && env.NODE_ENV !== 'production') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['RAZORPAY_KEY_ID'],
+          message: 'live keys are for production only; use rzp_test_ keys',
+        });
+      }
+      if (env.NODE_ENV === 'production') {
+        for (const name of [
+          'INVOICE_SELLER_NAME',
+          'INVOICE_SELLER_GSTIN',
+          'INVOICE_SELLER_ADDRESS',
+          'INVOICE_SELLER_STATE_CODE',
+          'INVOICE_SAC_CODE',
+        ] as const) {
+          if (!env[name]) ctx.addIssue({ code: 'custom', path: [name], message: 'is required' });
+        }
+      }
+    }
+    if (env.PAYMENTS_PROVIDER === 'fake' && !env.RAZORPAY_WEBHOOK_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_WEBHOOK_SECRET'],
+        message: 'is required for the fake provider (it signs its own webhooks)',
+      });
     }
     if (isDeployed && !env.MEDIA_PUBLIC_URL.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['MEDIA_PUBLIC_URL'], message: 'must use https' });

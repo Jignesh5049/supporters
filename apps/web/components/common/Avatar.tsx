@@ -6,10 +6,18 @@ interface AvatarProps {
   name: string;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   verified?: boolean;
+  isPremium?: boolean;
   className?: string;
 }
 
-export function Avatar({ src, name, size = 'md', verified = false, className = '' }: AvatarProps) {
+export function Avatar({
+  src,
+  name,
+  size = 'md',
+  verified = false,
+  isPremium = false,
+  className = '',
+}: AvatarProps) {
   const sizeMap = {
     xs: { px: 24, class: 'w-6 h-6 text-[10px]' },
     sm: { px: 32, class: 'w-8 h-8 text-xs' },
@@ -30,7 +38,12 @@ export function Avatar({ src, name, size = 'md', verified = false, className = '
   return (
     <div className={`relative inline-block shrink-0 ${className}`}>
       <div
-        className={`relative rounded-full overflow-hidden bg-[#F7F8FC] border border-[#E5E7EB] flex items-center justify-center font-semibold text-[#2E3192] select-none ${sizeMap[size].class}`}
+        title={isPremium ? 'Supporters Premium' : undefined}
+        className={`relative rounded-full overflow-hidden bg-primary-soft border flex items-center justify-center font-bold text-primary select-none ${sizeMap[size].class} ${
+          isPremium
+            ? 'border-amber-400/80 ring-2 ring-amber-400 ring-offset-2 ring-offset-card'
+            : 'border-border'
+        }`}
       >
         {src ? (
           <Image
@@ -47,7 +60,7 @@ export function Avatar({ src, name, size = 'md', verified = false, className = '
       </div>
       {verified && (
         <span
-          className="absolute -bottom-0.5 -right-0.5 bg-[#00AEEF] text-white rounded-full p-[2px] shadow-sm flex items-center justify-center"
+          className="absolute -bottom-0.5 -right-0.5 bg-info text-white rounded-full p-[2px] shadow-sm flex items-center justify-center"
           title="Verified on Supporters"
         >
           <svg className="w-2.5 h-2.5 fill-current" viewBox="0 0 20 20">

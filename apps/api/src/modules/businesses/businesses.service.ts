@@ -6,6 +6,8 @@ import {
   type MyBusiness,
   type OpeningHours,
   PLAN_LIMITS,
+  REVIEW_LIMITS,
+  type BusinessRating,
   type Socials,
   type UpdateBusinessInput,
   openingHoursSchema,
@@ -13,9 +15,11 @@ import {
 } from '@supporters/shared';
 import type { Prisma, PrismaClient } from '../../generated/prisma/client';
 import { AppError, ErrorCode, isUniqueViolation, notFound } from '../../lib/errors';
+import { type AdminActor, writeAudit } from '../admin/audit.service';
 import type { CategoriesService } from '../categories/categories.service';
 import { toCategoryRef } from '../categories/categories.service';
 import { toCity, type PlacesService } from '../places/places.service';
+import { recordSearchSync } from '../search/search.sync';
 import { type MediaUrl, toMedia, type UploadsService } from '../uploads/uploads.service';
 
 const businessInclude = {
@@ -27,8 +31,17 @@ const businessInclude = {
 } satisfies Prisma.BusinessInclude;
 type BusinessRow = Prisma.BusinessGetPayload<{ include: typeof businessInclude }>;
 
-/** Only businesses whose owner is active are public. */
-export const PUBLIC_OWNER = { owner: { status: 'active' } } satisfies Prisma.BusinessWhereInput;
+/** What a seller card (`BusinessSummary`) needs. */
+export const summaryInclude = {
+  logo: true,
+  city: { include: { state: true } },
+} satisfies Prisma.BusinessInclude;
+
+/** Only businesses whose owner is active, and that moderation has not hidden, are public. */
+export const PUBLIC_OWNER = {
+  hiddenAt: null,
+  owner: { status: 'active' },
+} satisfies Prisma.BusinessWhereInput;
 
 const businessExists = () =>
   new AppError(409, ErrorCode.BusinessExists, 'You already have a business', {
@@ -46,6 +59,22 @@ export const isPremium = (business: { premiumUntil: Date | null }, now = new Dat
 /** Published products plus services allowed for this business; null means no limit. */
 export const publishedListingsLimit = (business: { premiumUntil: Date | null }) =>
   isPremium(business) ? null : PLAN_LIMITS.free.publishedListings;
+
+/** Posts this business may publish in any 7 days; null means no limit. */
+export const postsPer7DaysLimit = (business: { premiumUntil: Date | null }) =>
+  isPremium(business) ? null : PLAN_LIMITS.free.postsPer7Days;
+
+/** The stored rating as shown: no average below REVIEW_LIMITS.minForAverage reviews ("New"). */
+export const toRating = (row: {
+  ratingAvg: { toNumber(): number } | null;
+  ratingCount: number;
+}): BusinessRating => ({
+  average:
+    row.ratingAvg !== null && row.ratingCount >= REVIEW_LIMITS.minForAverage
+      ? row.ratingAvg.toNumber()
+      : null,
+  count: row.ratingCount,
+});
 
 /** A URL-safe slug from the name; non-Latin names fall back to `business`. */
 export function slugify(name: string): string {
@@ -151,6 +180,8 @@ function toPublicBusiness(row: BusinessRow, mediaUrl: MediaUrl): Business {
     pincode: row.pincode,
     mapUrl: row.mapUrl,
     ...readJson(row),
+    followerCount: row.followerCount,
+    rating: toRating(row),
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -247,20 +278,24 @@ export class BusinessesService {
       : [slugify(input.name), ...Array.from({ length: 4 }, () => this.suffixed(input.name))];
     for (const slug of candidates) {
       try {
-        const row = await this.prisma.business.create({
-          data: {
-            ...fields,
-            ownerUserId: userId,
-            slug,
-            name: input.name,
-            type: input.type,
-            categoryId: input.categoryId,
-            cityId: city.id,
-            stateId: city.stateId,
-            isContactPublic: input.isContactPublic ?? false,
-            profileCompletion: profileCompletion(fields),
-          },
-          include: businessInclude,
+        const row = await this.prisma.$transaction(async (tx) => {
+          const created = await tx.business.create({
+            data: {
+              ...fields,
+              ownerUserId: userId,
+              slug,
+              name: input.name,
+              type: input.type,
+              categoryId: input.categoryId,
+              cityId: city.id,
+              stateId: city.stateId,
+              isContactPublic: input.isContactPublic ?? false,
+              profileCompletion: profileCompletion(fields),
+            },
+            include: businessInclude,
+          });
+          await recordSearchSync(tx, 'business', created.id);
+          return created;
         });
         return await this.toMyBusiness(row);
       } catch (error) {
@@ -336,16 +371,153 @@ export class BusinessesService {
     data.profileCompletion = profileCompletion(merged);
 
     try {
-      const row = await this.prisma.business.update({
-        where: { id: current.id },
-        data,
-        include: businessInclude,
+      const row = await this.prisma.$transaction(async (tx) => {
+        const updated = await tx.business.update({
+          where: { id: current.id },
+          data,
+          include: businessInclude,
+        });
+        await recordSearchSync(tx, 'business', updated.id);
+        return updated;
       });
       return await this.toMyBusiness(row);
     } catch (error) {
       if (isUniqueViolation(error)) throw slugTaken();
       throw error;
     }
+  }
+
+  /**
+   * Permanently deletes the owner's business page and its catalog, posts, enquiries,
+   * followers and reviews, unless it has an active subscription or retained billing records.
+   */
+  async remove(userId: string, actor: AdminActor): Promise<void> {
+    const business = await this.prisma.business.findUnique({
+      where: { ownerUserId: userId },
+      select: { id: true, name: true, slug: true },
+    });
+    if (!business) throw notFound();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM businesses WHERE id = ${business.id}::uuid FOR UPDATE`;
+
+      const renewing = await tx.subscription.findFirst({
+        where: {
+          businessId: business.id,
+          status: { in: ['active', 'past_due'] },
+          cancelAtPeriodEnd: false,
+        },
+        select: { id: true },
+      });
+      if (renewing) {
+        throw new AppError(
+          409,
+          ErrorCode.InvalidState,
+          'Cancel Premium before deleting your business page',
+          { detail: 'Cancel your Premium subscription first so it stops renewing.' },
+        );
+      }
+
+      const [hasSubHistory, hasPayment, hasInvoice] = await Promise.all([
+        tx.subscription.findFirst({
+          where: { businessId: business.id, status: { not: 'created' } },
+          select: { id: true },
+        }),
+        tx.payment.findFirst({ where: { businessId: business.id }, select: { id: true } }),
+        tx.invoice.findFirst({ where: { businessId: business.id }, select: { id: true } }),
+      ]);
+      if (hasSubHistory || hasPayment || hasInvoice) {
+        throw new AppError(
+          409,
+          ErrorCode.InvalidState,
+          'Business pages with billing history cannot be deleted directly',
+          {
+            detail:
+              'This business has Premium billing or GST invoice records that must be retained. Contact support or delete your account under Settings.',
+          },
+        );
+      }
+
+      await tx.subscription.deleteMany({
+        where: { businessId: business.id, status: 'created' },
+      });
+
+      const [products, services, posts, quoted] = await Promise.all([
+        tx.product.findMany({ where: { businessId: business.id }, select: { id: true } }),
+        tx.service.findMany({ where: { businessId: business.id }, select: { id: true } }),
+        tx.post.findMany({ where: { businessId: business.id }, select: { id: true } }),
+        tx.requirementQuote.findMany({
+          where: { businessId: business.id },
+          select: { requirementId: true },
+        }),
+      ]);
+
+      const productIds = products.map((p) => p.id);
+      const serviceIds = services.map((s) => s.id);
+      const postIds = posts.map((p) => p.id);
+      for (const id of productIds) await recordSearchSync(tx, 'product', id);
+      for (const id of serviceIds) await recordSearchSync(tx, 'service', id);
+      for (const id of postIds) await recordSearchSync(tx, 'post', id);
+      await recordSearchSync(tx, 'business', business.id);
+
+      await tx.save.deleteMany({
+        where: {
+          OR: [
+            { targetType: 'business', targetId: business.id },
+            ...(productIds.length > 0
+              ? [{ targetType: 'product' as const, targetId: { in: productIds } }]
+              : []),
+            ...(serviceIds.length > 0
+              ? [{ targetType: 'service' as const, targetId: { in: serviceIds } }]
+              : []),
+            ...(postIds.length > 0
+              ? [{ targetType: 'post' as const, targetId: { in: postIds } }]
+              : []),
+          ],
+        },
+      });
+
+      if (quoted.length > 0) {
+        const requirementIds = [...new Set(quoted.map((q) => q.requirementId))];
+        await tx.requirementQuote.deleteMany({ where: { businessId: business.id } });
+        await tx.$executeRaw`
+          UPDATE buyer_requirements r SET quote_count = (
+            SELECT count(*) FROM requirement_quotes q WHERE q.requirement_id = r.id)
+          WHERE r.id = ANY(${requirementIds}::uuid[])`;
+      }
+
+      await tx.business.delete({ where: { id: business.id } });
+      await writeAudit(tx, actor, {
+        action: 'business.deleted',
+        targetType: 'business',
+        targetId: business.id,
+        metadata: { name: business.name, slug: business.slug },
+      });
+    });
+  }
+
+  /** Seller cards of public businesses, in the order given; missing ones are left out. */
+  async getSummaries(ids: string[]): Promise<BusinessSummary[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.business.findMany({
+      where: { id: { in: ids }, ...PUBLIC_OWNER },
+      include: summaryInclude,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toBusinessSummary(row, this.mediaUrl)] : [];
+    });
+  }
+
+  /** Adds `delta` to the follower count, inside the follow's transaction; returns the new count. */
+  async adjustFollowerCount(tx: Prisma.TransactionClient, businessId: string, delta: number) {
+    const row = await tx.business.update({
+      where: { id: businessId },
+      data: { followerCount: { increment: delta } },
+      select: { followerCount: true },
+    });
+    return row.followerCount;
   }
 
   /** Published products and services, the count the free plan limits. */

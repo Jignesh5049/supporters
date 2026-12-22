@@ -15,6 +15,8 @@ export interface BusinessesApi {
   getMine(): Promise<MyBusiness>;
   create(data: CreateBusinessInput): Promise<MyBusiness>;
   update(data: UpdateBusinessInput): Promise<MyBusiness>;
+  /** Permanently removes the signed-in owner's business and related catalogue data. */
+  remove(): Promise<void>;
 }
 
 export function createBusinessesApi(client: ApiClient): BusinessesApi {
@@ -40,5 +42,6 @@ export function createBusinessesApi(client: ApiClient): BusinessesApi {
         body: updateBusinessSchema.parse(data),
         schema: myBusinessSchema,
       }),
+    remove: () => client.request('/me/business', { method: 'DELETE' }),
   };
 }

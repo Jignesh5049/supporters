@@ -12,11 +12,11 @@
 
 /** Raw brand palette from the prototype. App code uses `colors`, never this. */
 export const palette = {
-  indigo700: '#242775',
-  indigo600: '#2E3192',
-  indigo50: '#EEF0FA',
-  cyan500: '#00AEEF',
-  cyan50: '#E0F7FE',
+  indigo700: '#1E3FA8',
+  indigo600: '#1D4ED8',
+  indigo50: '#EAF0FF',
+  cyan500: '#0EA5E9',
+  cyan50: '#E0F2FE',
   magenta600: '#A3238E',
   magenta700: '#8E1C7B',
   magenta50: '#FDF2F8',
@@ -24,15 +24,15 @@ export const palette = {
   green50: '#ECFDF5',
   amber500: '#F59E0B',
   amber50: '#FEF3C7',
-  red600: '#DC2626',
+  red600: '#C81E1E',
   red50: '#FEE2E2',
-  ink: '#111111',
-  slate500: '#667085',
-  gray400: '#9CA3AF',
-  gray200: '#E5E7EB',
-  gray100: '#F0F2F5',
-  slate50: '#F8FAFC',
-  page: '#F7F8FC',
+  ink: '#0F172A',
+  slate500: '#556178',
+  gray400: '#94A3B8',
+  gray200: '#E4EBF5',
+  gray100: '#EFF3FA',
+  slate50: '#F2F5FB',
+  page: '#F5F7FC',
   white: '#FFFFFF',
 } as const;
 
@@ -150,10 +150,10 @@ export const fontWeight = {
 } as const;
 
 export const shadow = {
-  xs: '0 1px 2px 0 rgb(17 17 17 / 0.05)',
-  sm: '0 1px 3px 0 rgb(17 17 17 / 0.08), 0 1px 2px -1px rgb(17 17 17 / 0.08)',
-  md: '0 4px 6px -1px rgb(17 17 17 / 0.08), 0 2px 4px -2px rgb(17 17 17 / 0.06)',
-  lg: '0 10px 15px -3px rgb(17 17 17 / 0.08), 0 4px 6px -4px rgb(17 17 17 / 0.05)',
+  xs: '0 1px 2px 0 rgb(15 23 42 / 0.04)',
+  sm: '0 2px 8px -2px rgb(15 23 42 / 0.06), 0 1px 2px 0 rgb(15 23 42 / 0.04)',
+  md: '0 8px 20px -4px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.04)',
+  lg: '0 16px 36px -8px rgb(15 23 42 / 0.10), 0 4px 12px -4px rgb(15 23 42 / 0.05)',
 } as const;
 
 export const zIndex = {

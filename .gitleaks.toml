@@ -1,0 +1,23 @@
+# gitleaks configuration (see .github/workflows/security.yml). Extends the default ruleset.
+title = "supporters"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives. Add an entry only with a comment saying why it is safe."
+regexes = [
+  # The VAPID *public* key from the web-push documentation, used as a decoding fixture in
+  # apps/web/lib/push/use-web-push.test.ts. Public by definition.
+  '''BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U''',
+  # The fixed webhook secret the API test suite signs fake Razorpay deliveries with
+  # (apps/api/src/test/helpers.ts). It protects nothing: the fake provider only exists in tests and
+  # local development, and production refuses it.
+  '''whsec_test_0123456789abcdef0123456789abcdef''',
+  # The throwaway password the Maestro end-to-end flows sign test users up with
+  # (apps/mobile/.maestro/subflows/sign-up.yaml). It only exists on the local or CI test stack.
+  '''Maestro-E2e-7391-Pass''',
+  # Fake ConnectOTP key fixtures in apps/api/src/modules/auth/connectotp.test.ts (they look like
+  # provider keys on purpose, to exercise the format check). They protect nothing.
+  '''sk_(live|test)_0123456789abcdef''',
+]

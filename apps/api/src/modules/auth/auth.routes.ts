@@ -9,11 +9,13 @@ import {
   registerSchema,
   resetPasswordSchema,
   sendOtpSchema,
+  verifyOtpSchema,
 } from '@supporters/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { randomToken } from '../../lib/crypto';
+import { signupSignals } from '../referrals/referrals.signals';
 import { AppError, ErrorCode } from '../../lib/errors';
 import {
   COOKIE,
@@ -85,10 +87,21 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
   );
 
   app.post(
+    '/auth/otp/verify',
+    {
+      schema: { body: verifyOtpSchema, response: { 200: z.object({ verified: z.literal(true) }) } },
+    },
+    async (request, reply) => {
+      await auth.verifyOtp(request.body);
+      return reply.send({ verified: true });
+    },
+  );
+
+  app.post(
     '/auth/register',
     { schema: { body: registerSchema, response: { 201: authResponseSchema } } },
     async (request, reply) => {
-      const result = await auth.register(request.body, clientMeta(request));
+      const result = await auth.register(request.body, clientMeta(request), signupSignals(request));
       return reply.status(201).send(sendSignedIn(app, request, reply, result));
     },
   );

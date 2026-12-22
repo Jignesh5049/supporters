@@ -13,3 +13,4 @@ apps/api/src/generated/
 
 # Markdown is hand-formatted: Prettier pads wide tables, which makes specs hard to diff.
 *.md
+docs/api/openapi.json

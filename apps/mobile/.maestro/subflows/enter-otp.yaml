@@ -1,0 +1,20 @@
+# Types the 6-digit code that the API sent to a phone. There is no SMS: the API runs with
+# SMS_PROVIDER=console, which prints "[dev sms] OTP for +91******1234: 123456" to its log, and the
+# local helper scripts/otp-server.mjs serves the newest code for those last 4 digits over HTTP.
+# Input env: PHONE (10 digits). The helper only exists on the machine running the test.
+appId: in.supporters.app
+---
+- extendedWaitUntil:
+    visible:
+      id: signup-otp-input
+    timeout: 20000
+- runScript:
+    file: ../scripts/fetch-otp.js
+    env:
+      PHONE: ${PHONE}
+- tapOn:
+    id: signup-otp-input
+- inputText: ${output.otp}
+- hideKeyboard
+- tapOn:
+    id: signup-verify-otp

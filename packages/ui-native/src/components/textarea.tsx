@@ -1,3 +1,4 @@
+import { MAX_FONT_SCALE } from '@supporters/ui-native/lib/a11y';
 import { cn } from '@supporters/ui-native/lib/utils';
 import { Platform, TextInput } from 'react-native';
 
@@ -22,6 +23,7 @@ function Textarea({
       multiline={multiline}
       numberOfLines={numberOfLines}
       textAlignVertical="top"
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       {...props}
     />
   );

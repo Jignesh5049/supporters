@@ -1,28 +1,25 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
-import { Feather } from '@expo/vector-icons';
-import { CATEGORIES } from '../../mock';
+import { useCategoriesQuery } from '../features/categories/hooks';
 import { colors } from '../styles/theme';
 
+/** The id that means "every category". */
+export const ALL_CATEGORIES = 'all';
+
 interface CategoryScrollerProps {
+  /** A category id from the API, or `ALL_CATEGORIES`. */
   selectedCategory: string;
   onSelectCategory: (id: string) => void;
 }
 
-const ICON_MAP: Record<string, keyof typeof Feather.glyphMap> = {
-  layers: 'layers',
-  tv: 'tv',
-  tag: 'tag',
-  coffee: 'coffee',
-  home: 'home',
-  truck: 'truck',
-  sun: 'sun',
-  tool: 'tool',
-  star: 'star',
-  cpu: 'cpu',
-};
-
+/** Category pills from `GET /v1/categories`. Shows only "All" until they load. */
 export function CategoryScroller({ selectedCategory, onSelectCategory }: CategoryScrollerProps) {
+  const { data } = useCategoriesQuery();
+  const pills = [
+    { id: ALL_CATEGORIES, name: 'All' },
+    ...(data?.data ?? []).map((category) => ({ id: category.id, name: category.name })),
+  ];
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -30,10 +27,8 @@ export function CategoryScroller({ selectedCategory, onSelectCategory }: Categor
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {CATEGORIES.map((cat) => {
+        {pills.map((cat) => {
           const isSelected = selectedCategory === cat.id;
-          const iconName = ICON_MAP[cat.iconName] || 'layers';
-
           return (
             <TouchableOpacity
               key={cat.id}
@@ -43,8 +38,8 @@ export function CategoryScroller({ selectedCategory, onSelectCategory }: Categor
                 isSelected ? styles.categoryPillActive : styles.categoryPillInactive,
               ]}
               activeOpacity={0.75}
+              accessibilityState={{ selected: isSelected }}
             >
-              <Feather name={iconName} size={13} color={isSelected ? '#FFFFFF' : '#667085'} />
               <Text
                 style={[
                   styles.categoryText,
@@ -53,7 +48,6 @@ export function CategoryScroller({ selectedCategory, onSelectCategory }: Categor
               >
                 {cat.name}
               </Text>
-              {cat.trending && !isSelected && <View style={styles.trendingDot} />}
             </TouchableOpacity>
           );
         })}
@@ -98,11 +92,5 @@ const styles = StyleSheet.create({
   },
   categoryTextInactive: {
     color: '#667085',
-  },
-  trendingDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: colors.accentMagenta,
   },
 });

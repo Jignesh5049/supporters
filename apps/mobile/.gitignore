@@ -43,3 +43,11 @@ yarn-error.*
 # Continuous Native Generation: never commit generated native projects
 /android
 /ios
+
+# OTA code signing: only the PUBLIC certificate (certificate.pem) is committed.
+code-signing/*key*
+code-signing/*.pem
+!code-signing/certificate.pem
+
+# Maestro end-to-end state (logs, pid files)
+.maestro/.state/

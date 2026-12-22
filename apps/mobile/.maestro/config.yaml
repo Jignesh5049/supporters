@@ -1,0 +1,5 @@
+# Maestro workspace config. Run everything with `maestro test apps/mobile/.maestro`.
+# Only flows/ is run directly; subflows/ holds the reusable pieces the flows call with runFlow.
+# Flows run in file-name order (01- to 08-) and are independent: each starts from a wiped app.
+flows:
+  - flows/*
