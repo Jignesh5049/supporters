@@ -1,6 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Menu, Bell, ShieldCheck } from 'lucide-react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { Menu, Bell } from 'lucide-react-native';
 import { navigate, useCurrentRoute } from '../lib/navigation/app-navigation';
 import { SessionStatus, useSessionStore } from '../stores/session-store';
 import { useUiStore } from '../stores/ui-store';
@@ -33,11 +33,14 @@ export function Header() {
           onPress={() => navigate('home')}
           style={styles.brandContainer}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Supporters Home"
         >
-          <View style={styles.brandIcon}>
-            <ShieldCheck size={16} color={colors.textWhite} strokeWidth={2} />
-          </View>
-          <Text style={styles.brandText}>Supporters</Text>
+          <Image
+            source={require('../../assets/supporters-wordmark.png')}
+            style={styles.brandWordmark}
+            resizeMode="contain"
+          />
         </TouchableOpacity>
       </View>
 
@@ -96,21 +99,10 @@ const styles = StyleSheet.create({
   brandContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
   },
-  brandIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    letterSpacing: -0.3,
+  brandWordmark: {
+    width: 122,
+    height: 22,
   },
   rightSection: {
     flexDirection: 'row',
