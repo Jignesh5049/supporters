@@ -20,6 +20,7 @@
     "db:seed:demo": "tsx --env-file=.env prisma/seed-demo.ts",
     "keys:generate": "tsx scripts/generate-keys.ts",
     "admin:create": "tsx --env-file=.env scripts/create-admin.ts",
+    "user:create": "tsx --env-file=.env scripts/create-user.ts",
     "storage:init": "tsx --env-file=.env scripts/init-storage.ts",
     "search:init": "tsx --env-file=.env scripts/init-search.ts",
     "search:reindex": "tsx --env-file=.env scripts/reindex-search.ts",

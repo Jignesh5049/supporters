@@ -19,6 +19,7 @@ export const ErrorCode = {
   OtpInvalid: 'OTP_INVALID',
   OtpAttemptsExceeded: 'OTP_ATTEMPTS_EXCEEDED',
   PhoneTaken: 'PHONE_TAKEN',
+  SignupsClosed: 'SIGNUPS_CLOSED',
   PasswordBreached: 'PASSWORD_BREACHED',
   PolicyVersionOutdated: 'POLICY_VERSION_OUTDATED',
   InvalidRefreshToken: 'INVALID_REFRESH_TOKEN',

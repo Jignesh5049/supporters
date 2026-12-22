@@ -16,6 +16,7 @@ export const ApiErrorCode = {
   OtpInvalid: 'OTP_INVALID',
   OtpAttemptsExceeded: 'OTP_ATTEMPTS_EXCEEDED',
   PhoneTaken: 'PHONE_TAKEN',
+  SignupsClosed: 'SIGNUPS_CLOSED',
   PostLimitReached: 'POST_LIMIT_REACHED',
   ListingLimitReached: 'LISTING_LIMIT_REACHED',
   BusinessExists: 'BUSINESS_EXISTS',
@@ -119,6 +120,8 @@ const MESSAGES: Record<string, string> = {
   [ApiErrorCode.AccountSuspended]: 'This account is suspended. Contact support for help.',
   [ApiErrorCode.OtpInvalid]: 'That code is wrong or has expired.',
   [ApiErrorCode.OtpAttemptsExceeded]: 'Too many wrong codes. Request a new one.',
+  [ApiErrorCode.SignupsClosed]:
+    'We are not taking new accounts yet. If you already have one, sign in.',
   [ApiErrorCode.PhoneTaken]: 'An account with this mobile number already exists. Sign in instead.',
   [ApiErrorCode.PostLimitReached]: `The free plan allows ${PLAN_LIMITS.free.postsPer7Days} published posts in any 7 days. Try again when an older post is more than 7 days old, or save this one as a draft.`,
   [ApiErrorCode.ListingLimitReached]: listingLimitMessage(),

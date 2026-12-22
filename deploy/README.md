@@ -140,6 +140,7 @@ Order matters.
 | `reindex`          | Rebuilds the search indexes from PostgreSQL                                                                                                        |
 | `seed-reference`   | Loads states, cities and the starter categories (idempotent, no users). Production needs `--production` because the category list is a placeholder |
 | `create-admin ...` | Creates an admin account (`node dist/scripts/create-admin.js`)                                                                                     |
+| `create-user ...`  | Creates an ordinary account without an OTP, for testers while `SIGNUPS_ENABLED=false`                                                              |
 | `status`           | `docker compose ps` for the stack                                                                                                                  |
 | `logs <service>`   | Recent container logs                                                                                                                              |
 
