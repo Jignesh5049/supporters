@@ -101,3 +101,14 @@ variable "dns_provider" {
     error_message = "Use route53 or external."
   }
 }
+
+variable "app_zone_index" {
+  description = "Which availability zone the app server runs in: 0 is ap-south-1a, 1 is ap-south-1b, 2 is ap-south-1c. Change it when RunInstances fails with InsufficientInstanceCapacity. Changing it on a running server replaces the server."
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = contains([0, 1, 2], var.app_zone_index)
+    error_message = "app_zone_index must be 0, 1 or 2."
+  }
+}

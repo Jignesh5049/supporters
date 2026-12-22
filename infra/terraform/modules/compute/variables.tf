@@ -4,14 +4,9 @@ variable "name" {
 }
 
 variable "instance_type" {
-  description = "Graviton instance type: t4g.large at launch, t4g.small for staging."
+  description = "Instance type, Graviton (t4g.medium) or x86 (t3a.medium). The AMI follows it, and PLATFORM in .github/workflows/deploy.yml must match."
   type        = string
   default     = "t4g.large"
-
-  validation {
-    condition     = can(regex("^[a-z]+[0-9]+g[a-z]*\\.", var.instance_type))
-    error_message = "Use an arm64 (Graviton) instance type, for example t4g.large. The AMI is arm64."
-  }
 }
 
 variable "subnet_id" {

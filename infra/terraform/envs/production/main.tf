@@ -66,15 +66,18 @@ module "network" {
 
   name                 = local.name
   flow_log_kms_key_arn = module.secrets.kms_key_arn
+
+  # ap-south-1c is a fallback for the app server: 1a and 1b both ran out of t4g capacity on 2026-12-22.
+  extra_public_azs    = ["ap-south-1c"]
+  public_subnet_cidrs = ["10.20.0.0/24", "10.20.1.0/24", "10.20.2.0/24"]
 }
 
 module "compute" {
   source = "../../modules/compute"
 
-  name          = local.name
-  instance_type = var.instance_type
-  # ap-south-1b: on 2026-12-22 ap-south-1a had no t4g.small capacity (InsufficientInstanceCapacity).
-  subnet_id         = module.network.public_subnet_ids[1]
+  name              = local.name
+  instance_type     = var.instance_type
+  subnet_id         = module.network.public_subnet_ids[var.app_zone_index]
   security_group_id = module.network.app_security_group_id
 
   ssm_path         = local.ssm_path

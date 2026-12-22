@@ -20,6 +20,12 @@ variable "azs" {
   }
 }
 
+variable "extra_public_azs" {
+  description = "Extra zones that get a public subnet, so the app server has somewhere to go when the first two have no capacity. public_subnet_cidrs needs one more CIDR for each."
+  type        = list(string)
+  default     = []
+}
+
 variable "public_subnet_cidrs" {
   description = "One CIDR per AZ for the public subnets (the app server lives here)."
   type        = list(string)

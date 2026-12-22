@@ -108,11 +108,11 @@ jobs:
           esac
 
   # Pull requests: prove the images still build and have no critical findings. Nothing is pushed
-  # and no credentials are involved. Arm64 runners match the Graviton server.
+  # and no credentials are involved. The runner and PLATFORM match the x86 (t3a) server; change both for a Graviton one.
   build-check:
     name: Images build and scan
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,7 +120,7 @@ jobs:
         env:
           REGISTRY: local
           PUSH: '0'
-          PLATFORM: linux/arm64
+          PLATFORM: linux/amd64
         run: deploy/build-images.sh production "pr-${{ github.event.pull_request.number }}"
 
   # Build, scan, push to ECR and roll onto the server. One job, so the reviewer approves the
@@ -129,7 +129,7 @@ jobs:
     name: Release to ${{ needs.plan.outputs.environment }}
     needs: plan
     if: needs.plan.outputs.enabled == 'true'
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: ${{ needs.plan.outputs.environment }}
     permissions:
@@ -182,7 +182,7 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
           NS: ${{ env.ECR_NS }}
           PUSH: '1'
-          PLATFORM: linux/arm64
+          PLATFORM: linux/amd64
           NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
