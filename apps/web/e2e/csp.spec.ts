@@ -57,7 +57,7 @@ test.describe('Content-Security-Policy', () => {
       headers['content-security-policy'] ?? headers['content-security-policy-report-only'] ?? '';
     const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
     const html = await response.text();
-    const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map((match) => match[1] ?? '');
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1] ?? '');
     const executable = scripts.filter((attrs) => !/type="application\/(ld\+)?json"/.test(attrs));
     expect(executable.length).toBeGreaterThan(0);
     for (const attrs of executable) expect(attrs).toContain(`nonce="${nonce}"`);
