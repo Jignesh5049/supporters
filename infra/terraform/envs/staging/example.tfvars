@@ -26,7 +26,9 @@ chat_signing_public_key_pem = ""
 alert_emails = ["<ops-mailbox>"]
 
 # GitHub repository whose "staging" environment may deploy.
-github_repository = "<org>/<repo>"
+# With the ids GitHub puts in the token (sub_claim_prefix without "repo:"):
+# gh api repos/<org>/<repo>/actions/oidc/customization/sub
+github_repository = "<org>@<org-id>/<repo>@<repo-id>"
 
 # Account-wide resources (ECR, SES, CloudTrail, GuardDuty, Budgets). True while staging is the only
 # environment; keep it false in production then. Exactly one root per account.

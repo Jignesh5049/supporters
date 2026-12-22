@@ -100,13 +100,13 @@ Everything below runs from a human admin session (IAM Identity Center); nothing 
      --key-id alias/supporters-production --overwrite --value file://jwt-private.pem
    ```
    Generate values with the API's `pnpm keys:generate` and `search:init` helpers (see `apps/api/.env.example`). Never put real values in `terraform.tfvars`, in git or in chat.
-9. **Create the database role.** From a Session Manager session on the server (`aws ssm start-session --target <instance_id>`): read the master secret (ARN in the `db_master_secret_arn` output), create a least-privilege `supporters_app` role, and store `postgresql://supporters_app:<password>@<db-host>:5432/supporters?sslmode=verify-full` as `/supporters/<env>/DATABASE_URL`. `verify-full` needs the RDS CA bundle (`rds-ca-rsa2048-g1`, <https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem>) inside the API image.
+9. **Create the database role.** From a Session Manager session on the server (`aws ssm start-session --target <instance_id>`): read the master secret (ARN in the `db_master_secret_arn` output), create a `supporters_app` role (no superuser, CREATEDB or CREATEROLE) that owns the `supporters` database, because deploys run the migrations with this login, and store `postgresql://supporters_app:<password>@<db-host>:5432/supporters?sslmode=verify-full` as `/supporters/<env>/DATABASE_URL`. `verify-full` needs the RDS CA bundle (`rds-ca-rsa2048-g1`, <https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem>) inside the API image.
 10. **Chat URL signing key** (optional until chat attachments go live): create a key pair, put the public key in `chat_signing_public_key_pem`, apply again, and store the private key in SSM (`CLOUDFRONT_SIGNING_PRIVATE_KEY`).
     ```bash
     openssl genrsa -out chat-signing-private.pem 2048
     openssl rsa -pubout -in chat-signing-private.pem -out chat-signing-public.pem
     ```
-11. **Hand over to the deploy pipeline** (separate work): the `github_deploy_role_arn` output, `instance_id`, `ssm_path` and the `ecr_repository_urls`. Create GitHub Environments `staging` and `production` (production with required reviewers) so the OIDC subject `repo:<org>/<repo>:environment:<env>` matches. The pipeline copies `deploy/compose.prod.yml` to `/opt/supporters/compose.yml` over SSM Run Command (TODO: owned by the containers and deploy-pipeline session).
+11. **Hand over to the deploy pipeline** (separate work): the `github_deploy_role_arn` output, `instance_id`, `ssm_path` and the `ecr_repository_urls`. Create GitHub Environments `staging` and `production` (production with required reviewers) so the OIDC subject `repo:<org>@<org-id>/<repo>@<repo-id>:environment:<env>` matches. The pipeline copies `deploy/compose.prod.yml` to `/opt/supporters/compose.yml` over SSM Run Command (TODO: owned by the containers and deploy-pipeline session).
 12. **Before launch:** run the RDS point-in-time restore drill and an S3 version restore (spec: restore drill), check the budget limit, and add the office/VPN IPs to `admin_allowed_ipv4_cidrs`.
 13. **After 2–3 months of steady load:** buy a Compute Savings Plan (about 30% off), and apply for AWS Activate credits before launch.
 
@@ -129,7 +129,7 @@ The full list is in each root's `variables.tf`, and `example.tfvars` shows a fil
 | `origin_verify_rotation` | `initial` | Change to rotate `X-Origin-Verify` |
 | `alert_emails` | none (required) | Alarm, GuardDuty and budget recipients |
 | `monthly_budget_usd` | `100` (production only) | Budget alerts at 80% and 100% |
-| `github_repository` | none (required) | `<org>/<repo>` allowed to assume the deploy role |
+| `github_repository` | none (required) | Repository allowed to assume the deploy role, as GitHub names it in the token: `<org>@<org-id>/<repo>@<repo-id>` (`gh api repos/<org>/<repo>/actions/oidc/customization/sub`) |
 | `night_schedule_enabled` | `true` (staging only) | Stop staging 22:00 IST, start 08:00 IST |
 
 ## What each part does

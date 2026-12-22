@@ -113,7 +113,8 @@ resource "aws_ssm_parameter" "secret" {
 
   # Terraform owns the parameter's existence, never its value, so applies don't wipe real secrets.
   lifecycle {
-    ignore_changes = [value]
+    # key_id: put-parameter with the key alias shows as a change although it is the same key.
+    ignore_changes = [value, key_id]
   }
 }
 

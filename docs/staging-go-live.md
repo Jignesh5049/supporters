@@ -119,7 +119,7 @@ five `INVOICE_*` values or the API will not start.
 
 ## 6. Database role
 
-From a Session Manager shell on the server (`aws ssm start-session --target <instance_id>`): read the master secret (`db_master_secret_arn`), create a least-privilege `supporters_app` role (CONNECT and DML only), and store
+From a Session Manager shell on the server (`aws ssm start-session --target <instance_id>`): read the master secret (`db_master_secret_arn`), create a `supporters_app` role (no superuser, CREATEDB or CREATEROLE) that owns the `supporters` database, because deploys run the migrations with this login, and store
 `postgresql://supporters_app:<password>@<db-host>:5432/supporters?sslmode=verify-full` as `/supporters/production/DATABASE_URL`. See `infra/README.md`, step 9.
 
 ## 7. GitHub (a repository admin)
