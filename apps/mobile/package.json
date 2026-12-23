@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@hookform/resolvers": "6.0.2",
+    "@hookform/resolvers": "7.0.24",
     "@react-native-community/netinfo": "12.0.1",
     "@rn-primitives/portal": "1.5.3",
     "@sentry/react-native": "8.37.0",
